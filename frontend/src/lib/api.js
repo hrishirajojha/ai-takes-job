@@ -3,8 +3,10 @@ import axios from "axios";
 export const BACKEND = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND}/api`;
 
-export const analyze = async ({ file, text, teamCode }) => {
+export const analyze = async ({ file, text, jobTitle, initials, teamCode }) => {
   const fd = new FormData();
+  if (jobTitle) fd.append("job_title", jobTitle);
+  if (initials) fd.append("initials", initials);
   if (file) fd.append("file", file);
   if (text) fd.append("text", text);
   if (teamCode) fd.append("team_code", teamCode);

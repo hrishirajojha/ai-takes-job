@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Toaster } from "./components/ui/sonner";
 import TitleScreen from "./components/game/TitleScreen";
+import InitialsScreen from "./components/game/InitialsScreen";
 import ScanningScreen from "./components/game/ScanningScreen";
 import RevealScreen from "./components/game/RevealScreen";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
@@ -19,6 +20,9 @@ export default function App() {
   const [scores, setScores] = useState([]);
   const [team, setTeam] = useState(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [pending, setPending] = useState(null);
+  const [initials, setInitials] = useState("YOU");
+  const [titleMode, setTitleMode] = useState(() => (window.matchMedia("(min-width: 768px)").matches ? "full" : "quick"));
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
   useEffect(() => {
@@ -28,7 +32,11 @@ export default function App() {
   }, [loadScores]);
   useEffect(() => { window.scrollTo(0, 0); }, [phase]);
 
-  const start = async (payload) => {
+  const insert = (payload) => { setPending(payload); setTitleMode(payload.jobTitle ? "quick" : "full"); setPhase("initials"); };
+
+  const start = async (ini) => {
+    const payload = { ...pending, initials: ini };
+    setInitials(ini);
     setResult(null);
     setErrMsg(null);
     setPhase("scanning");
@@ -45,7 +53,7 @@ export default function App() {
 
   const finishScan = useCallback(() => {
     const r = resultRef.current;
-    if (r) setPhase(!r.is_resume ? "notresume" : r.days < 30 ? "overload" : "reveal");
+    if (r) setPhase(r.is_real_job === false ? "notjob" : !r.is_resume ? "notresume" : r.days < 30 ? "overload" : "reveal");
   }, []);
 
   const onTeamCreated = async (t) => {
@@ -55,15 +63,18 @@ export default function App() {
   };
 
   const restart = () => { setResult(null); setPhase("title"); loadScores(); };
+  const fullScan = () => { setTitleMode("full"); restart(); };
   const overload = useCallback(() => setPhase("overload"), []);
 
   return (
     <div className="App">
-      {phase === "title" && <TitleScreen scores={scores} team={team} onStart={start} onTeam={() => setTeamOpen(true)} onOverload={overload} />}
-      {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} />}
+      {phase === "title" && <TitleScreen scores={scores} team={team} onStart={insert} onTeam={() => setTeamOpen(true)} onOverload={overload} initialMode={titleMode} />}
+      {phase === "initials" && <InitialsScreen initial={initials} onDone={start} onBack={() => setPhase("title")} />}
+      {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} />}
       {phase === "reveal" && result && <RevealScreen result={result} onContinue={() => setPhase("powerups")} />}
-      {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} />}
+      {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
       {phase === "notresume" && <NotResumeScreen onRetry={restart} />}
+      {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
       {phase === "error" && <NotResumeScreen message={errMsg} onRetry={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />

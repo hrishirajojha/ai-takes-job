@@ -3,11 +3,13 @@ import { Frame, Hud } from "./Crt";
 import { Worker } from "./Sprites";
 
 const MAIN = ["SCANNING RESUME…", "14 USES OF 'SYNERGY' DETECTED", "ASKING HR WHAT YOU ACTUALLY DO…", "HR IS ALSO UNSURE", "COMPARING YOU TO A $20/MONTH PLAN…", "CALCULATING DAYS REMAINING…"];
+const QUICK = ["LOOKING UP YOUR JOB TITLE…", "1,204 JOB ADS SAY 'FAST-PACED'", ...MAIN.slice(2)];
 const FILLER = ["CIRCLING BACK…", "TAKING THIS OFFLINE…", "SCHEDULING A MEETING ABOUT THE MEETING…", "WAITING FOR SIGN-OFF FROM LEGAL…", "STILL CALCULATING. PER MY LAST EMAIL."];
 const FINAL = "ROUNDING DOWN. SORRY.";
 
-export default function ScanningScreen({ ready, onFinish }) {
-  const [log, setLog] = useState([MAIN[0]]);
+export default function ScanningScreen({ ready, onFinish, quick }) {
+  const LINES = quick ? QUICK : MAIN;
+  const [log, setLog] = useState([LINES[0]]);
   const step = useRef(1);
   const finished = useRef(false);
   const readyRef = useRef(ready);
@@ -18,16 +20,17 @@ export default function ScanningScreen({ ready, onFinish }) {
       if (finished.current) return;
       const i = step.current;
       let line;
-      if (i < MAIN.length) line = MAIN[i];
+      if (i < LINES.length) line = LINES[i];
       else if (readyRef.current) {
         line = FINAL;
         finished.current = true;
         setTimeout(onFinish, 1200);
-      } else line = FILLER[(i - MAIN.length) % FILLER.length];
+      } else line = FILLER[(i - LINES.length) % FILLER.length];
       step.current += 1;
       setLog((l) => [...l, line].slice(-5));
     }, 1200);
     return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onFinish]);
 
   return (

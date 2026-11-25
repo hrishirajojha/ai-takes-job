@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import { Frame, Hud } from "./Crt";
-import { Worker, Boss } from "./Sprites";
+import { Boss } from "./Sprites";
 import { ScoreTable } from "./Leaderboard";
 import { padScores } from "../../lib/api";
 import { sfx } from "../../lib/sound";
@@ -36,40 +37,86 @@ const CoinSlot = ({ onFile }) => {
   );
 };
 
-const PlayerPanel = ({ onStart }) => {
+const LinkedInHelp = () => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <button data-testid="linkedin-pdf-help-link" className="self-center text-[22px] text-[#29ADFF] underline underline-offset-4 min-h-[44px]">How to get your LinkedIn PDF</button>
+    </PopoverTrigger>
+    <PopoverContent data-testid="linkedin-pdf-help-popup" className="bg-black border-4 border-[#29ADFF] rounded-none text-[#FFF1E8] w-[300px] p-4 font-vt">
+      <p className="text-[22px] leading-tight">On LinkedIn (desktop): open your profile → More → Save to PDF. Then drop it here.</p>
+      <p className="text-[22px] leading-tight text-[#00E436] mt-2">On mobile? Use Quick Play.</p>
+    </PopoverContent>
+  </Popover>
+);
+
+const ModeHead = ({ color, title, sub, lit, onClick, testid }) => (
+  <button onClick={onClick} data-testid={testid} aria-expanded={lit} className="w-full text-left px-4 py-3.5 flex flex-col gap-1.5" style={{ background: lit ? color : "#1D2B53", color: lit ? "#000" : "#FFF1E8" }}>
+    <span className="font-ps text-[16px] md:text-[20px] flex justify-between">{title}<span className="md:hidden">{lit ? "▼" : "▶"}</span></span>
+    <span className="text-[24px] leading-none">{sub}</span>
+  </button>
+);
+
+const FullScan = ({ onStart }) => {
   const [text, setText] = useState("");
   return (
-    <div className="panel p-5 md:p-6 flex flex-col gap-4" data-testid="player1-panel">
-      <div className="flex items-center gap-3">
-        <Worker size={36} />
-        <span className="font-ps text-[15px] md:text-[16px] text-[#29ADFF]">PLAYER 1</span>
-      </div>
-      <span className="text-[26px] leading-tight">DROP YOUR RESUME IN THE SLOT</span>
+    <div className="p-4 md:p-5 flex flex-col gap-4">
       <CoinSlot onFile={(file) => { sfx.coin(); onStart({ file }); }} />
-      <span className="text-[22px] text-[#C2C3C7] leading-tight">LinkedIn works too: open your profile, More → Save to PDF, then drop it here.</span>
+      <LinkedInHelp />
       <span className="text-[24px] text-[#C2C3C7] text-center">— OR PASTE YOUR EXPERIENCE INSTEAD —</span>
       <textarea
         data-testid="resume-paste-textarea"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={5}
+        rows={4}
         placeholder="Senior Manager, Strategy. Led cross-functional stakeholder alignment..."
         className="bg-black border-4 border-[#FFEC27] text-[#FFEC27] p-3 text-[24px] leading-tight outline-none resize-y"
       />
-      <button
-        data-testid="paste-start-button"
-        className="btn btn-y"
-        disabled={text.trim().length < 40}
-        onClick={() => { sfx.coin(); onStart({ text }); }}
-      >
-        START
-      </button>
+      <button data-testid="paste-start-button" className="btn btn-y" disabled={text.trim().length < 40} onClick={() => { sfx.coin(); onStart({ text }); }}>START</button>
       <span className="text-[24px] text-[#00E436]" data-testid="privacy-note">We read it once. We don't keep it.</span>
     </div>
   );
 };
 
-export default function TitleScreen({ scores, team, onStart, onTeam, onOverload }) {
+const QuickPlay = ({ onStart }) => {
+  const [job, setJob] = useState("");
+  const go = () => { if (job.trim().length >= 2) { sfx.coin(); onStart({ jobTitle: job.trim() }); } };
+  return (
+    <div className="p-4 md:p-5 flex flex-col gap-4">
+      <label htmlFor="quick-job" className="font-ps text-[13px] md:text-[14px] text-[#00E436]">TYPE YOUR JOB TITLE</label>
+      <input
+        id="quick-job"
+        data-testid="quick-play-job-input"
+        value={job}
+        maxLength={60}
+        onChange={(e) => setJob(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && go()}
+        placeholder="e.g. Senior Marketing Manager"
+        className="h-[56px] bg-black border-4 border-[#00E436] text-[#00E436] px-3 text-[28px] outline-none"
+      />
+      <button data-testid="quick-play-start-button" className="btn btn-g" disabled={job.trim().length < 2} onClick={go}>START</button>
+    </div>
+  );
+};
+
+const ModePicker = ({ onStart, initialMode }) => {
+  const [mode, setMode] = useState(initialMode);
+  const desk = window.matchMedia("(min-width: 768px)").matches;
+  const pick = (m) => { sfx.click(); setMode(m); };
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8" data-testid="mode-picker">
+      <div className="border-4 border-[#FFEC27] flex flex-col" data-testid="full-scan-panel">
+        <ModeHead testid="full-scan-tab" color="#FFEC27" title="FULL SCAN" sub="Resume or LinkedIn PDF · most accurate" lit={desk || mode === "full"} onClick={() => pick("full")} />
+        <div className={mode === "full" ? "block" : "hidden md:block"}><FullScan onStart={onStart} /></div>
+      </div>
+      <div className="border-4 border-[#00E436] flex flex-col md:order-none order-first" data-testid="quick-play-panel">
+        <ModeHead testid="quick-play-tab" color="#00E436" title="QUICK PLAY" sub="10 seconds · no upload" lit={desk || mode === "quick"} onClick={() => pick("quick")} />
+        <div className={mode === "quick" ? "block" : "hidden md:block"}><QuickPlay onStart={onStart} /></div>
+      </div>
+    </div>
+  );
+};
+
+export default function TitleScreen({ scores, team, onStart, onTeam, onOverload, initialMode }) {
   const seq = useRef([]);
   const taps = useRef(0);
   useEffect(() => {
@@ -96,8 +143,8 @@ export default function TitleScreen({ scores, team, onStart, onTeam, onOverload 
             2P MODE: JOINING {team.name} ({team.code})
           </div>
         )}
-        <div className="self-stretch grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10">
-          <PlayerPanel onStart={onStart} />
+        <div className="self-stretch"><ModePicker onStart={onStart} initialMode={initialMode} /></div>
+        <div className="self-stretch">
           <div className="panel p-5 md:p-6 flex flex-col gap-4" data-testid="longest-survivors-panel">
             <div className="flex items-center justify-between">
               <span className="font-ps text-[14px] md:text-[16px] text-[#29ADFF]">LONGEST SURVIVORS</span>

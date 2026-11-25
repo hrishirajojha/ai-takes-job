@@ -7,6 +7,7 @@ import { PortraitCard, LinkCard } from "./ShareCards";
 import { ScoreTable } from "./Leaderboard";
 import { PowerUpStep } from "./PowerUpStep";
 import { ShareStep } from "./ShareStep";
+import { QuickTag } from "./Sprites";
 import { appHost, buildRows, padScores, shareUrl } from "../../lib/api";
 import { sfx } from "../../lib/sound";
 
@@ -27,7 +28,7 @@ const HiScores = ({ open, onOpenChange, rows, title }) => (
   </Dialog>
 );
 
-export default function PowerUpsScreen({ result, team, globalScores, onTeam, onRestart }) {
+export default function PowerUpsScreen({ result, team, globalScores, onTeam, onRestart, onFullScan }) {
   const portraitRef = useRef(null);
   const linkRef = useRef(null);
   const [step, setStep] = useState("A");
@@ -67,8 +68,9 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
     <Frame tint="crt-green" testid="powerups-screen">
       <div className="relative z-10 px-4 py-5 md:px-10 md:py-7 flex flex-col gap-8 md:gap-10">
         <Hud testid="powerups-hud" extra={hiBtn} items={[["1UP", result.initials], [null, "STAGE 5 — SURVIVAL KIT"], ["CONTINUE?", `${result.days} DAYS`]]} />
+        {result.mode === "quick" && <QuickTag />}
         {step === "A" ? (
-          <PowerUpStep result={result} onNext={() => setStep("B")} />
+          <PowerUpStep result={result} onNext={() => setStep("B")} onFullScan={onFullScan} />
         ) : (
           <ShareStep result={result} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
         )}

@@ -38,3 +38,9 @@ export const Reticle = ({ color, label, children, className = "", labelBlink = f
     {children}
   </div>
 );
+
+export const QuickTag = () => (
+  <span className="self-start bg-[#00E436] text-black px-2.5 py-1 text-[22px] leading-none" data-testid="quick-play-tag">
+    <span className="font-ps text-[13px]">QUICK PLAY</span> · based on job title only
+  </span>
+);

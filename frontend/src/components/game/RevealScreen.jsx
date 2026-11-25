@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Frame, Hud } from "./Crt";
 import { Sky } from "./Scene";
-import { Worker, Boss, Hearts, Reticle } from "./Sprites";
+import { Worker, Boss, Hearts, Reticle, QuickTag } from "./Sprites";
 import { FlyingCoins } from "./Coins";
 import { SlotNumber } from "./SlotNumber";
 import { useReducedMotion } from "../../lib/hooks";
@@ -22,6 +22,7 @@ export default function RevealScreen({ result, onContinue }) {
   const reduced = useReducedMotion();
   const [stage, setStage] = useState(reduced ? 2 : 0);
   const [shake, setShake] = useState(false);
+  const [laugh, setLaugh] = useState(false);
   const sceneRef = useRef(null);
   const playerRef = useRef(null);
   const bossRef = useRef(null);
@@ -43,6 +44,8 @@ export default function RevealScreen({ result, onContinue }) {
   const land = useCallback(() => {
     setStage(2);
     if (!reduced) { sfx.jackpot(); setShake(true); setTimeout(() => setShake(false), 340); }
+    setTimeout(() => { setLaugh(true); sfx.laugh(); }, reduced ? 0 : 700);
+    setTimeout(() => setLaugh(false), reduced ? 2500 : 3200);
   }, [reduced]);
 
   const [line0, ...rest] = result.boss_lines;
@@ -51,6 +54,7 @@ export default function RevealScreen({ result, onContinue }) {
     <Frame tint="crt-red" testid="reveal-screen" className={shake ? "shake" : ""}>
       <div className="relative z-10 px-4 py-5 md:px-10 md:py-7 flex flex-col gap-4 md:gap-5">
         <Hud testid="reveal-hud" items={[["1UP", result.initials], [null, "STAGE 4 — THE OFFICE"], ["TIME", stage === 2 ? result.days : "----"]]} />
+        {result.mode === "quick" && <QuickTag />}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10">
           <HpBar label={`YOU — ${result.job_title}`} segs={hp} color={hpColor(hp)} testid="player-hp-bar" />
           <HpBar label={`BOSS — ${result.replacement_name}`} segs={20} color="#FF004D" red testid="boss-hp-bar" />
@@ -66,8 +70,12 @@ export default function RevealScreen({ result, onContinue }) {
               </Reticle>
             </div>
             <div className="absolute right-[3%] bottom-[16%] flex flex-col items-center gap-1 z-10">
-              <span className={`font-ps text-[13px] text-black bg-[#FF004D] px-3 py-2 ${reduced ? "" : "blink"}`} data-testid="boss-warning-tag">WARNING!!</span>
-              <div ref={bossRef}><Boss size={132} className="md:hidden" /><Boss size={230} className="hidden md:block" /></div>
+              {laugh ? (
+                <span className="font-ps text-[13px] text-black bg-[#FFEC27] px-3 py-2" data-testid="boss-laugh-tag">HA! HA! HA!</span>
+              ) : (
+                <span className={`font-ps text-[13px] text-black bg-[#FF004D] px-3 py-2 ${reduced ? "" : "blink"}`} data-testid="boss-warning-tag">WARNING!!</span>
+              )}
+              <div ref={bossRef} className={laugh ? "dance" : ""} data-testid="boss-sprite"><Boss size={132} className="md:hidden" /><Boss size={230} className="hidden md:block" /></div>
             </div>
             <div className="absolute top-[3%] left-[3%] md:left-auto md:right-[3%] w-[60%] md:w-[30%] z-10 bg-[#FFF1E8] text-black px-3 py-2.5 shadow-[0_0_0_4px_#000,6px_6px_0_4px_#000]" data-testid="boss-speech-bubble">
               <span className="text-[22px] md:text-[26px] leading-[1.05] block">{line0}</span>

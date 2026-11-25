@@ -33,7 +33,7 @@ const SkillStrip = ({ skills }) => (
   </div>
 );
 
-export const PowerUpStep = ({ result, onNext }) => {
+export const PowerUpStep = ({ result, onNext, onFullScan }) => {
   const reduced = useReducedMotion();
   const [flipped, setFlipped] = useState([]);
   const [picked, setPicked] = useState([]);
@@ -90,6 +90,9 @@ export const PowerUpStep = ({ result, onNext }) => {
         </div>
         <div className="w-full h-[10px] bg-[#AB5236]" />
         <button className="btn btn-y mt-2" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">NEXT ▶</button>
+        {result.mode === "quick" && (
+          <button className="btn btn-b mt-2 text-center" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button">WANT A PERSONAL ROAST? FULL SCAN ▶</button>
+        )}
       </div>
       {flyer && <Flyer f={flyer} onLand={() => land(flyer.i)} />}
     </div>

@@ -53,6 +53,7 @@ class Score(BaseDocument):
     initials: str
     job_title: str
     days: int
+    mode: str = "full"
     team_code: Optional[str] = None
     created_at: str
 
@@ -96,6 +97,29 @@ Be honest with automation_score: routine desk/content/analysis roles score highe
 If the text is not a resume or professional profile, return {"is_resume": false} with the other fields empty."""
 
 
+QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
+    "You read a person's resume", "You are given ONLY a job title someone typed (no resume)") + """Return exactly this shape:
+{
+  "is_real_job": true or false (false if it is not a real job title, is gibberish, a joke, or is offensive),
+  "is_resume": true,
+  "initials": "YOU",
+  "job_title": "cleaned, standard version of what they typed: fix typos, Title Case, max 30 chars",
+  "automation_score": 0-100 integer (how much of this job's typical day-to-day tasks current AI can realistically do today),
+  "replacement_name": "a funny fake AI product named after the job, e.g. CampaignGPT Pro v7.2 (max 24 chars)",
+  "resume_words": ["5 buzzwords typical for this role, max 18 chars each"],
+  "boss_lines": ["3 deadpan mid-career roasts about what this JOB typically does, max 90 chars each"],
+  "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
+  "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 4 WORDS each"],
+  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS"}, x3]
+}
+
+Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
+Mock the JOB and corporate habits, never the PERSON. Never comment on age, gender, ethnicity, religion, health, appearance, location or salary.
+Base everything on what this role typically does. Power-ups must be specific to the role and genuinely useful: name real tools/methods.
+Be honest with automation_score: routine desk/content/analysis roles score higher, hands-on, regulated, physical or deeply relational roles score lower.
+If is_real_job is false, return {"is_real_job": false} only."""
+
+
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
@@ -136,6 +160,8 @@ FALLBACK_PUPS = [{"skill": "AI PROMPTING FOR YOUR ROLE", "why": "Delegate the bo
 
 
 def sanitize(raw: dict) -> dict:
+    if raw.get("is_real_job") is False:
+        return {"is_resume": True, "is_real_job": False}
     if not raw.get("is_resume"):
         return {"is_resume": False}
     initials = re.sub(r"[^A-Z]", "", str(raw.get("initials", "")).upper())[:3]
@@ -159,7 +185,7 @@ def sanitize(raw: dict) -> dict:
     return {
         "is_resume": True,
         "initials": initials,
-        "job_title": clip(raw.get("job_title") or "Professional", 28).upper(),
+        "job_title": clip(raw.get("job_title") or "Professional", 30).upper(),
         "automation_score": score,
         "replacement_name": clip(raw.get("replacement_name") or "JobGPT Pro v7.2", 24).upper(),
         "resume_words": rwords,
@@ -171,11 +197,12 @@ def sanitize(raw: dict) -> dict:
     }
 
 
-async def ask_boss(text: str) -> dict:
+async def ask_boss(text: str, quick: bool = False) -> dict:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()),
-                   system_message=SYSTEM_PROMPT).with_model("anthropic", "claude-opus-5-5")
+                   system_message=QUICK_PROMPT if quick else SYSTEM_PROMPT).with_model("anthropic", "claude-opus-5-5")
+    label = "JOB TITLE TYPED" if quick else "RESUME TEXT"
     out = []
-    async for ev in chat.stream_message(UserMessage(text=f"RESUME TEXT:\n\"\"\"\n{text}\n\"\"\"\nRespond with JSON only.")):
+    async for ev in chat.stream_message(UserMessage(text=f"{label}:\n\"\"\"\n{text}\n\"\"\"\nRespond with JSON only.")):
         if isinstance(ev, TextDelta):
             out.append(ev.content)
         elif isinstance(ev, StreamDone):
@@ -190,9 +217,15 @@ async def root():
 
 @api.post("/analyze")
 async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] = Form(None),
-                  team_code: Optional[str] = Form(None)):
+                  team_code: Optional[str] = Form(None), job_title: Optional[str] = Form(None),
+                  initials: Optional[str] = Form(None)):
     content = ""
-    if file is not None:
+    quick = job_title is not None
+    if quick:
+        content = job_title.strip()[:60]
+        if len(content) < 2:
+            return {"is_resume": True, "is_real_job": False, "mode": "quick"}
+    elif file is not None:
         data = await file.read()
         if len(data) > 8 * 1024 * 1024:
             raise HTTPException(413, "FILE TOO BIG. MAX 8MB.")
@@ -205,22 +238,26 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     elif text:
         content = text
     content = content.strip()[:15000]
-    if len(content) < 40:
+    if not quick and len(content) < 40:
         return {"is_resume": False}
     try:
-        result = sanitize(await ask_boss(content))
+        result = sanitize(await ask_boss(content, quick))
     except Exception as e:
         logger.error("boss failed: %s", type(e).__name__)
         raise HTTPException(502, "THE BOSS IS IN A MEETING. TRY AGAIN.")
     finally:
         content = None
-    if not result["is_resume"]:
+    result["mode"] = "quick" if quick else "full"
+    if not result["is_resume"] or result.get("is_real_job") is False:
         return result
+    picked = re.sub(r"[^A-Z]", "", (initials or "").upper())[:3]
+    if len(picked) == 3:
+        result["initials"] = picked
     code = (team_code or "").strip().upper() or None
     if code and not await db.teams.find_one({"code": code}):
         code = None
     score = Score(initials=result["initials"], job_title=result["job_title"], days=result["days"],
-                  team_code=code, created_at=now_iso())
+                  mode=result["mode"], team_code=code, created_at=now_iso())
     res = await db.scores.insert_one(score.to_mongo())
     result["score_id"] = str(res.inserted_id)
     result["team_code"] = code
