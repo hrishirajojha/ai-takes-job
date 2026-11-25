@@ -151,20 +151,5 @@ textarea, input { font-family: "VT323", monospace; }
 textarea::placeholder, input::placeholder { color: #7e7e8a; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blink, .bob, .shake, .sweep, .dance { animation: dance .48s steps(1) 5; }
-@keyframes dance {
-  0% { transform: translate(0, 0); } 25% { transform: translate(-6px, -10px) rotate(-6deg); }
-  50% { transform: translate(0, 0) scaleY(.92); } 75% { transform: translate(6px, -10px) rotate(6deg); }
-}
-.pcard { transition: transform 60ms steps(1); }
-.pcard:hover, .pcard:focus-visible { transform: translateY(-4px); outline: none; animation: borderblink .4s steps(1) 1; }
-@keyframes borderblink { 50% { border-color: transparent; } }
-.blink-3 { animation: blink .5s steps(1) 4; }
-.pixflip { animation: pixflip .16s steps(2) 1; }
-@keyframes pixflip { 0% { transform: scaleX(.1); } 50% { transform: scaleX(.5); } 100% { transform: scaleX(1); } }
-.floatup { animation: floatup 1s steps(6) 1 forwards; }
-@keyframes floatup { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -34px); opacity: 0; } }
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.flash-red { animation: none !important; }
+  .blink, .bob, .shake, .sweep, .flash-red, .pixflip, .floatup, .dance, .pcard, .pcard:hover, .pcard:focus-visible, .blink-3 { animation: none !important; }
 }

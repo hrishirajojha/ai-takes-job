@@ -17,8 +17,11 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 
 - 2026-06: Quick Play mode (job title only, AI-cleaned title, is_real_job check, "THAT'S NOT A JOB" screen, QUICK PLAY tag, "Full Scan" upsell), two-mode title screen (Quick Play default on mobile), LinkedIn PDF helper popover, arcade 3-letter initials entry (used in HUD/cards/leaderboard), mode stored on scores, boss victory dance + laugh; fixed initials re-tap typing bug
 
+- 2026-06: Collectible power-up cards (RARE/EPIC/LEGENDARY by AI days_bonus 60-400, 96px glowing icons, +N DAYS stat, EQUIPPED stamp, HUD count-up, MAX LEVEL banner, levelled-up share card), 1UP banner heart icon + "+∞ DAYS"; fixed reduced-motion CSS, card back overflow, stamp overlap
+
 ## Backlog
 - P1: Use configured public URL instead of x-forwarded-host for OG/share; html-escape team names in share HTML
 - P1: Reveal "SKILLS AI CAN'T EAT" panel has empty space; speech-bubble tail placement
+- P2: Allow equipping a second card while an icon is still flying; comma in HUD counter; download filename/leaderboard use levelled total?
 - P2: Keep Quick Play text after BACK from initials; mode picker reacts to resize/rotation
 - P2: Max-2-bordered-boxes / ~40-word cleanup on other screens; per-user OG card for individual shares

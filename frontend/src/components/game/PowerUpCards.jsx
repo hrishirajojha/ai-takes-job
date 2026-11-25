@@ -21,25 +21,25 @@ const PowerCard = ({ p, i, flipped, picked, onTap }) => {
       className="pcard relative snap-center shrink-0 w-[78%] sm:w-[46%] md:w-auto h-[300px] bg-black border-4 text-center"
       style={{ borderColor: col, "--rc": col, boxShadow: `6px 6px 0 ${col}` }}
     >
-      <div key={flipped ? "b" : "f"} className="pixflip h-full px-4 py-3 flex flex-col items-center justify-center gap-2 [&>*]:shrink-0">
+      <div key={flipped ? "b" : "f"} className="pixflip h-full overflow-hidden px-4 py-3 flex flex-col items-center justify-center gap-2 [&>*]:shrink-0">
         {!flipped ? (
           <>
             <span className="font-ps text-[13px] text-black px-2.5 py-1 mb-1" style={{ background: col }} data-testid={`powerup-rarity-${i}`}>{name}</span>
             <span ref={iconRef} className="bob" style={{ filter: `drop-shadow(0 0 10px ${col})` }}><ItemIcon i={i} size={96} /></span>
             <span className="text-[32px] leading-[1.02]" data-testid={`powerup-skill-${i}`}>{p.skill}</span>
             <span className="font-ps text-[16px] text-[#FFEC27] glow-y" data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} DAYS</span>
-            {!picked && <span className="text-[22px] text-[#C2C3C7] leading-none">TAP TO EQUIP</span>}
+            <span className="text-[22px] text-[#C2C3C7] leading-none">{picked ? "TAP TO FLIP" : "TAP TO EQUIP"}</span>
           </>
         ) : (
           <>
-            <span className="text-[26px] leading-[1.05]" data-testid={`powerup-why-${i}`}>{p.why}</span>
+            <span className="text-[22px] md:text-[26px] leading-[1.05]" data-testid={`powerup-why-${i}`}>{p.why}</span>
             <span className="font-ps text-[13px]" style={{ color: col }}>THIS WEEK:</span>
-            <span className="text-[26px] leading-[1.05]" data-testid={`powerup-step-${i}`}>{p.first_step}</span>
+            <span className="text-[22px] md:text-[26px] leading-[1.05]" data-testid={`powerup-step-${i}`}>{p.first_step}</span>
           </>
         )}
       </div>
       {picked && (
-        <span className="absolute bottom-3 right-3 font-ps text-[13px] text-[#00E436] border-[3px] border-[#00E436] bg-black px-2 py-1.5 -rotate-6" data-testid={`powerup-equipped-${i}`}>EQUIPPED ✓</span>
+        <span className="absolute -top-4 -right-3 z-10 font-ps text-[13px] text-[#00E436] border-[3px] border-[#00E436] bg-black px-2 py-1.5 rotate-6" data-testid={`powerup-equipped-${i}`}>EQUIPPED ✓</span>
       )}
     </button>
   );
@@ -63,7 +63,7 @@ export const PowerUpCards = ({ powerUps, flipped, picked, onTap }) => {
   }, []);
 
   return (
-    <div ref={wrap} className="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-3 md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0" data-testid="powerup-cards">
+    <div ref={wrap} className="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pt-5 pb-3 md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0" data-testid="powerup-cards">
       {powerUps.map((p, i) => (
         <PowerCard key={i} p={p} i={i} flipped={flipped.includes(i)} picked={picked.includes(i)} onTap={onTap} />
       ))}

@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 3: collectible power-up cards. Backend 3/3 pytest pass: quick (Data Analyst) and full-scan text both return 3 power_ups with int days_bonus in 60-400 (e.g. [380,260,140], [380,240,130]); bonus() clamps and falls back to 150; sanitize pads with fallback 120/240. Desktop 1440 (motion on): RARE/EPIC/LEGENDARY in order, bonuses ascending 130/240/380, front content fits 300px, hover lifts -4px. Tap card0: flyer icon shown, card flips (why/step visible), '+130 DAYS' pop, one heart filled, HUD 530->660 (+130 exactly), EQUIPPED stamp shown. Re-tap flips back with no new days. All 3: HUD 1280 = 530+750, banner 'MAX LEVEL! NEW SCORE: 1,280 DAYS'. Share preview shows 'STARTED AT 530 → LEVELLED UP TO 1,280 DAYS' and 1,280. Download saved 2 PNGs (1080x1350 portrait shows the levelled line and 1,280; 1200x627 link card). BACK from share keeps 3 equipped and HUD stays 1280; re-tap adds nothing. 1UP banner: oneup-icon, '+∞ DAYS', href https://emergent.sh. Mobile 390: order and bonuses right, carousel scrolls sideways (scrollLeft 0->246 snap), no page overflow, reduced-motion equip is instant with no flyer, total right (1912+810=2722), regression quick play + initials -> reveal -> power-ups works. Problems found: the flipped back side overflows on mobile, the EQUIPPED stamp covers text, and a tap during the flight does not equip.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PowerCard back side (mobile 390)", "issue": "The 'why' text (12 words) plus 'first_step' (14 words) at 26px does not fit in a 264px-wide, 300px-tall card. With CFO power-ups the last line of first_step is cut off ('...and present th') and the EQUIPPED stamp sits on top of it. Because the content is centred (justify-center) the overflow spills past both edges, and scrollHeight does not catch it. Fix: smaller back text on mobile (e.g. 20-22px), or overflow-auto, or reserve bottom space for the stamp.", "selector": "[data-testid=powerup-step-2]", "priority": "MEDIUM"},
+      {"component": "PowerCard front side when equipped", "issue": "The absolute EQUIPPED stamp (bottom-3 right-3) covers the '+N DAYS' stat on an equipped card that has been flipped back to the front (desktop: '+130 DAYS' half hidden). TAP TO EQUIP is removed, so the stat moves down into the stamp. Move the stamp (e.g. top-right) or keep the hint's space.", "selector": "[data-testid=powerup-equipped-0]", "priority": "MEDIUM"},
+      {"component": "PowerCard front side, long skill (mobile)", "issue": "A 3-line skill name (e.g. 'AI-ASSISTED FINANCE OPERATIONS') fills the card: the rarity pill sits 3px from the top border and TAP TO EQUIP ends at 297px of 300 (touches or slightly clips the bottom border). Cut the icon to 80px or the skill to 26-28px on small cards.", "selector": "[data-testid=powerup-card-0]", "priority": "LOW"},
+      {"component": "PowerUpStep tap() during flight", "issue": "Tapping card B while card A's icon is still flying (700ms) flips B but does not equip it (returns because flyer is set). Tapping B again flips it back to the front AND equips it then, so the equip happens on an un-flip. Reproduced on mobile: card0, then card1 150ms later gives delta +150 only, equipped1=0; the second tap gives +280. Fix: queue the equip, or do not flip while a flyer is active.", "selector": "[data-testid=powerup-card-1]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Power-ups HUD", "issues": ["hud-days-counter shows 1280/2722 without a thousands comma while the max-level banner and share card show 1,280. Use toLocaleString in CountUp for consistency."]},
+      {"screen": "Share step preview", "issues": ["At 0.25 scale the 'STARTED AT … → LEVELLED UP TO …' line is about 4.5px tall and cannot be read in the 270px preview (fine in the PNG)."]},
+      {"screen": "1UP banner (touch)", "issues": ["hover:bg-[#FFEC27] can stick yellow after a tap on touch devices. Minor."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_powerup_bonus.py", "/app/test_reports/pytest/pytest_iter3.xml"],
+  "action_items": [
+    "Make the flipped back of a power-up card fit on mobile (smaller text or overflow handling) and keep the EQUIPPED stamp from covering text",
+    "Move the EQUIPPED stamp so it does not cover '+N DAYS' on the front of an equipped card",
+    "Fix index.css prefers-reduced-motion block: it now gives .blink/.bob/.shake/.sweep the 'dance' animation (5 iterations) instead of turning animation off, and it duplicates the .pcard/.blink-3/.pixflip/.floatup/.no-scrollbar rules from the top of the file. Likely a bad search/replace; intended something like animation: none !important",
+    "Optional: handle taps during the icon flight; add a comma to the HUD CountUp; downloaded filename uses the original days (game-over-530-days.png) not the levelled total"
+  ],
+  "critical_code_review_comments": [
+    "index.css lines 153-170: the reduced-motion media query is corrupted (see action items). Reduced-motion users get bobbing and dancing on every .blink/.bob element, the opposite of the intent",
+    "PowerUpsScreen: days_bonus fallback [120,180,240][i] runs before the sort, so it is fine. total is capped at 9999 but the bonus sum can never get there. OK",
+    "PowerUpStep pops use Date.now() as the key. Two lands in the same ms are near impossible, fine",
+    "LinkCard (office hi-scores PNG) and leaderboard still use the original result.days, not the levelled total. Probably intended, but check that this is the product choice"
+  ],
+  "updated_files": ["/app/backend/tests/test_powerup_bonus.py"],
+  "success_rate": {"backend": "100% (3/3)", "frontend": "~88% (all requested flows pass; 2 medium layout overlaps, 2 low)"},
+  "seed_data_creation": "None kept. Deleted only my score docs by id: pytest TQA/TFA (fixture cleanup), UI runs TDA (6b06c6ceb7e5a021cae69b5d) and TMB (6b06c75db7e5a021cae69b5e).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "5 LLM analyze calls used. When resizing to mobile in browser_automation, reload after set_viewport_size: titleMode is picked once at mount, so a page loaded at desktop width shows Full Scan open on mobile (test artefact). Use a long job title such as 'Chief Financial Officer for a mid size logistics company' to get long skill names and back-side text that show the overflow. emulate_media(reduced_motion='reduce') mid-run makes the equip instant."
+}
