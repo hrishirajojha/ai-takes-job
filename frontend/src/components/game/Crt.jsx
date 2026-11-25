@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useReducedMotion } from "../../lib/hooks";
 import { setSoundOn, soundStore, sfx } from "../../lib/sound";
 
 export const Frame = ({ children, tint = "", testid, className = "" }) => (
@@ -44,3 +45,23 @@ export const Hud = ({ items, testid, extra }) => (
     <span className="flex items-center gap-3">{extra}<SoundButton /></span>
   </div>
 );
+
+export const CountUp = ({ value, testid }) => {
+  const reduced = useReducedMotion();
+  const [n, setN] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (reduced) { setN(value); from.current = value; return undefined; }
+    const a = from.current;
+    const start = performance.now();
+    let raf;
+    const f = (now) => {
+      const t = Math.min(1, (now - start) / 900);
+      setN(Math.round(a + (value - a) * t));
+      if (t < 1) { raf = requestAnimationFrame(f); if (Math.random() < 0.3) sfx.tick(); }
+    };
+    raf = requestAnimationFrame(f);
+    return () => { cancelAnimationFrame(raf); from.current = value; };
+  }, [value, reduced]);
+  return <span data-testid={testid}>{n}</span>;
+};

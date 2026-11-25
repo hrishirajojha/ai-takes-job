@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
-import { Frame, Hud } from "./Crt";
+import { Frame, Hud, CountUp } from "./Crt";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
 import { PortraitCard, LinkCard } from "./ShareCards";
 import { ScoreTable } from "./Leaderboard";
@@ -34,11 +34,18 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const [step, setStep] = useState("A");
   const [busy, setBusy] = useState(false);
   const [scoresOpen, setScoresOpen] = useState(false);
+  const [picked, setPicked] = useState([]);
+  const powerUps = useMemo(() => result.power_ups
+    .map((p, i) => ({ ...p, days_bonus: p.days_bonus || [120, 180, 240][i] }))
+    .sort((a, b) => a.days_bonus - b.days_bonus), [result.power_ups]);
+  const total = Math.min(9999, result.days + picked.reduce((t, i) => t + powerUps[i].days_bonus, 0));
+  const maxed = picked.length === powerUps.length;
+  const levelled = maxed ? { from: result.days, to: total } : null;
   const host = appHost();
   const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: result.days };
   const rows = team ? buildRows(team.scores, me) : buildRows(padScores(globalScores, 4), me);
   const link = shareUrl(team?.code);
-  const msg = `GAME OVER. CONTINUE? ${result.days} DAYS before ${result.replacement_name} takes my job as ${result.job_title}. Can you last longer? ${link}`;
+  const msg = `GAME OVER. CONTINUE? ${levelled ? `${result.days} DAYS, LEVELLED UP TO ${total}` : result.days} DAYS before ${result.replacement_name} takes my job as ${result.job_title}. Can you last longer? ${link}`;
 
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
@@ -67,17 +74,17 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   return (
     <Frame tint="crt-green" testid="powerups-screen">
       <div className="relative z-10 px-4 py-5 md:px-10 md:py-7 flex flex-col gap-8 md:gap-10">
-        <Hud testid="powerups-hud" extra={hiBtn} items={[["1UP", result.initials], [null, "STAGE 5 — SURVIVAL KIT"], ["CONTINUE?", `${result.days} DAYS`]]} />
+        <Hud testid="powerups-hud" extra={hiBtn} items={[["1UP", result.initials], [null, "STAGE 5 — SURVIVAL KIT"], ["CONTINUE?", <span key="d"><CountUp value={total} testid="hud-days-counter" /> DAYS</span>]]} />
         {result.mode === "quick" && <QuickTag />}
         {step === "A" ? (
-          <PowerUpStep result={result} onNext={() => setStep("B")} onFullScan={onFullScan} />
+          <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
         ) : (
-          <ShareStep result={result} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
+          <ShareStep result={result} levelled={levelled} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
         )}
       </div>
       <HiScores open={scoresOpen} onOpenChange={setScoresOpen} rows={rows} title={team ? `OFFICE HI-SCORES · ${team.name}` : "LONGEST SURVIVORS"} />
       <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
-        <PortraitCard ref={portraitRef} r={result} host={host} />
+        <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} />
         <LinkCard ref={linkRef} rows={rows} host={host} title={team ? team.name : "days left"} />
       </div>
     </Frame>

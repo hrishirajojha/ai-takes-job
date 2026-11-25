@@ -86,7 +86,7 @@ Return exactly this shape:
   "boss_lines": ["3 deadpan mid-career roasts about the JOB, max 90 chars each"],
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
   "human_skills": ["2-3 things in their profile AI can't do well, MAX 4 WORDS each, e.g. 'Client wishes'"],
-  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS"}, x3]
+  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3]
 }
 
 Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
@@ -110,7 +110,7 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
   "boss_lines": ["3 deadpan mid-career roasts about what this JOB typically does, max 90 chars each"],
   "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
   "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 4 WORDS each"],
-  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS"}, x3]
+  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3]
 }
 
 Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
@@ -152,11 +152,18 @@ FALLBACK_LINES = ["Your status update is now my status update.", "I attended you
                   "Per my last email, I am the email."]
 FALLBACK_TASKS = ["Status updates", "Meeting notes", "The quarterly deck nobody opens"]
 FALLBACK_PUPS = [{"skill": "AI PROMPTING FOR YOUR ROLE", "why": "Delegate the boring half of your job to the robot.",
-                  "first_step": "Redo one recurring weekly task with an AI assistant."},
+                  "first_step": "Redo one recurring weekly task with an AI assistant.", "days_bonus": 180},
                  {"skill": "READING THE ROOM", "why": "AI can't sense when a meeting has gone wrong.",
-                  "first_step": "Ask one stakeholder what actually worries them this quarter."},
+                  "first_step": "Ask one stakeholder what actually worries them this quarter.", "days_bonus": 120},
                  {"skill": "BUILDING SMALL TOOLS", "why": "People who build with AI get promoted, not replaced.",
-                  "first_step": "Automate one spreadsheet chore you repeat every week."}]
+                  "first_step": "Automate one spreadsheet chore you repeat every week.", "days_bonus": 240}]
+
+
+def bonus(v):
+    try:
+        return max(60, min(400, int(float(v))))
+    except (TypeError, ValueError):
+        return 150
 
 
 def sanitize(raw: dict) -> dict:
@@ -172,7 +179,7 @@ def sanitize(raw: dict) -> dict:
     for p in (raw.get("power_ups") or [])[:3]:
         if isinstance(p, dict):
             pups.append({"skill": clip(words(p.get("skill"), 5), 40).upper(), "why": words(p.get("why"), 12),
-                         "first_step": words(p.get("first_step"), 14)})
+                         "first_step": words(p.get("first_step"), 14), "days_bonus": bonus(p.get("days_bonus"))})
     pups += FALLBACK_PUPS[len(pups):3]
     rwords = [clip(w, 18).upper() for w in (raw.get("resume_words") or []) if str(w).strip()][:5]
     while len(rwords) < 5:

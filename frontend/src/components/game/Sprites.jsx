@@ -44,3 +44,10 @@ export const QuickTag = () => (
     <span className="font-ps text-[13px]">QUICK PLAY</span> · based on job title only
   </span>
 );
+
+export const OneUpIcon = () => (
+  <span className="relative shrink-0 w-12 h-12 flex items-center justify-center bg-black" data-testid="oneup-icon">
+    <Heart size={34} />
+    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 font-ps text-[13px] leading-none text-[#00E436] bg-black px-1">1UP</span>
+  </span>
+);

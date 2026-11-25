@@ -3,14 +3,14 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from "../ui/sheet";
 import { PortraitCard } from "./ShareCards";
 import { sfx } from "../../lib/sound";
 
-export const ShareStep = ({ result, host, link, msg, busy, onDownload, onTeam, onBack, onRestart }) => {
+export const ShareStep = ({ result, levelled, host, link, msg, busy, onDownload, onTeam, onBack, onRestart }) => {
   const [open, setOpen] = useState(false);
   const opt = "btn w-full min-h-[60px]";
   return (
     <div className="flex flex-col items-center gap-7 md:gap-8" data-testid="share-step">
       <h2 className="font-ps text-[18px] md:text-[26px] text-[#FFEC27] glow-y text-center">SHOW THE OFFICE</h2>
       <div className="overflow-hidden" style={{ width: 270, height: 338, boxShadow: "0 0 0 4px #2A2A35, 8px 8px 0 4px #1D2B53" }} data-testid="portrait-card-preview">
-        <div style={{ transform: "scale(0.25)", transformOrigin: "top left" }}><PortraitCard r={result} host={host} /></div>
+        <div style={{ transform: "scale(0.25)", transformOrigin: "top left" }}><PortraitCard r={result} host={host} levelled={levelled} /></div>
       </div>
       <button className="btn btn-y w-full max-w-[520px] min-h-[64px] md:text-[16px]" onClick={() => { sfx.click(); setOpen(true); }} data-testid="share-my-game-over-button">
         SHARE MY GAME OVER

@@ -7,33 +7,40 @@ export const ItemIcon = ({ i, size = 32 }) => (
   </svg>
 );
 
+export const RARITY = [["RARE", "#29ADFF"], ["EPIC", "#FF77A8"], ["LEGENDARY", "#FFA300"]];
+
 const PowerCard = ({ p, i, flipped, picked, onTap }) => {
   const iconRef = useRef(null);
+  const [name, col] = RARITY[i % 3];
   return (
     <button
       data-testid={`powerup-card-${i}`}
       aria-pressed={flipped}
+      aria-label={`${name} power-up: ${p.skill}`}
       onClick={() => onTap(i, iconRef.current?.getBoundingClientRect())}
-      className="snap-center shrink-0 w-[78%] sm:w-[46%] md:w-auto min-h-[240px] text-left focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#FFF1E8]"
-      style={{ boxShadow: `6px 6px 0 ${picked ? "#00E436" : "#2A2A35"}` }}
+      className="pcard relative snap-center shrink-0 w-[78%] sm:w-[46%] md:w-auto h-[300px] bg-black border-4 text-center"
+      style={{ borderColor: col, "--rc": col, boxShadow: `6px 6px 0 ${col}` }}
     >
-      <div key={flipped ? "b" : "f"} className={`pixflip h-full min-h-[240px] p-5 flex flex-col gap-4 ${flipped ? "bg-[#FFEC27] text-black" : "bg-[#1D2B53]"}`}>
+      <div key={flipped ? "b" : "f"} className="pixflip h-full px-4 py-3 flex flex-col items-center justify-center gap-2 [&>*]:shrink-0">
         {!flipped ? (
           <>
-            <div className="flex justify-between items-start">
-              <span ref={iconRef}><ItemIcon i={i} /></span>
-              {picked && <span className="font-ps text-[13px] text-[#00E436]" data-testid={`powerup-card-picked-${i}`}>+1</span>}
-            </div>
-            <span className="text-[32px] leading-[1.02] mt-auto" data-testid={`powerup-skill-${i}`}>{p.skill}</span>
+            <span className="font-ps text-[13px] text-black px-2.5 py-1 mb-1" style={{ background: col }} data-testid={`powerup-rarity-${i}`}>{name}</span>
+            <span ref={iconRef} className="bob" style={{ filter: `drop-shadow(0 0 10px ${col})` }}><ItemIcon i={i} size={96} /></span>
+            <span className="text-[32px] leading-[1.02]" data-testid={`powerup-skill-${i}`}>{p.skill}</span>
+            <span className="font-ps text-[16px] text-[#FFEC27] glow-y" data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} DAYS</span>
+            {!picked && <span className="text-[22px] text-[#C2C3C7] leading-none">TAP TO EQUIP</span>}
           </>
         ) : (
           <>
             <span className="text-[26px] leading-[1.05]" data-testid={`powerup-why-${i}`}>{p.why}</span>
-            <span className="font-ps text-[13px] mt-auto">THIS WEEK:</span>
+            <span className="font-ps text-[13px]" style={{ color: col }}>THIS WEEK:</span>
             <span className="text-[26px] leading-[1.05]" data-testid={`powerup-step-${i}`}>{p.first_step}</span>
           </>
         )}
       </div>
+      {picked && (
+        <span className="absolute bottom-3 right-3 font-ps text-[13px] text-[#00E436] border-[3px] border-[#00E436] bg-black px-2 py-1.5 -rotate-6" data-testid={`powerup-equipped-${i}`}>EQUIPPED ✓</span>
+      )}
     </button>
   );
 };

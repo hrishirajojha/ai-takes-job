@@ -5,7 +5,7 @@ import { ordinal, ROW_COLORS } from "../../lib/api";
 const PS = { fontFamily: "'Press Start 2P', monospace" };
 const LOGO = { ...PS, color: "#FFEC27", lineHeight: 1.25, textAlign: "center" };
 
-export const PortraitCard = forwardRef(({ r, host }, ref) => (
+export const PortraitCard = forwardRef(({ r, host, levelled }, ref) => (
   <div ref={ref} style={{ width: 1080, height: 1350, background: "#15151C", fontFamily: "'VT323', monospace", color: "#FFF1E8", display: "flex", flexDirection: "column" }}>
     <div style={{ height: 240, background: "#1D2B53", borderBottom: "10px solid #000", boxShadow: "inset 0 -8px 0 #29ADFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <span style={{ ...LOGO, fontSize: 50, textShadow: "5px 5px 0 #FF004D, 10px 10px 0 #7E2553" }}>DAYS BEFORE AI<br />TAKES YOUR JOB</span>
@@ -26,8 +26,13 @@ export const PortraitCard = forwardRef(({ r, host }, ref) => (
           </div>
         </div>
         <span style={{ ...PS, fontSize: 30, marginTop: 4 }}>CONTINUE?</span>
+        {levelled && (
+          <span style={{ ...PS, fontSize: 18, color: "#00E436", textAlign: "center", lineHeight: 1.5 }}>
+            STARTED AT {levelled.from.toLocaleString("en-US")} → LEVELLED UP TO {levelled.to.toLocaleString("en-US")} DAYS
+          </span>
+        )}
         <div style={{ display: "flex", alignItems: "flex-end", gap: 22 }}>
-          <span style={{ ...PS, fontSize: 170, lineHeight: 1, color: "#FFEC27", textShadow: "8px 8px 0 #AB5236" }}>{r.days}</span>
+          <span style={{ ...PS, fontSize: levelled && levelled.to > 999 ? 150 : 170, lineHeight: 1, color: "#FFEC27", textShadow: "8px 8px 0 #AB5236" }}>{(levelled ? levelled.to : r.days).toLocaleString("en-US")}</span>
           <span style={{ ...PS, fontSize: 34, paddingBottom: 14 }}>DAYS</span>
         </div>
         <div style={{ alignSelf: "stretch", display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", ...PS, fontSize: 18 }}>
