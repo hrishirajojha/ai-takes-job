@@ -84,8 +84,8 @@ Return exactly this shape:
   "resume_words": ["5 real words or short phrases copied from their resume, max 18 chars each, buzzwords preferred"],
   "boss_lines": ["3 deadpan mid-career roasts about the JOB, max 90 chars each"],
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
-  "human_skills": ["2-3 things in their profile AI can't do well, max 40 chars each"],
-  "power_ups": [{"skill": "max 28 chars", "why": "1 line", "first_step": "1 concrete action this week"}, x3]
+  "human_skills": ["2-3 things in their profile AI can't do well, MAX 4 WORDS each, e.g. 'Client wishes'"],
+  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS"}, x3]
 }
 
 Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
@@ -119,6 +119,22 @@ def extract_json(text: str) -> dict:
     return json.loads(t[a: b + 1])
 
 
+def words(s, n):
+    w = str(s or "").split()
+    return " ".join(w[:n]).rstrip(",;:-") if len(w) > n else " ".join(w)
+
+
+FALLBACK_LINES = ["Your status update is now my status update.", "I attended your 9am, 10am and 11am. Simultaneously.",
+                  "Per my last email, I am the email."]
+FALLBACK_TASKS = ["Status updates", "Meeting notes", "The quarterly deck nobody opens"]
+FALLBACK_PUPS = [{"skill": "AI PROMPTING FOR YOUR ROLE", "why": "Delegate the boring half of your job to the robot.",
+                  "first_step": "Redo one recurring weekly task with an AI assistant."},
+                 {"skill": "READING THE ROOM", "why": "AI can't sense when a meeting has gone wrong.",
+                  "first_step": "Ask one stakeholder what actually worries them this quarter."},
+                 {"skill": "BUILDING SMALL TOOLS", "why": "People who build with AI get promoted, not replaced.",
+                  "first_step": "Automate one spreadsheet chore you repeat every week."}]
+
+
 def sanitize(raw: dict) -> dict:
     if not raw.get("is_resume"):
         return {"is_resume": False}
@@ -129,21 +145,26 @@ def sanitize(raw: dict) -> dict:
     pups = []
     for p in (raw.get("power_ups") or [])[:3]:
         if isinstance(p, dict):
-            pups.append({"skill": clip(p.get("skill"), 28).upper(), "why": clip(p.get("why"), 140),
-                         "first_step": clip(p.get("first_step"), 180)})
-    words = [clip(w, 18).upper() for w in (raw.get("resume_words") or []) if str(w).strip()][:5]
-    while len(words) < 5:
-        words.append(["SYNERGY", "STAKEHOLDERS", "Q3 ROADMAP", "STATUS UPDATE", "PER MY LAST EMAIL"][len(words)])
-    human = [clip(h, 40) for h in (raw.get("human_skills") or [])][:3] or ["Reading the room"]
+            pups.append({"skill": clip(words(p.get("skill"), 5), 40).upper(), "why": words(p.get("why"), 12),
+                         "first_step": words(p.get("first_step"), 14)})
+    pups += FALLBACK_PUPS[len(pups):3]
+    rwords = [clip(w, 18).upper() for w in (raw.get("resume_words") or []) if str(w).strip()][:5]
+    while len(rwords) < 5:
+        rwords.append(["SYNERGY", "STAKEHOLDERS", "Q3 ROADMAP", "STATUS UPDATE", "PER MY LAST EMAIL"][len(rwords)])
+    human = [words(h, 4) for h in (raw.get("human_skills") or []) if str(h).strip()][:3] or ["Reading the room"]
+    lines = [clip(b, 90) for b in (raw.get("boss_lines") or []) if str(b).strip()][:3]
+    lines += FALLBACK_LINES[len(lines):3]
+    tasks = [clip(t, 40) for t in (raw.get("tasks_eaten") or []) if str(t).strip()][:3]
+    tasks += FALLBACK_TASKS[len(tasks):3]
     return {
         "is_resume": True,
         "initials": initials,
         "job_title": clip(raw.get("job_title") or "Professional", 28).upper(),
         "automation_score": score,
         "replacement_name": clip(raw.get("replacement_name") or "JobGPT Pro v7.2", 24).upper(),
-        "resume_words": words,
-        "boss_lines": [clip(b, 90) for b in (raw.get("boss_lines") or [])][:3],
-        "tasks_eaten": [clip(t, 40) for t in (raw.get("tasks_eaten") or [])][:3],
+        "resume_words": rwords,
+        "boss_lines": lines,
+        "tasks_eaten": tasks,
         "human_skills": human,
         "power_ups": pups,
         "days": compute_days(score),

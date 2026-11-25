@@ -1,0 +1,21 @@
+# Days Before AI Takes Your Job — PRD
+
+## Original problem statement
+Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste text). An AI "boss" (Claude Opus 5.5) scans it and shows a GAME OVER screen ("CONTINUE? N DAYS" until AI takes their job), roasts the JOB (never the person), and gives real, useful power-ups. Flow: Title → Scanning → Boss fight/GAME OVER reveal → Power-ups → Share + team challenge. Deterministic days formula, team leaderboards via ?team=CODE, client-side PNG share cards (1080×1350, 1200×627), OG tags, 8-bit sounds (off by default), reduced-motion support, privacy (resume never stored).
+
+## User choices
+- LLM: Claude Opus 5.5 (Emergent LLM key)
+- LONGEST SURVIVORS: real global plays, padded with sample rows until 5 real players exist
+
+## Architecture
+- Backend FastAPI (`/app/backend/server.py`): /api/analyze (pypdf in-memory → Claude JSON → sanitize/word-limit → days formula → store initials/job/days/team/timestamp only), /api/leaderboard, /api/teams (create/get/join), /api/og/default.png + /api/og/team/{code}.png (Pillow, pixel fonts), /api/share + /api/share/team/{code} (OG HTML + redirect)
+- Frontend React (`/app/frontend/src/components/game/*`): phase state machine in App.js; inline-SVG pixel sprites; WebAudio sfx; html-to-image share cards; shadcn Dialog/Sheet
+
+## Implemented
+- 2026-06: MVP — all 5 screens, coins animation, slot-machine number + shake, team challenge, share cards, OG images, easter egg (SYSTEM OVERLOAD via 5 taps on CREDIT or Konami code; unreachable by formula since min days = 60)
+- 2026-06: Stage 5 redesign — Step A power-up flip cards (chip/book/wrench icons, carousel on mobile, icon flies into sprite, heart fills, level-up sound, "+1 SKILL"), 1UP banner, "AI CAN'T EAT" heart strip; Step B share preview + "SHARE MY GAME OVER" bottom sheet; leaderboard moved to HUD HI-SCORES dialog; speaker icon sound toggle in HUD; AI output word limits; fallback padding for short LLM lists; fixed sanitize crash
+
+## Backlog
+- P1: Use configured public URL instead of x-forwarded-host for OG/share; html-escape team names in share HTML
+- P1: Reveal "SKILLS AI CAN'T EAT" panel has empty space; speech-bubble tail placement
+- P2: Max-2-bordered-boxes / ~40-word cleanup on other screens; per-user OG card for individual shares

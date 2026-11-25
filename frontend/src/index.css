@@ -90,6 +90,12 @@ body {
 }
 .sweep { animation: sweep 2.4s steps(24) infinite alternate; }
 @keyframes sweep { from { left: 4%; } to { left: calc(96% - 120px); } }
+.pixflip { animation: pixflip .16s steps(2) 1; }
+@keyframes pixflip { 0% { transform: scaleX(.1); } 50% { transform: scaleX(.5); } 100% { transform: scaleX(1); } }
+.floatup { animation: floatup 1s steps(6) 1 forwards; }
+@keyframes floatup { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -34px); opacity: 0; } }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 .flash-red { animation: flashred .5s steps(1) infinite; }
 @keyframes flashred { 50% { background: var(--red); color: var(--black); } }
 
@@ -136,5 +142,11 @@ textarea, input { font-family: "VT323", monospace; }
 textarea::placeholder, input::placeholder { color: #7e7e8a; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blink, .bob, .shake, .sweep, .flash-red { animation: none !important; }
+  .blink, .bob, .shake, .sweep, .pixflip { animation: pixflip .16s steps(2) 1; }
+@keyframes pixflip { 0% { transform: scaleX(.1); } 50% { transform: scaleX(.5); } 100% { transform: scaleX(1); } }
+.floatup { animation: floatup 1s steps(6) 1 forwards; }
+@keyframes floatup { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -34px); opacity: 0; } }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.flash-red { animation: none !important; }
 }

@@ -1,8 +1,15 @@
 let ctx = null;
 let on = false;
 
+const subs = new Set();
+export const soundStore = {
+  get: () => on,
+  subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+};
+
 export const setSoundOn = (v) => {
   on = v;
+  subs.forEach((f) => f());
   if (v && !ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx && ctx.state === "suspended") ctx.resume();
 };
@@ -28,6 +35,7 @@ export const sfx = {
   nom: play(() => { tone(260, 0, 0.09, 0.06, 140); tone(200, 0.1, 0.09, 0.06, 90); }),
   alarm: play(() => { [0, 0.22, 0.44].forEach((s) => { tone(880, s, 0.1, 0.04); tone(620, s + 0.11, 0.1, 0.04); }); }),
   jackpot: play(() => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.14, 0.05)); }),
+  levelup: play(() => { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.06, 0.1, 0.05)); tone(1568, 0.32, 0.25, 0.04); }),
   click: play(() => tone(1400, 0, 0.04, 0.03)),
   tick: play(() => tone(1900, 0, 0.015, 0.015)),
 };

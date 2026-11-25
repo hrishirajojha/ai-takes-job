@@ -15,3 +15,10 @@ export const BOSS_COL = { L: "#C2C3C7", K: "#1D2B53", R: "#FF004D", G: "#00E436"
 export const HEART = spr([".RR.RR.", "RRRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."]);
 export const COIN = spr(["..KKKK..", ".KYYYYK.", "KYYWYYYK", "KYYWYYYK", "KYYWYYYK", "KYYYYYYK", ".KYYYYK.", "..KKKK.."]);
 export const COIN_COL = { K: "#AB5236", Y: "#FFEC27", W: "#FFF1E8" };
+
+export const ICON_COL = { L: "#C2C3C7", K: "#1D2B53", G: "#00E436", R: "#FF004D", W: "#FFF1E8", O: "#FFA300", Y: "#FFEC27" };
+export const ICONS = [
+  spr([".L.LL.L.", "KKKKKKKK", "LKGGGGKL", "KKGKKGKK", "LKGKKGKL", "KKGGGGKK", "KKKKKKKK", ".L.LL.L."]),
+  spr(["RRRRRRR.", "RWWWWWRK", "RWKKKWRK", "RWWWWWRK", "RWKKKWRK", "RWWWWWRK", "RRRRRRRK", ".KKKKKKK"]),
+  spr([".....L.L", ".....LLL", "....LLL.", "...LLL..", "..OOL...", ".OOO....", "OOO.....", "OO......"]),
+];

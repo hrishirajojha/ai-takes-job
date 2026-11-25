@@ -109,7 +109,7 @@ export default function TitleScreen({ scores, team, onStart, onTeam, onOverload 
             </button>
           </div>
         </div>
-        <div className="self-stretch flex justify-between font-ps text-[13px] text-[#C2C3C7] pb-16 md:pb-2">
+        <div className="self-stretch flex justify-between font-ps text-[13px] text-[#C2C3C7] pb-2">
           <span data-testid="title-footer">© 2026 BUILT ON EMERGENT</span>
           <span className="hidden md:inline">CREDIT 00</span>
         </div>

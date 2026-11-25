@@ -1,0 +1,37 @@
+{
+  "summary": "First full test run. Backend: 19/19 pytest pass (analyze text/PDF/recipe/short/empty/bad-pdf, days formula, score doc privacy, teams create/get/join/404, team_code on analyze, leaderboard ordering, OG PNG 1200x627 default+team, share HTML og:image+redirect). Frontend: mobile 390x844 + desktop 1920x1080 end-to-end flows all pass: title elements, START disabled <40 chars, sound toggle default OFF, credit-counter x5 and Konami -> SYSTEM OVERLOAD -> REBOOT, team dialog create -> code/link/WA/LI hrefs + ?team=CODE + banner, scanning log, reveal (5 flying coins seen, bubble, WARNING, TARGET ACQUIRED, GAME OVER, slot number lands on API days, details/tasks eaten), power-ups (ArrowDown/Up with wrap, tap select, why/first step, 1UP -> https://emergent.sh, 3 SAFE: HUMAN reticles), share hrefs, DOWNLOAD produced 2 PNGs (portrait verified 1080x1350, fonts embedded correctly), user row yellow-highlighted, share-challenge-team from results auto-joins score and switches panel to OFFICE HI-SCORES w/ team label, play again, not-resume recipe screen + RETRY, PDF upload via file input, non-PDF toast, prefers-reduced-motion skips coins and shows details immediately. No horizontal overflow on mobile. LLM calls ~10s each. Only minor design issues found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/share, /api/og/*", "issue": "Host for og:image/redirect taken from x-forwarded-host header (spoofable); prefer a configured PUBLIC_URL env var. Team name inserted into HTML without html.escape (sanitized to [\\w &.-] so '&' is unescaped but not exploitable)."},
+      {"endpoint": "/api/analyze", "issue": "If LLM returns is_resume=true but fewer than 3 boss_lines/tasks/power_ups, lists are passed through short (frontend line0 undefined / empty menu). Consider padding fallbacks like resume_words."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reveal (mobile 390)", "issues": ["Fixed SOUND OFF toggle (bottom-right) overlaps the 'DAYS' label next to the GAME OVER number and other content while scrolling; consider smaller toggle, move to HUD/top, or add bottom safe padding/position that avoids content."]},
+      {"screen": "Title (desktop)", "issues": ["SOUND OFF toggle overlaps the footer 'CREDIT 00' text at bottom-right."]},
+      {"screen": "Reveal (desktop)", "issues": ["Speech-bubble tail square floats detached below the bubble instead of pointing toward boss.", "'SKILLS AI CAN'T EAT' details panel shows only hearts + TASKS LOST with a large empty area; could list human_skills there."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_days_before_ai.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Reposition/shrink the fixed sound-toggle-button so it doesn't overlap the DAYS label on mobile reveal and footer on desktop",
+    "Fix detached speech bubble tail on desktop reveal",
+    "Optional: pad boss_lines/tasks_eaten/power_ups when LLM returns fewer than 3",
+    "Optional: use env-configured public URL for share/OG host instead of x-forwarded-host"
+  ],
+  "critical_code_review_comments": [
+    "html-to-image logs SecurityError console errors reading cross-origin Google Fonts cssRules during DOWNLOAD; cards still render with correct fonts, but self-hosting fonts (or passing fontEmbedCSS) would silence errors and be more robust.",
+    "TeamDialog: once a team is set (via ?team=), there is no way to create a different team from results; acceptable but worth noting.",
+    "No delete/cleanup endpoints for scores/teams (tests clean up directly via Mongo by id)."
+  ],
+  "updated_files": ["/app/backend/tests/test_days_before_ai.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% functional (minor design issues)"},
+  "seed_data_creation": "None persisted. Test-created teams (GKFSPY, F6FGTM + pytest teams) and their scores were deleted by id. Pre-existing scores (AMO, PSH, DAN, THN) untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_days_before_ai.py -n 0 -v (3 real LLM calls, ~40s). Fixture cleans up created teams/scores via pymongo by id. PDF built by make_pdf() helper (no reportlab installed). Global leaderboard now has 5+ real players so sample rows (PLM PLUMBER) no longer show."
+}

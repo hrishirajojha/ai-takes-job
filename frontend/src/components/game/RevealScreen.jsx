@@ -109,7 +109,7 @@ export default function RevealScreen({ result, onContinue }) {
             </div>
           </div>
         )}
-        <span className="text-[22px] text-[#C2C3C7] pb-16 md:pb-2" data-testid="entertainment-disclaimer">For entertainment. Not career advice.</span>
+        <span className="text-[22px] text-[#C2C3C7] pb-2" data-testid="entertainment-disclaimer">For entertainment. Not career advice.</span>
       </div>
     </Frame>
   );

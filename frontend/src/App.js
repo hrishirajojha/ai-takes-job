@@ -6,9 +6,7 @@ import RevealScreen from "./components/game/RevealScreen";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
-import { SoundToggle } from "./components/game/Crt";
 import { analyze, getLeaderboard, getTeam, joinTeam } from "./lib/api";
-import { setSoundOn } from "./lib/sound";
 
 const teamParam = () => new URLSearchParams(window.location.search).get("team");
 
@@ -21,7 +19,6 @@ export default function App() {
   const [scores, setScores] = useState([]);
   const [team, setTeam] = useState(null);
   const [teamOpen, setTeamOpen] = useState(false);
-  const [sound, setSound] = useState(false);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
   useEffect(() => {
@@ -40,7 +37,8 @@ export default function App() {
       if (r.is_resume && r.team_code) setTeam(await getTeam(r.team_code));
       setResult(r);
     } catch (e) {
-      setErrMsg(e.response?.data?.detail || "THE BOSS IS IN A MEETING. TRY AGAIN.");
+      const d = e.response?.data?.detail;
+      setErrMsg(typeof d === "string" && d.length < 60 ? d : "THE BOSS IS IN A MEETING. TRY AGAIN.");
       setPhase("error");
     }
   };
@@ -57,7 +55,6 @@ export default function App() {
   };
 
   const restart = () => { setResult(null); setPhase("title"); loadScores(); };
-  const toggleSound = () => { setSoundOn(!sound); setSound(!sound); };
   const overload = useCallback(() => setPhase("overload"), []);
 
   return (
@@ -70,7 +67,6 @@ export default function App() {
       {phase === "error" && <NotResumeScreen message={errMsg} onRetry={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />
-      <SoundToggle on={sound} onToggle={toggleSound} />
       <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Press Start 2P', monospace", fontSize: 13, background: "#000", color: "#FFEC27", border: "4px solid #FFEC27", borderRadius: 0 } }} />
     </div>
   );
