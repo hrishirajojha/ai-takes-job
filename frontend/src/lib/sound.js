@@ -1,0 +1,33 @@
+let ctx = null;
+let on = false;
+
+export const setSoundOn = (v) => {
+  on = v;
+  if (v && !ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx && ctx.state === "suspended") ctx.resume();
+};
+
+const tone = (f, start, dur, vol = 0.05, f2 = null, type = "square") => {
+  const t = ctx.currentTime + start;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.linearRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+};
+
+const play = (fn) => () => { if (on && ctx) fn(); };
+
+export const sfx = {
+  coin: play(() => { tone(988, 0, 0.08); tone(1319, 0.08, 0.35); }),
+  nom: play(() => { tone(260, 0, 0.09, 0.06, 140); tone(200, 0.1, 0.09, 0.06, 90); }),
+  alarm: play(() => { [0, 0.22, 0.44].forEach((s) => { tone(880, s, 0.1, 0.04); tone(620, s + 0.11, 0.1, 0.04); }); }),
+  jackpot: play(() => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.14, 0.05)); }),
+  click: play(() => tone(1400, 0, 0.04, 0.03)),
+  tick: play(() => tone(1900, 0, 0.015, 0.015)),
+};

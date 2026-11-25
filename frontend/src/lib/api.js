@@ -1,0 +1,50 @@
+import axios from "axios";
+
+export const BACKEND = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND}/api`;
+
+export const analyze = async ({ file, text, teamCode }) => {
+  const fd = new FormData();
+  if (file) fd.append("file", file);
+  if (text) fd.append("text", text);
+  if (teamCode) fd.append("team_code", teamCode);
+  const { data } = await axios.post(`${API}/analyze`, fd, { timeout: 180000 });
+  return data;
+};
+
+export const getLeaderboard = async () => (await axios.get(`${API}/leaderboard`)).data.scores;
+export const createTeam = async (name) => (await axios.post(`${API}/teams`, { name })).data;
+export const getTeam = async (code) => (await axios.get(`${API}/teams/${code}`)).data;
+export const joinTeam = async (code, scoreId) => (await axios.post(`${API}/teams/${code}/join`, { score_id: scoreId })).data;
+
+export const shareUrl = (teamCode) => (teamCode ? `${BACKEND}/api/share/team/${teamCode}` : `${BACKEND}/api/share`);
+export const appHost = () => window.location.host.toUpperCase();
+
+const ORD = ["1ST", "2ND", "3RD"];
+export const ordinal = (i) => ORD[i] || `${i + 1}TH`;
+
+export const SAMPLE_SCORES = [
+  { initials: "PLM", job_title: "PLUMBER", days: 9999, sample: true },
+  { initials: "NRS", job_title: "NURSE", days: 8760, sample: true },
+  { initials: "TCH", job_title: "TEACHER", days: 5110, sample: true },
+  { initials: "CHF", job_title: "CHEF", days: 4380, sample: true },
+  { initials: "DEV", job_title: "DEVELOPER", days: 1460, sample: true },
+];
+
+export const padScores = (scores, n = 5) => {
+  const list = [...scores];
+  SAMPLE_SCORES.forEach((s) => { if (list.length < n) list.push(s); });
+  return list.sort((a, b) => b.days - a.days).slice(0, n);
+};
+
+export const buildRows = (scores, me, limit = 5) => {
+  let list = scores.map((s) => ({ ...s, me: !!me && s.id === me.score_id }));
+  if (me && !list.some((r) => r.me)) list.push({ initials: me.initials, job_title: me.job_title, days: me.days, me: true });
+  list.sort((a, b) => b.days - a.days);
+  const meIdx = list.findIndex((r) => r.me);
+  const shown = list.slice(0, limit).map((r, i) => ({ ...r, rank: i }));
+  if (meIdx >= limit) shown[limit - 1] = { ...list[meIdx], rank: meIdx };
+  return shown;
+};
+
+export const ROW_COLORS = ["#FFEC27", "#FFA300", "#FF77A8", "#29ADFF", "#00E436", "#FFF1E8"];
