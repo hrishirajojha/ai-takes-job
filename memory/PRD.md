@@ -15,7 +15,10 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - 2026-06: MVP — all 5 screens, coins animation, slot-machine number + shake, team challenge, share cards, OG images, easter egg (SYSTEM OVERLOAD via 5 taps on CREDIT or Konami code; unreachable by formula since min days = 60)
 - 2026-06: Stage 5 redesign — Step A power-up flip cards (chip/book/wrench icons, carousel on mobile, icon flies into sprite, heart fills, level-up sound, "+1 SKILL"), 1UP banner, "AI CAN'T EAT" heart strip; Step B share preview + "SHARE MY GAME OVER" bottom sheet; leaderboard moved to HUD HI-SCORES dialog; speaker icon sound toggle in HUD; AI output word limits; fallback padding for short LLM lists; fixed sanitize crash
 
+- 2026-06: Quick Play mode (job title only, AI-cleaned title, is_real_job check, "THAT'S NOT A JOB" screen, QUICK PLAY tag, "Full Scan" upsell), two-mode title screen (Quick Play default on mobile), LinkedIn PDF helper popover, arcade 3-letter initials entry (used in HUD/cards/leaderboard), mode stored on scores, boss victory dance + laugh; fixed initials re-tap typing bug
+
 ## Backlog
 - P1: Use configured public URL instead of x-forwarded-host for OG/share; html-escape team names in share HTML
 - P1: Reveal "SKILLS AI CAN'T EAT" panel has empty space; speech-bubble tail placement
+- P2: Keep Quick Play text after BACK from initials; mode picker reacts to resize/rotation
 - P2: Max-2-bordered-boxes / ~40-word cleanup on other screens; per-user OG card for individual shares

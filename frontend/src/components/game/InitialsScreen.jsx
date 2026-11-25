@@ -19,7 +19,7 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
 
   const bump = (i, d) => { sfx.tick(); setL((x) => x.map((c, j) => (j === i ? A[(A.indexOf(c) + d + 26) % 26] : c))); };
   const type = (i, v) => {
-    const c = v.toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
+    const c = String(v || "").toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
     if (!c) return;
     sfx.click();
     setL((x) => x.map((ch, j) => (j === i ? c : ch)));
@@ -48,7 +48,8 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
                 data-testid={`initials-slot-${i}`}
                 aria-label={`Initial ${i + 1}`}
                 value={c}
-                onChange={(e) => type(i, e.target.value)}
+                onChange={(e) => type(i, e.nativeEvent.data || e.target.value.replace(c, ""))}
+                onClick={(e) => e.target.select()}
                 onKeyDown={(e) => key(i, e)}
                 onFocus={(e) => e.target.select()}
                 inputMode="text"

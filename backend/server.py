@@ -241,7 +241,10 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     if not quick and len(content) < 40:
         return {"is_resume": False}
     try:
-        result = sanitize(await ask_boss(content, quick))
+        raw = await ask_boss(content, quick)
+        if quick and raw.get("is_real_job") is not False:
+            raw["is_resume"] = True
+        result = sanitize(raw)
     except Exception as e:
         logger.error("boss failed: %s", type(e).__name__)
         raise HTTPException(502, "THE BOSS IS IN A MEETING. TRY AGAIN.")

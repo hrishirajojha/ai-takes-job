@@ -1,0 +1,34 @@
+{
+  "summary": "Iteration 2: Quick Play + initials + boss laugh. Backend 8/8 pytest pass (quick typo-cleaning -> SENIOR MARKETING MANAGER, initials ABC, mode quick, days formula, Mongo doc only initials/job_title/days/mode/team_code/created_at with no raw typed text; gibberish and offensive -> is_real_job false + nothing stored; <2 char job -> is_real_job false; full scan + XYZ -> mode full; invalid initials '1!' -> YOU fallback; leaderboard has mode). Frontend: mobile 390x844 Quick Play default expanded and ordered first, full-scan-tab toggles panels, LinkedIn help popover text correct, maxLength 60, START disabled when empty; initials screen default YOU, up/down arrows (with wrap), ArrowUp/Down keys, auto-advance on typing; scanning -> reveal with quick-play-tag + HUD initials; laugh tag + boss-sprite.dance appear after number lands and revert to WARNING; powerups quick-play-tag + personal-roast button -> title with Full Scan expanded; initials in result-leaderboard and global leaderboard. Desktop 1440: panels side by side, both expanded, leaderboard below; gibberish -> THAT'S NOT A JOB. / INSERT A REAL COIN. / RETRY to title; full paste flow: no quick tag, no roast button, laugh/dance, share sheet LinkedIn/WhatsApp/Download/2P, download produced 2 PNGs. ONE BUG: tapping an initials slot that already has focus then typing drops the letter.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/analyze (quick)", "issue": "sanitize() checks is_resume for quick mode; if the LLM returns is_real_job true but leaves out is_resume, user gets 'THAT'S NOT A RESUME.' Force is_resume=True when quick."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "InitialsScreen type()", "issue": "If a slot already has focus (e.g. after auto-advance) and the user taps it again, the click puts the caret before the letter and removes the select-all. Typing 'Q' then gives value 'QO', slice(-1) keeps 'O', so the letter is DROPPED, and focus still moves to the next slot. Reproduced: tap slot0 type T -> TOU (focus slot1); tap slot1 type Q -> still TOU, focus slot2. Double-tap slot2 + X also ignored. Typing straight through (ABC) works. Fix: take the letter from e.nativeEvent.data / handle letter keys in onKeyDown (setL directly + preventDefault), or re-select on onClick/onMouseUp (e.target.select()). Also only advance focus when the letter actually changed.", "selector": "[data-testid^=initials-slot-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Title (mode picker)", "issues": ["ModePicker 'desk' uses matchMedia once per render, so it does not react to resize or rotation (rotating a tablet can leave a collapsed panel that still looks lit). Minor."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_quick_play_initials.py", "/app/backend/tests/test_days_before_ai.py", "/app/test_reports/pytest/pytest_iter2.xml"],
+  "action_items": [
+    "Fix InitialsScreen so typing into an already-focused slot (tapped again) replaces the letter, and do not advance focus when no letter was taken",
+    "Optional: in sanitize, when quick mode and is_real_job is not False, treat is_resume as True"
+  ],
+  "critical_code_review_comments": [
+    "InitialsScreen.type relies on select-on-focus plus slice(-1); this breaks when the caret is placed before the existing letter (re-tap, mouseup, iOS)",
+    "QuickPlay input text is lost after BACK from the initials screen (component remounts); you could keep it in App state",
+    "html-to-image logs cross-origin cssRules SecurityErrors for Google Fonts during download (harmless, PNGs still produced, already seen in iteration 1)"
+  ],
+  "updated_files": ["/app/backend/tests/test_quick_play_initials.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "~95% (1 initials-typing bug)"},
+  "seed_data_creation": "None kept. Deleted the test scores by id: backend test docs ABC/XYZ/YOU-accountant, UI-created KNR/PLUMBER and TOT/ICU REGISTERED NURSE. Pre-existing scores (PSH, SAM, ABC, ZOZ, TNU etc.) were not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "8 LLM analyze calls used (~5-15s each). The global leaderboard is top 5 by days with ties ordered by created_at ascending, so use a low-automation job (plumber/nurse) to make sure new initials show. The laugh tag appeared ~8.75s after reveal-screen mounted on mobile. To test the initials bug: click slot0, type a letter, then click slot1 (auto-focused) and type."
+}
