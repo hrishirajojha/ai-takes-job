@@ -110,7 +110,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     const speak = () => playVoice(l, voiceOpts(l, tools)).then((d) => {
       if (!alive) return;
       clearTimeout(tm);
-      tm = setTimeout(next, (d ? d + 0.5 : l.dur || 3.2) * 1000 + extra);
+      tm = setTimeout(next, Math.max(d ? d + 0.5 : 0, l.dur || 3.2) * 1000 + extra);
     });
     speak();
     const replay = () => speak();

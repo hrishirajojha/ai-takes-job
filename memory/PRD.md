@@ -68,7 +68,13 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Initials autofocus/backspace/enter; test scores (TST/ZOU/YOU) removed from DB
 - Tested iteration_8, iteration_9
 ## Backlog
-- P0: Character voice-over (TTS per character, cached, synced captions, analyser-driven mouths, ?sound=on) — requested, NOT built yet
-- Share card: real 3D critter snapshot instead of flat coin
 - Floating power-up item labels can sit behind caption; robot covers part of monitor leaderboard on desktop landing
 - Power-up cards stacked vertically on phones (user mention) vs current carousel — confirm
+
+## 2026-06 — Voice-over + pending items
+- OpenAI TTS (tts-1, Emergent key): /api/voice/batch + /api/voice/{key}.mp3, disk cache backend/voice_cache (exact text); voices you=ash, bot=sage 0.92 (+ring-mod), tools=fable 0.88 pitched 1.2/1.32/1.26
+- Captions last max(audio+0.5s, fixed dur); Next stops audio; mouths from AnalyserNode; SFX ducked 40%; thud on landing; sound off by default, session memory, ?sound=on; prefetch only when sound on
+- Share card main critter = real 3D render (desk.critterShot); power-up cards stacked on phones/landscape
+- Tested iteration_10
+## Backlog
+- critterShot hides desk props + tighter framing; landscape 844x390 banner clipped ~11px; robot still covers part of monitor leaderboard; rate-limit /api/voice/batch

@@ -10,8 +10,12 @@ let token = 0;
 
 const fetchClip = (id) => (id ? fetch(`${API}/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)) : Promise.resolve(null));
 
+let pending = [];
+soundStore.subscribe(() => { if (soundStore.get() && pending.length) { const p = pending; pending = []; prepareVoices(p); } });
+
 export const prepareVoices = (lines) => {
-  const need = lines.filter((l) => l?.text && !clips.has(key(l)));
+  if (!soundStore.get()) { pending = [...pending, ...lines].slice(-40); return; }
+  const need = lines.filter((l) => l?.text?.trim() && !clips.has(key(l)));
   if (!need.length) return;
   const req = axios.post(`${API}/voice/batch`, { lines: need.slice(0, 16).map(({ who, text }) => ({ who: who === "tool" ? "tool" : who, text })) })
     .then((r) => r.data.clips).catch(() => []);

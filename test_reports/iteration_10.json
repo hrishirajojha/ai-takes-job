@@ -1,0 +1,59 @@
+{
+  "summary": "Iteration 10: tested voice-over (backend TTS batch/file + frontend with sound off, on and ?sound=on), power-up stacked layout (390x844, 360x740, 844x390 landscape, 1440x900), share critter render and downloads, plus regressions (hi-scores #rank row, initials autofocus, single disclaimer). Used 1 real /api/analyze call (its score row was deleted afterwards); the other runs used the mocked /tmp/analyze_it9.json. Backend voice: 7/7 pass. Frontend: the core flows work with no console errors. Problems found: (1) voiced captions are SHORTER than the old fixed durations for short lines, so the critter pop animation on 'Meet your replacements.' is cut from 4.4s to about 3.1s. (2) With sound OFF the client still downloads every mp3 (2 batch POSTs and 22 GETs). (3) On phones the compact card names are clamped to 1 line (the spec says up to 2), so names are badly truncated at 360px. (4) The critter render on the share card includes a stray pencil from the desk scene, and the critter fills less than half of the circle. (5) In 844x390 landscape the build-with-ai-banner is cut off at the bottom. (6) The robot still covers the left part of the monitor leaderboard on the desktop landing.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/voice/batch", "issue": "Empty or whitespace lines are dropped from the clips array instead of returning null in their place. The indices then shift against the request, and the client maps c[i] to need[i]. The client only filters falsy text, so a whitespace-only line would make every later clip play on the wrong caption. Return None for skipped lines to keep the positions."},
+      {"endpoint": "POST /api/voice/batch", "issue": "The endpoint is public, has no rate limit and accepts any text (16 x 300 chars). Anyone can generate TTS on the Emergent key, and backend/voice_cache grows without bound. voice_cache/ is also not in .gitignore."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ScenePlayer.jsx line 113", "issue": "tm = setTimeout(next, (d ? d + 0.5 : l.dur || 3.2)*1000) has no floor. Measured in-page with sound on: opener 2.8s (was 3.2s), 'Meet your replacements.' 3.1s (was 4.4s, which the pop animation needs), parking line 3.6s. The request said each line should stay at least as long as before. Fix: Math.max(d + 0.5, l.dur || 3.2).", "selector": "[data-testid=dialogue-caption]", "priority": "MEDIUM"},
+      {"component": "PowerUpCards compact rows (index.css .pcard-c .pc-name)", "issue": "-webkit-line-clamp:1 on phones, but the spec says name max 2 lines. At 360px the names read 'Motion...', 'AI Art...', 'Bra...'; at 390px 'Brand...'.", "selector": "[data-testid^=powerup-skill-]", "priority": "MEDIUM"},
+      {"component": "PowerUpStep landscape 844x390", "issue": "build-with-ai-banner bottom is at 401px on a 390px viewport, so it is clipped (the cards themselves fit).", "selector": "[data-testid=build-with-ai-banner]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Voice prefetch with sound OFF", "issue": "prepareVoices runs regardless of soundStore, so the default sound-off session still makes 2 POST /voice/batch calls (generating TTS on the server) and 22 mp3 GETs. Gate prepareVoices on soundStore.get() and prefetch when sound is turned on.", "affected_selectors": ["[data-testid=sound-toggle-button]"]}
+    ],
+    "design_issues": [
+      {"screen": "Share portrait card critter circle", "issue": ["desk.critterShot renders the desk pencil as an orange stick coming in from the top of the circle (seen in the downloaded 1080x1350 png and the preview)", "The critter fills only about 45% of the 230px circle and its brand label is unreadable at share size. Frame it tighter or hide the scene props."]},
+      {"screen": "Power-ups 390x844 after tapping a card", "issue": ["powerup-why-popover (opens above the list) overlaps the floating 3D human-skill tag 'Visual storytelling strategy'"]},
+      {"screen": "Landing 1440x900", "issue": ["The robot head and antenna still cover the rank and initials columns of the monitor 'Longest survivors' leaderboard (names cut to '...ess Partner', '...Creator')"]}
+    ]
+  },
+  "passed_tests": [
+    "POST /api/voice/batch with 2 lines -> 2 distinct 24-hex keys (first call 2.96s); repeat identical -> same keys in 0.13s (cached)",
+    "GET /api/voice/{key}.mp3 -> audio/mpeg, >1000 bytes; invalid or unknown key -> 404; 17 lines -> 422; same text with a different voice -> different key",
+    "Sound OFF default: aria-pressed=false, captions auto-advance on the fixed durations, reveal reaches game-over, 0 console errors",
+    "Sound ON: aria-pressed=true, sessionStorage dbai-sound=on, POST /voice/batch after analyze plus mp3 GETs, AudioBufferSourceNode.start called for each line (critter rate 1.2), captions follow audio length, 0 console errors",
+    "dialogue-next-button advances the caption in 6-7ms (measured in-page); Skip goes to game-over",
+    "?sound=on: aria-pressed=false until the first tap, true after the tap",
+    "Power-ups 390x844 / 360x740: cards stacked (same x, increasing y), fully visible, no page scroll, banner visible, no dots, tap equips (aria-pressed=true + check icon, HUD days increase); 1440x900: 3 columns",
+    "Share: portrait-card-preview contains a 480x480 data:image/png critter img; share-download-button saves the story png 1080x1920 and the portrait png 1080x1350",
+    "Regression: hi-scores show top 5 sorted + separate '#11 THR' row; initials-slot-0 autofocused and typing QAX works without a click; result card has a single disclaimer"
+  ],
+  "test_report_links": ["/app/backend/tests/test_voice.py", "/app/test_reports/pytest/pytest_voice.xml", "/app/tests/it10_voice.py", "/app/tests/it10_powerups.py"],
+  "action_items": [
+    "ScenePlayer: use Math.max(d + 0.5, l.dur || 3.2) so voiced lines never end sooner than the fixed durations (this fixes the cut 'Meet your replacements' pop)",
+    "voice.js: skip prepareVoices when sound is off; prefetch the current script when the toggle turns on",
+    "voice_batch: return None for empty lines instead of dropping them, so the indices stay aligned",
+    "index.css compact .pc-name: allow 2 lines (line-clamp 2) so names are not cut to one word at 360px",
+    "critterShot: hide the desk props (pencil) and frame the critter tighter in the share circle",
+    "Landscape 844x390: make build-with-ai-banner fit (reduce gaps or card height)",
+    "Landing: move the robot further left or move the monitor so the leaderboard rank/initials columns are not covered",
+    "Optional: rate-limit /api/voice/batch and add backend/voice_cache to .gitignore"
+  ],
+  "critical_code_review_comments": [
+    "voice.js playVoice waits up to 4s for a clip before the caption timer starts. On a slow network each line can stay 4s + fallback (up to about 7s).",
+    "ScanningScreen voices only the lines that start while nothing is playing (noInterrupt). In the test only 1 of 7 scan lines was voiced. This matches the spec but sounds sparse.",
+    "The headless env renders slowly (about 15s lag after initials OK). The playwright-side timings are inflated, so the in-page performance.now() instrumentation in it10_voice.py is the source of truth."
+  ],
+  "updated_files": ["/app/backend/tests/test_voice.py", "/app/tests/it10_voice.py", "/app/tests/it10_powerups.py"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "about 80% (core flows pass; 3 functional and 3 design issues)"},
+  "seed_data_creation": "None. Deleted my 1 real score (6b08332f2efa5c9843cd587a) and the 3 TEST_ voice cache mp3s created by pytest.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Mock replay: /tmp/analyze_it9.json. it10_voice.run(page,w,h,sound,mock,click_next_at,query) uses init-script instrumentation: window.__caps (caption changes with performance.now) and window.__plays (AudioBufferSourceNode.start [t, bufferDuration, rate]). it10_powerups.to_powerups/layout/equip/share cover layout, equip and the share img. Run pytest with -c /dev/null. Real analyze calls used this iteration: 1. Note: the score at 13:18 with initials YOU was not created by me.",
+  "test_credentials": "None needed (no auth)."
+}

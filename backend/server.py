@@ -395,7 +395,9 @@ async def voice_clip(who: str, text: str) -> str:
 
 @api.post("/voice/batch")
 async def voice_batch(body: VoiceBatch):
-    res = await asyncio.gather(*[voice_clip(l.who, l.text) for l in body.lines if l.text.strip()], return_exceptions=True)
+    async def one(line):
+        return await voice_clip(line.who, line.text) if line.text.strip() else None
+    res = await asyncio.gather(*[one(l) for l in body.lines], return_exceptions=True)
     clips = [r if isinstance(r, str) else None for r in res]
     for r in res:
         if not isinstance(r, str):
