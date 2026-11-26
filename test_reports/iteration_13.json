@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the resilient analyze pipeline end to end. Backend: 11 of 11 pytest pass. All 8 titles (Café Owner, Video Editor, UGC Creator, Doctor, Interior Designer, Esports Player, Software Engineer, 'Diseñador & UX/UI 🎨') return 200 with is_resume true, a days number, 3-letter initials that are not YOU, and a tools list. 'asdfgh' returns is_real_job false and saves no score. A title with no matching tools ('Lighthouse Keeper', initials=YOU) returns tools [] and friendly initials GUS. The leaderboard and the DB have 0 'YOU' initials. Frontend: Quick Play with Café Owner, UGC Creator and Video Editor reaches the reveal screen. 'asdfgh' shows \"That's not a job.\" The faked 502 LLM_TIMEOUT error works as specified: error-code shows LLM_TIMEOUT, the console logs '[dbai] analyze failed: LLM_TIMEOUT', the caption says 'I'm in a meeting...', the subtitle has no 'meeting', retry goes straight to scanning (no initials screen, 2 analyze calls in total) and succeeds, and error-back-button returns to the title. The '(you)' tag shows on the own row in result-leaderboard and dbai-mine is saved in localStorage. On desktop 1440x900 the neon sign is visible at the top and not behind the caption bubble, and the wordmark is hidden. On 390x844 the wordmark is visible. Found 3 small bugs (below).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/analyze", "issue": "For 'Diseñador & UX/UI 🎨' the LLM rewrites the title to 'UX/UI DESIGNER', so the ñ is not kept in the output. It does not error. The prompt asks the model to 'clean' the title, so this may be acceptable."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "lib/api.js tc() title case (also backend title_case for OG images)", "issue": "Accented titles come out wrong: 'CAFÉ OWNER' shows as 'CafÉ Owner'. The regex /[A-Za-z][A-Za-z&0-9]*/ stops at É, so the accented letter stays uppercase. Seen in the reveal HUD, the result subtitle and the leaderboard. Fix: use a Unicode regex such as /\\p{L}[\\p{L}&0-9]*/gu (and in Python use [^\\W\\d_] or the regex module).", "selector": "[data-testid=reveal-hud-player], [data-testid=result-leaderboard-row-*]", "priority": "MEDIUM"},
+      {"component": "Leaderboard ScoreTable", "issue": "On desktop the '(you)' tag runs into the Job column: 'ZIP(you)Video Editor' touches/overlaps because the Name column is fixed at 52/60px and uses whitespace-nowrap. Widen the name column, or put the tag in the job cell or on its own line.", "selector": "[data-testid^=result-leaderboard-you-tag-]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "App.start() on a not-a-job / not-a-resume result", "issue": "soft('VOICE', () => prepareVoices(buildScript(r))) runs even when r has no days. buildScript throws 'Cannot read properties of undefined (reading toLocaleString)'. soft() catches it, so nothing breaks, but a console warning '[dbai] VOICE TypeError' appears on every asdfgh run. Only call prepareVoices when r.days is set.", "affected_selectors": []}
+    ],
+    "design_issues": [
+      {"screen": "Reveal (desktop)", "issues": ["The HUD wordmark and the neon window sign are both visible, so the branding appears twice. Only the title screen hides the wordmark, which is what the spec asked for; noted for polish only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_resilience_it13.py", "/app/test_reports/pytest/it13.xml"],
+  "action_items": [
+    "Make tc()/title_case Unicode-aware so 'Café Owner' does not render as 'CafÉ Owner'",
+    "Only call prepareVoices/buildScript in App.start() when r.days exists (not-job / not-resume results)",
+    "Give the '(you)' tag room in the leaderboard Name column so it does not touch the Job text"
+  ],
+  "critical_code_review_comments": [
+    "server.py ask_boss: retry on LLM error and JSON-parse retry are correct; the worst case is about 3 LLM calls of 25s (~75s+), within the frontend's 180s axios timeout.",
+    "server.py startup migration rewrites YOU initials on every boot. This is cheap with the index, but there is no index on initials; it is fine for now.",
+    "server.py is 732 lines (>700). Consider moving the OG/share rendering into its own module.",
+    "The LLM model string 'claude-opus-5-5' is used; it works in this env (responses in ~8-12s)."
+  ],
+  "updated_files": ["/app/backend/tests/test_resilience_it13.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% of requested flows (3 minor bugs)"},
+  "seed_data_creation": "None. All scores I created (pytest ones plus 3 curl runs, plus the frontend runs Café/GUS, UGC/RAY and Video Editor/ZIP) were deleted by id. Other 'Esports Player' rows on the leaderboard were not made by this run.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Skip the intro with sessionStorage dbai-clocked=1 and a reload. The initials-ok-button needs ~2.5s wait + force click (it animates in). Reveal has a dialogue; click dialogue-skip-button until press-start-continue-button appears. The leaderboard with the you-tag is in the hiscores sheet (hud-hiscores-button) on the powerups screen. Each analyze takes ~8-12s. Note: there is no iteration_14.json; this report is iteration_13."
+}

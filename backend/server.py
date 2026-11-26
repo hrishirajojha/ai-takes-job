@@ -612,7 +612,7 @@ def title_case(s: str) -> str:
     def word(m):
         u = m.group(0).upper()
         return "SaaS" if u == "SAAS" else u if u in ACRONYMS else m.group(0).capitalize()
-    return re.sub(r"[A-Za-z][A-Za-z&0-9]*", word, str(s))
+    return re.sub(r"[^\W\d_](?:[^\W_]|&)*", word, str(s))
 
 
 def render_og(rows, team_name: Optional[str], host: str) -> bytes:

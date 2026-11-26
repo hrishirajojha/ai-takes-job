@@ -68,7 +68,7 @@ export default function App() {
     if (r.score_id) soft("SCORE_REMEMBER", () => rememberScore(r.score_id));
     setResult(r);
     soft("SCENE", () => setScene({ tools: sceneTools(r), days: r.days }));
-    soft("VOICE", () => prepareVoices(buildScript(r)));
+    if (r.days) soft("VOICE", () => prepareVoices(buildScript(r)));
     if (r.days) soft("DIALOGUE", () => dialogue.prepare(resultIntro(r)));
     if (r.is_resume && r.team_code) soft("TEAM", () => getTeam(r.team_code).then(setTeam));
   };

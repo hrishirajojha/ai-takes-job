@@ -91,3 +91,10 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Replaced Clock In modal with in-scene dark office intro: sleeping worker + Z z z, hidden robot, neon title sign in window, glowing lamp pull-chain + hint (bottom-centre on phones). Tap anywhere / Enter / Space wakes: lamp click + flicker, lights fade up 0.5s, music starts, worker jolts, robot pops up with boop, "Morning. I'm the new hire." exchange, input slides up. Same-session skip; reduced-motion fades only.
 - Fixed music mode: reveal no longer flips back to lofi mid-reveal; result/share use calm, power-ups use power.
 - Open: lamp chain partly hidden behind sleeping worker on desktop; HUD wordmark duplicates neon sign on desktop; remaining iteration-14 findings.
+
+## 2026-11-26 — Resilient scan pipeline
+- Root cause in logs: earlier 502s came from an `UnboundLocalError` in the analyze step, which has since been fixed. The frontend also wrapped every post-processing step in the same try block, so any client-side error showed the error screen.
+- The analyze step now uses a 25s LLM timeout with 1 retry, and retries once if the JSON fails to parse. Error codes (LLM_TIMEOUT, LLM_ERROR, JSON_PARSE, SANITIZE, TOOL_MATCH, DB_SAVE) appear in the backend log and the console. Tool matching, the database save, voice and team lookups are now optional and fail silently.
+- On the error screen, "Try again" re-runs only analyze. Initials are never saved as YOU: friendly random initials are used, existing rows were migrated, and "(you)" is shown via localStorage `dbai-mine`.
+- The neon sign now sits at the top centre. The desktop HUD wordmark is hidden on the title screen, and the sign is hidden on lit portrait phones.
+- Title case now handles Unicode (Café Owner).
