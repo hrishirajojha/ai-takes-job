@@ -93,7 +93,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
 
   return (
     <Screen testid="reveal-screen">
-      <TopBar testid="reveal-hud" extra={<span className="text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
+      <TopBar testid="reveal-hud" extra={<span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
       <div className="flex-1" />
       {done && <ResultCard result={result} onContinue={onContinue} onReplay={replay} onFullScan={onFullScan} />}
     </Screen>

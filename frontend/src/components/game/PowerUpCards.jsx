@@ -27,9 +27,9 @@ export const shortName = (s) => {
 
 const Head = ({ i, name, col, picked }) => (
   <div className="flex items-center gap-2 flex-wrap">
-    <span className="font-fred font-semibold text-[12px] uppercase tracking-wide rounded-full px-2.5 py-0.5" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
+    <span className="font-fred font-semibold text-[13px] uppercase tracking-wide rounded-full px-2.5 py-0.5" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
     {picked && (
-      <span className="font-fred font-semibold text-[12px] rounded-full px-2.5 py-0.5 bg-[var(--mint)] text-[#0E2A20] inline-flex items-center gap-1" data-testid={`powerup-equipped-${i}`}>
+      <span className="font-fred font-semibold text-[13px] rounded-full px-2.5 py-0.5 bg-[var(--mint)] text-[#0E2A20] inline-flex items-center gap-1" data-testid={`powerup-equipped-${i}`}>
         Equipped <Check size={13} />
       </span>
     )}

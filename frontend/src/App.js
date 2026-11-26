@@ -82,7 +82,7 @@ export default function App() {
       {phase === "error" && <NotResumeScreen message={errMsg} onRetry={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />
-      <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: 15, background: "rgba(30,24,44,.92)", color: "#FFF4EA", border: "1px solid rgba(255,244,234,.2)", borderRadius: 18 } }} />
+      <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, fontSize: 15, background: "rgba(30,24,44,.92)", color: "#FFF4EA", border: "1px solid rgba(255,244,234,.2)", borderRadius: 18 } }} />
     </div>
   );
 }

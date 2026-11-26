@@ -3,7 +3,7 @@ import { Heart } from "lucide-react";
 import { ordinal, tc } from "../../lib/api";
 import { TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
-const F = { fontFamily: "'Nasalization', Nunito, system-ui, sans-serif", fontWeight: 600, letterSpacing: "0.02em" };
+const F = { fontFamily: "'Audiowide', system-ui, sans-serif", fontWeight: 400, letterSpacing: "0.04em" };
 const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");
@@ -12,7 +12,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still }, ref) => {
   const days = levelled ? levelled.to : r.days;
   const tools = r.tools || [];
   return (
-    <div ref={ref} style={{ width: 1080, height: 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Nunito', sans-serif", fontWeight: 800, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
+    <div ref={ref} style={{ width: 1080, height: 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
       <div style={{ height: 720, position: "relative", background: bgOf(still) }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -68,7 +68,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still }, ref) => {
 const GRID = { display: "grid", gridTemplateColumns: "70px 80px minmax(0,1fr) 110px", gap: 12, alignItems: "center" };
 
 export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
-  <div ref={ref} style={{ width: 1200, height: 627, display: "grid", gridTemplateColumns: "520px minmax(0,1fr)", background: "#120E1C", color: "#FFF4EA", fontFamily: "'Nunito', sans-serif", fontWeight: 800, overflow: "hidden" }}>
+  <div ref={ref} style={{ width: 1200, height: 627, display: "grid", gridTemplateColumns: "520px minmax(0,1fr)", background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, overflow: "hidden" }}>
     <div style={{ position: "relative", background: bgOf(still), backgroundPosition: "center" }}>
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.75) 0%, rgba(18,14,28,.1) 45%, rgba(18,14,28,.85) 100%)" }} />
       <div style={{ position: "absolute", inset: 0, padding: "44px 44px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>

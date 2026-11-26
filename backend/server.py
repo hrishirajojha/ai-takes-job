@@ -399,11 +399,13 @@ SAMPLE_ROWS = [("PRI", "DESIGN", 1204), ("RAJ", "SALES", 880), ("MEG", "HR", 655
 
 
 def fr(size, w=600):
-    return ImageFont.truetype(str(FONT_DIR / ("Fredoka-700.ttf" if w == 700 else "Fredoka-600.ttf")), size)
+    return ImageFont.truetype(str(FONT_DIR / "Audiowide-Regular.ttf"), size)
 
 
 def nu(size):
-    return ImageFont.truetype(str(FONT_DIR / "Nunito-800.ttf"), size)
+    f = ImageFont.truetype(str(FONT_DIR / "Exo2-var.ttf"), size)
+    f.set_variation_by_axes([800])
+    return f
 
 
 def title_case(s: str) -> str:

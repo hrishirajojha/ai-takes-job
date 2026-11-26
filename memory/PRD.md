@@ -48,8 +48,7 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Tool critters by kind (clapper, snip, bubble, brush, brackets, headset, chart); kind in tools_data; similar colours hue-shifted on body only
 - task_it_eats = short noun phrase (prompt + noun_task sanitiser); line 5 < 80 chars
 - Two-line tool labels (max 200px) with collision push-down + edge clamp; caption moves to bottom in tools shot; critters kept 24px below top bar
-- Display font Nasalization via @font-face in public/index.html (/fonts/nasalization.*) — FONT FILE NOT YET PROVIDED (falls back to Nunito)
+- Fonts (2026-06): Audiowide (display: wordmark, buttons, HUD, rarity, speaker names, days numbers, badges, share headlines) + Exo 2 (text). Google Fonts in frontend; backend OG uses backend/fonts/Audiowide-Regular.ttf + Exo2-var.ttf. Fredoka/Nunito/Nasalization removed
 ## Backlog
-- Upload Nasalization font files to /app/frontend/public/fonts
 - Slow devices: critters lag behind caption timing; Skip before landing leaves main critter floating
 - Result card hides main critter on desktop; runner-ups cut at top in wide shot

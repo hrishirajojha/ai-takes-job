@@ -29,7 +29,7 @@ const BuildBanner = () => (
     <span className="flex items-center gap-2.5 flex-1 min-w-0">
       <span data-testid="oneup-icon" className="w-10 h-10 rounded-xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
         <Heart size={16} className="text-[#FF7FB0] fill-[#FF7FB0]" />
-        <span className="font-fred font-semibold text-[10px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
+        <span className="font-fred font-semibold text-[13px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
       </span>
       <span className="flex flex-col min-w-0">
         <span className="font-fred font-semibold text-[16px] leading-tight">Build with AI</span>

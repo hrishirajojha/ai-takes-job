@@ -23,7 +23,7 @@ let api = null;
 const noop = () => {};
 export const desk = new Proxy({}, { get: (_, k) => (api && api[k]) || noop });
 
-const fontsReady = () => (document.fonts ? document.fonts.load('700 32px "Nasalization"').catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
+const fontsReady = () => (document.fonts ? Promise.all(['32px "Audiowide"', '700 32px "Exo 2"', '800 32px "Exo 2"'].map((f) => document.fonts.load(f))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (k) => 1 - Math.pow(1 - k, 3);
 const easeBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -153,8 +153,8 @@ export function mountDesk(canvas) {
     const c = lb.getContext("2d");
     c.fillStyle = "#141A38"; c.fillRect(0, 0, 512, 320);
     c.textBaseline = "top"; c.textAlign = "left";
-    c.fillStyle = "#FFB067"; c.font = "700 34px Nasalization, Nunito, system-ui, sans-serif"; c.fillText("LONGEST SURVIVORS", 26, 22);
-    c.font = "800 25px Nunito, sans-serif";
+    c.fillStyle = "#FFB067"; c.font = '34px "Audiowide", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 26, 22);
+    c.font = '700 25px "Exo 2", system-ui, sans-serif';
     lbRows.slice(0, 5).forEach((r, i) => {
       const y = 84 + i * 46;
       if (i % 2 === 0) { c.fillStyle = "rgba(255,244,234,.07)"; c.fillRect(16, y - 9, 480, 42); }
@@ -196,7 +196,7 @@ export function mountDesk(canvas) {
     c.fillStyle = "#2A1A14"; c.fillRect(0, 0, 512, 128);
     c.strokeStyle = "#D9A441"; c.lineWidth = 8; c.strokeRect(8, 8, 496, 112);
     let fs = 56;
-    const f = () => { c.font = `700 ${fs}px Nasalization, Nunito, system-ui, sans-serif`; };
+    const f = () => { c.font = `${fs}px "Audiowide", system-ui, sans-serif`; };
     f(); while (c.measureText(plateText).width > 456 && fs > 20) { fs -= 2; f(); }
     c.fillStyle = "#F4D58D"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(plateText, 256, 68);
     npTex.needsUpdate = true;
@@ -234,9 +234,9 @@ export function mountDesk(canvas) {
   const drawBadge = () => {
     const g = badgeCan.getContext("2d");
     g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, 128, 160); g.fillStyle = "#5B63F0"; g.fillRect(0, 0, 128, 36);
-    g.fillStyle = "#FFFFFF"; g.font = "700 20px Nunito, sans-serif"; g.textAlign = "center"; g.fillText("STAFF", 64, 26);
+    g.fillStyle = "#FFFFFF"; g.font = '18px "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.fillText("STAFF", 64, 26);
     g.fillStyle = "#C98A5E"; g.beginPath(); g.arc(64, 78, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = "#D2483A"; g.fillRect(42, 56, 44, 14);
-    g.fillStyle = "#17111C"; g.font = `800 ${staffDays.length > 4 ? 18 : 22}px Nunito, sans-serif`; g.fillText("#" + (staffDays || "???"), 64, 140);
+    g.fillStyle = "#17111C"; g.font = `${staffDays.length > 4 ? 17 : 21}px "Audiowide", system-ui, sans-serif`; g.fillText("#" + (staffDays || "???"), 64, 140);
     badgeTex.needsUpdate = true;
   };
   drawBadge();
@@ -300,8 +300,8 @@ export function mountDesk(canvas) {
         const iw = logo.naturalWidth || 100, ih = logo.naturalHeight || 100, sc = Math.min(180 / iw, 54 / ih);
         x.drawImage(logo, 100 - (iw * sc) / 2, 47 - (ih * sc) / 2, iw * sc, ih * sc);
       } else {
-        let fs = name.length > 8 ? 30 : 34; x.font = "700 " + fs + "px Nasalization, Nunito, system-ui, sans-serif";
-        while (x.measureText(name).width > 188 && fs > 16) { fs -= 2; x.font = "700 " + fs + "px Nasalization, Nunito, system-ui, sans-serif"; }
+        let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Audiowide", system-ui, sans-serif';
+        while (x.measureText(name).width > 188 && fs > 16) { fs -= 2; x.font = fs + 'px "Audiowide", system-ui, sans-serif'; }
         x.fillStyle = "#17111C"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name, 100, 49);
       }
       tex.needsUpdate = true;
@@ -424,7 +424,7 @@ export function mountDesk(canvas) {
     label.scale.set(0.9, 0.2, 1); label.position.y = 0.3; label.renderOrder = 9; gi.add(label);
     const drawLabel = (text) => {
       const c2 = lc.getContext("2d"); c2.clearRect(0, 0, 512, 112);
-      let fs = 46; const f = () => { c2.font = `600 ${fs}px Nasalization, Nunito, system-ui, sans-serif`; };
+      let fs = 46; const f = () => { c2.font = `700 ${fs}px "Exo 2", system-ui, sans-serif`; };
       f(); while (c2.measureText(text).width > 430 && fs > 22) { fs -= 2; f(); }
       const tw = Math.min(500, c2.measureText(text).width + 56);
       pill(c2, 256 - tw / 2, 14, tw, 84); c2.fillStyle = "rgba(20,14,32,.85)"; c2.fill(); c2.lineWidth = 5; c2.strokeStyle = col; c2.stroke();
