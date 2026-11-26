@@ -9,6 +9,7 @@ export default function ScanningScreen({ ready, onFinish, quick, retry = false }
   const [log, setLog] = useState([]);
   const [n, setN] = useState(0);
   const finished = useRef(false);
+  const stale = useRef(line);
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
@@ -23,7 +24,7 @@ export default function ScanningScreen({ ready, onFinish, quick, retry = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (ready && n >= 3) finish(); }, [ready, n]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (line) { setLog((l) => [...l, line.text.replace(/\*/g, "")].slice(-6)); setN((x) => x + 1); } }, [line]);
+  useEffect(() => { if (line && line !== stale.current) { setLog((l) => [...l, line.text.replace(/\*/g, "")].slice(-6)); setN((x) => x + 1); } }, [line]);
 
   const current = line?.text || (quick ? "Looking up your job title." : "Reading your resume.");
   return (

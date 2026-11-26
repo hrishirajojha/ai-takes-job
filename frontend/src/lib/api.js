@@ -23,8 +23,10 @@ export const joinTeam = async (code, scoreId) => (await axios.post(`${API}/teams
 export const shareUrl = (teamCode) => (teamCode ? `${BACKEND}/api/share/team/${teamCode}` : `${BACKEND}/api/share`);
 export const appHost = () => window.location.host.toUpperCase();
 
-const ORD = ["1st", "2nd", "3rd"];
-export const ordinal = (i) => ORD[i] || `${i + 1}th`;
+export const ordinal = (i) => {
+  const n = i + 1, t = n % 100;
+  return `${n}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
+};
 const ACRO = new Set(["AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "SEO", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "SDR", "BDR", "II", "III", "IV", "R&D", "B2B", "SAAS", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"]);
 const word = (keep) => (w) => { const u = w.toUpperCase(); return u === "SAAS" ? "SaaS" : ACRO.has(u) ? u : keep ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const tc = (s = "") => { const t = String(s); return t.replace(/\p{L}[\p{L}&0-9]*/gu, word(t !== t.toUpperCase())); };

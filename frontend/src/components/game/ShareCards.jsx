@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import { Heart } from "lucide-react";
 import { ordinal, tc } from "../../lib/api";
+import { UNEMP_LEVELS } from "../../lib/lines";
 import { logoSrc, TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
 const F = { fontFamily: "'Audiowide', system-ui, sans-serif", fontWeight: 400, letterSpacing: "0.04em" };
@@ -8,9 +9,19 @@ const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");
 
-export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false, hearts = 0, critter = null }, ref) => {
+const UnempBody = ({ level, tall }) => (
+  <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: tall ? "center" : "flex-start", marginTop: -40, position: "relative", gap: tall ? 26 : 14, textAlign: "center" }}>
+    <span style={{ ...F, fontSize: 64, lineHeight: 1.05, color: "#FFF4EA" }}>AI CAN'T TAKE MY JOB</span>
+    <span style={{ ...F, fontWeight: 700, fontSize: 230, lineHeight: 0.9, color: "#FFB067" }}>∞</span>
+    <span style={{ fontSize: 40, color: "#CFC3DD" }}>(I don't have one.)</span>
+    <span style={{ ...F, fontSize: 36, color: "#7CE0B5", background: "rgba(124,224,181,.12)", padding: "12px 30px", borderRadius: 999 }}>Hireability: Lv {level} · {UNEMP_LEVELS[level - 1]}</span>
+  </div>
+);
+
+export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false, hearts = 0, critter = null, level = 1 }, ref) => {
   const days = levelled ? levelled.to : r.days;
   const tools = r.tools || [];
+  const un = !!r.unemployed;
   return (
     <div ref={ref} style={{ width: 1080, height: tall ? 1920 : 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
       <div style={{ height: tall ? 1080 : 720, position: "relative", background: bgOf(still) }}>
@@ -19,7 +30,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
           <span style={{ ...F, fontWeight: 400, fontSize: 52, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
           <span style={{ ...F, fontSize: 34, background: "rgba(30,24,44,.8)", padding: "12px 28px", borderRadius: 999 }}>{r.initials}</span>
         </div>
-        {tools.length ? (
+        {un ? null : tools.length ? (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
             {critter ? <img src={critter} alt="" style={{ width: 230, height: 230, borderRadius: "50%", border: `6px solid ${tools[0].brand_colour || "#FFB067"}`, boxShadow: "0 12px 40px rgba(0,0,0,.55)", objectFit: "cover" }} /> : <TokenCoin tool={tools[0]} size={230} />}
             <div style={{ display: "flex", gap: 26 }}>
@@ -37,7 +48,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
           </div>
         )}
       </div>
-      <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: tall ? "center" : "flex-start", marginTop: -70, position: "relative", gap: tall ? 22 : 8, textAlign: "center" }}>
+      {un ? <UnempBody level={level} tall={tall} /> : <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: tall ? "center" : "flex-start", marginTop: -70, position: "relative", gap: tall ? 22 : 8, textAlign: "center" }}>
         <span style={{ ...F, fontSize: 38, color: "#FFB067", lineHeight: 1.15, textWrap: "balance" }}>{tools.length ? <>{tools[0].logo_url && <img src={logoSrc(tools[0])} alt="" crossOrigin="anonymous" style={{ height: 44, width: 44, objectFit: "contain", background: "#fff", borderRadius: 10, marginRight: 14, verticalAlign: -6, display: "inline-block" }} />}{`${tools[0].name} takes my job in ${n(days)}\u00A0days`}</> : `Game over, ${tc(r.job_title)}. Continue?`}</span>
         {levelled && <span style={{ fontSize: 30, color: "#7CE0B5" }}>Started at {n(levelled.from)} → levelled up to {n(levelled.to)} days</span>}
         <span style={{ ...F, fontWeight: 700, fontSize: days > 9999 ? 190 : 220, lineHeight: 1 }}>{n(days)}<span style={{ fontSize: 72, color: "#FFB067" }}> days</span></span>
@@ -49,7 +60,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
           <span>Tasks lost <span style={{ color: "#FFB067" }}>{r.automation_score}%</span></span>
         </div>
         {tools.length > 0 && <span style={{ fontSize: 22, color: "#CFC3DD", fontWeight: 700 }}>{TOOL_DISCLAIMER}</span>}
-      </div>
+      </div>}
       <div style={{ margin: tall ? "0 44px 120px" : "0 44px 44px", height: 170, borderRadius: 40, background: "#2A1F3D", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 48px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ ...F, fontSize: 40 }}>Can you last longer?</span>
@@ -65,7 +76,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
   );
 });
 
-const GRID = { display: "grid", gridTemplateColumns: "70px 80px minmax(0,1fr) 110px", gap: 12, alignItems: "center" };
+const GRID = { display: "grid", gridTemplateColumns: "88px 80px minmax(0,1fr) 110px", gap: 16, alignItems: "center" };
 
 export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
   <div ref={ref} style={{ width: 1200, height: 627, display: "grid", gridTemplateColumns: "520px minmax(0,1fr)", background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, overflow: "hidden" }}>
@@ -87,7 +98,7 @@ export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
       <div style={{ ...GRID, fontSize: 17, color: "#CFC3DD", textTransform: "uppercase", padding: "0 14px" }}><span>Rank</span><span>Name</span><span>Job</span><span style={{ textAlign: "right" }}>Days</span></div>
       {rows.map((r, i) => (
         <div key={i} style={{ ...GRID, fontSize: 28, padding: "8px 14px", borderRadius: 16, background: r.me ? "#FFB067" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: r.me ? "#2A1608" : "#FFF4EA" }}>
-          <span style={F}>{ordinal(r.rank ?? i)}</span><span style={F}>{r.initials}</span>
+          <span style={{ ...F, whiteSpace: "nowrap" }}>{ordinal(r.rank ?? i)}</span><span style={F}>{r.initials}</span>
           <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{tc(r.job_title)}</span>
           <span style={{ ...F, textAlign: "right" }}>{n(r.days)}</span>
         </div>

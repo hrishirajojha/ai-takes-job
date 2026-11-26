@@ -25,7 +25,8 @@ export const shortName = (s) => {
   return parts.join(" ");
 };
 
-const PowerCard = ({ p, i, picked, onTap, onPeek }) => {
+const PowerCard = ({ p, i, picked, onTap, onPeek, un }) => {
+  const bonus = un ? "+1 Hireability ★" : `+${p.days_bonus} days`;
   const [name, col] = RARITY[i % 3];
   const Icon = ICONS[i % 3];
   const hover = (v) => { desk.hoverItem(v ? i : null); onPeek(v ? i : null); };
@@ -33,7 +34,7 @@ const PowerCard = ({ p, i, picked, onTap, onPeek }) => {
     <button
       data-testid={`powerup-card-${i}`}
       aria-pressed={picked}
-      aria-label={`${name} power-up: ${titleCase(p.skill)}, plus ${p.days_bonus} days. ${p.why}`}
+      aria-label={`${name} power-up: ${titleCase(p.skill)}, ${bonus}. ${p.why}`}
       onClick={() => { onTap(i); onPeek(i, true); }}
       onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)} onFocus={() => hover(true)} onBlur={() => hover(false)}
       className="pcard pcard-c ring-focus relative shrink-0 w-full min-[560px]:w-auto max-h-[160px] rounded-[20px] text-left p-[14px] flex flex-col justify-start gap-1.5 overflow-hidden"
@@ -44,7 +45,7 @@ const PowerCard = ({ p, i, picked, onTap, onPeek }) => {
         <span className="pc-name font-fred text-[18px] leading-[1.15] line-clamp-2 min-w-0" data-testid={`powerup-skill-${i}`}>{titleCase(p.skill)}</span>
       </span>
       <span className="pc-days flex items-center gap-2 text-[14px]">
-        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} days</span>
+        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>{bonus}</span>
         <span className="font-fred text-[13px] rounded-full px-2 py-px" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
         {picked
           ? <span className="ml-auto inline-flex items-center gap-1 text-[var(--mint)]" data-testid={`powerup-equipped-${i}`}><span className="pc-eqtxt">Equipped</span> <Check size={15} /></span>
@@ -69,7 +70,7 @@ const Peek = ({ p, i, n }) => (
   </div>
 );
 
-export const PowerUpCards = ({ powerUps, picked, onTap }) => {
+export const PowerUpCards = ({ powerUps, picked, onTap, un = false }) => {
   const wrap = useRef(null);
   const [peek, setPeek] = useState(null);
   const pin = useRef(0);
@@ -103,7 +104,7 @@ export const PowerUpCards = ({ powerUps, picked, onTap }) => {
       {peek !== null && powerUps[peek] && <Peek p={powerUps[peek]} i={min560() && window.innerHeight > 500 ? peek : 0} n={powerUps.length} />}
       <div ref={wrap} className="pu-list grid grid-cols-3 gap-3" data-testid="powerup-cards">
         {powerUps.map((p, i) => (
-          <PowerCard key={i} p={p} i={i} picked={picked.includes(i)} onTap={onTap} onPeek={onPeek} />
+          <PowerCard key={i} p={p} i={i} picked={picked.includes(i)} onTap={onTap} onPeek={onPeek} un={un} />
         ))}
       </div>
     </div>

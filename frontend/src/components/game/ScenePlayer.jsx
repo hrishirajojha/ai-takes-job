@@ -106,6 +106,8 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     desk.mood(l.mood);
     if (l.act === "pop") desk.popTools();
     if (l.act === "pop1") desk.popOne(l.idx);
+    if (l.act === "critters") desk.critterGag();
+    if (l.act === "hide") desk.hideTools();
     if (l.act === "land") { desk.landMain(); setTimeout(() => { sfx.thud(); music.sting(); }, reduced ? 0 : 850); }
     fireGag(l);
     let alive = true, tm;
@@ -131,7 +133,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     <>
       {line && <Caption line={line} testid="dialogue-caption" />}
       {line?.coins && !reduced && <WordCoins key={idx} words={line.coins} />}
-      <ToolTags tools={tools} />
+      {tools.every((t) => t.days) && <ToolTags tools={tools} />}
       <span className="fixed left-4 bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] z-20 text-[15px] text-[var(--fg)] bg-[rgba(26,20,38,.82)] rounded-full px-4 py-2 pointer-events-none hidden sm:inline" data-testid="tap-hint">Tap to continue</span>
       <div className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+16px)] z-20 flex gap-2 pointer-events-auto" data-testid="dialogue-controls">
         <button className="pill" onClick={() => { sfx.click(); desk.setHandlers({ onTap: null }); setIdx(script.length); }} data-testid="dialogue-skip-button"><SkipForward size={16} /> Skip</button>

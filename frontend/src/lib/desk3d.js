@@ -774,6 +774,17 @@ export function mountDesk(canvas) {
         }
         k.grp.rotation.y = red ? 0 : Math.sin(t * 0.8 + k.i) * 0.35;
         k.grp.rotation.z = red ? 0 : Math.sin(t * 2.4 + k.i) * 0.06;
+        const sp = t - (k.shrugT ?? -99);
+        if (!red && sp >= 0 && sp < 1.8) {
+          if (sp < 1.0) k.grp.rotation.y = Math.sin(sp * 9 + k.i) * 0.9;
+          else { const e = Math.sin(Math.min(1, (sp - 1.0) / 0.8) * Math.PI); k.grp.position.y += 0.12 * e; k.grp.rotation.z = (k.i % 2 ? 1 : -1) * 0.18 * e; k.grp.scale.set(cs * (1 + 0.12 * e), cs * (1 - 0.12 * e), cs); }
+        }
+      } else if (k.state === "hop") {
+        const e = red ? 1 : Math.min(1, Math.max(0, t - k.t0) / 0.55);
+        k.grp.position.lerpVectors(k.home, critterStart, e * e);
+        k.grp.position.y += red ? 0 : Math.sin(e * Math.PI) * 0.4;
+        k.grp.scale.setScalar(Math.max(0.001, cs * (1 - e)));
+        if (e >= 1) k.state = "hidden";
       } else if (k.state === "land") {
         const e = red ? 1 : Math.min(1, (t - k.t0) / 0.9);
         k.grp.scale.setScalar(1);
@@ -804,7 +815,7 @@ export function mountDesk(canvas) {
         const on = neon.visible && Math.abs(tmp2.x) < 0.95 && tmp2.y > -0.9 && tmp2.y < 1.05 && tmp2.z < 1;
         if (on !== neonOn) { neonOn = on; document.body.classList.toggle("neon-on", on); }
       }
-      neonMat.opacity = red ? 1 : (Math.sin(t * 37) > 0.97 || Math.sin(t * 11.3) > 0.995 ? 0.55 : 0.95 + Math.sin(t * 2) * 0.05);
+      neonMat.opacity = (st.mode === "title" || asleep ? 1 : 0.3) * (red ? 1 : (Math.sin(t * 37) > 0.97 || Math.sin(t * 11.3) > 0.995 ? 0.55 : 0.95 + Math.sin(t * 2) * 0.05));
       if (asleep) {
         head.rotation.x = 0.85; head.rotation.y = 0.1; you.rotation.x = 0.3;
         you.position.y = red ? -0.3 : -0.3 + Math.sin(t * 1.3) * 0.018;
@@ -854,6 +865,8 @@ export function mountDesk(canvas) {
     wake: () => { if (!asleep) return; asleep = false; wakeT = t; gags.snap = t; you.position.y = 0; },
     lampScreen: () => toScreen(bead.getWorldPosition(new THREE.Vector3())),
     popOne: (i) => { const k = tokens[i]; if (k && k.state === "hidden") { k.chimed = false; k.state = "pop"; k.t0 = t; } },
+    critterGag: () => tokens.forEach((k, j) => { k.chimed = j > 0; k.state = "pop"; k.t0 = t + (reduced() ? 0 : j * 0.12); k.shrugT = t + (reduced() ? 0 : 0.9); }),
+    hideTools: () => tokens.forEach((k, j) => { if (k.state === "float" || k.state === "pop") { k.state = "hop"; k.t0 = t + (reduced() ? 0 : j * 0.1); } }),
     popTools: () => tokens.forEach((k, j) => { k.chimed = false; k.state = "pop"; k.t0 = t + (reduced() ? 0 : 0.25 + j * 0.55); }),
     landMain: () => {
       tokens.forEach((k) => { if (k.state !== "float") { k.state = "float"; k.grp.scale.setScalar(1); k.grp.position.copy(k.home); } });

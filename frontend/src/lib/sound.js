@@ -104,5 +104,6 @@ export const sfx = {
   kachunk: play(() => { noise(0, 0.05, 0.12, 1800, 900); tone(90, 0.02, 0.16, 0.14, 50, "square"); noise(0.13, 0.08, 0.1, 2600, 1200); tone(160, 0.14, 0.1, 0.08, 80, "square"); }),
   flash: play(() => { tone(1800, 0, 0.06, 0.025, 2600, "square"); }),
   tick: play(() => tone(1900, 0, 0.015, 0.015)),
+  beep: play(() => { tone(880, 0, 0.09, 0.03, null, "square"); tone(660, 0.12, 0.14, 0.03, null, "square"); }),
 };
 

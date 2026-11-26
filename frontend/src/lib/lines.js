@@ -92,3 +92,16 @@ export const HISCORES = [
   [["bot", "Electricians. *Untouchable.*"], ["you", "Should I *retrain?*", { gag: "snap" }]],
   [["you", "Am I on there?"], ["bot", "Scroll down. *Further.*", { gag: "happy" }]],
 ];
+
+export const UNEMP_LEVELS = ["Lurking on LinkedIn", "Updating the resume", "Getting replies", "Interview-ready"];
+export const UNEMP_LEVEL_YOU = ["", "Resume: *updated.* Finally.", "Wait. They *replied?*", "Interview-ready. *Let's go.*"];
+export const UNEMP_RESULT_INTRO = [["bot", "Undefeated. *Technically.*", { gag: "happy" }], ["you", "I'll take it."]];
+export const UNEMP_RESULT = [
+  [["bot", "Nothing to replace here."], ["you", "*Yet.*", { gag: "snap" }]],
+  [["you", "Is this a win?"], ["bot", "Undefeated is undefeated.", { gag: "happy" }]],
+  [["bot", "Power-ups help. *Promise.*"], ["you", "Show me."]],
+];
+export const UNEMP_POWERUPS = [
+  [["bot", "Each one levels you up."], ["you", "Like a *game.*", { gag: "snap" }]],
+  [["you", "Which one first?"], ["bot", "Any. They all *count.*", { gag: "happy" }]],
+];

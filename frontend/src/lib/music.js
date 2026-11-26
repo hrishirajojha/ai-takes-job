@@ -54,7 +54,8 @@ const hiss = (t, v, f, dec, type = "highpass") => {
 };
 
 const schedule = () => {
-  while (nextT < ctx.currentTime + 0.3) {
+  if (nextT < ctx.currentTime - 0.05) nextT = ctx.currentTime + 0.05;
+  for (let n = 0; n < 8 && nextT < ctx.currentTime + 0.3; n++) {
     const t = nextT, s16 = step % 16, bar = Math.floor(step / 16) % 4, ch = CHORDS[bar];
     const swing = s16 % 2 ? BEAT * 0.07 : 0;
     if (s16 === 0) { ch.forEach((m, i) => epiano(m, t + i * 0.012, BAR * 0.95, 0.12)); bass(ROOTS[bar], t, BEAT * 1.8); }

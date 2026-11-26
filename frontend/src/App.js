@@ -68,15 +68,15 @@ export default function App() {
     }
     if (r.score_id) soft("SCORE_REMEMBER", () => rememberScore(r.score_id));
     setResult(r);
-    soft("SCENE", () => setScene({ tools: sceneTools(r), days: r.days }));
-    if (r.days) soft("VOICE", () => prepareVoices(buildScript(r)));
-    if (r.days) soft("DIALOGUE", () => dialogue.prepare(resultIntro(r)));
+    soft("SCENE", () => setScene({ tools: sceneTools(r), days: r.unemployed ? "∞" : r.days }));
+    if (r.days || r.unemployed) soft("VOICE", () => prepareVoices(buildScript(r)));
+    if (r.days || r.unemployed) soft("DIALOGUE", () => dialogue.prepare(resultIntro(r)));
     if (r.is_resume && r.team_code) soft("TEAM", () => getTeam(r.team_code).then(setTeam));
   };
 
   const finishScan = useCallback(() => {
     const r = resultRef.current;
-    if (r) setPhase(r.is_real_job === false ? "notjob" : !r.is_resume ? "notresume" : r.days < 30 ? "overload" : "reveal");
+    if (r) setPhase(r.is_real_job === false ? "notjob" : !r.is_resume ? "notresume" : r.unemployed ? "reveal" : r.days < 30 ? "overload" : "reveal");
   }, []);
 
   const onTeamCreated = async (t) => {

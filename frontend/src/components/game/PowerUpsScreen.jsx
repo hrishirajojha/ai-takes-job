@@ -11,6 +11,7 @@ import { PowerUpStep } from "./PowerUpStep";
 import { ShareStep } from "./ShareStep";
 import { desk } from "../../lib/desk3d";
 import { appHost, boostScore, buildRows, padScores, shareUrl, tc } from "../../lib/api";
+import { UNEMP_LEVELS } from "../../lib/lines";
 import { sfx } from "../../lib/sound";
 
 const download = (url, name) => {
@@ -34,6 +35,14 @@ const HiScores = ({ open, onOpenChange, rows, title }) => (
   </Sheet>
 );
 
+const LevelBar = ({ level }) => (
+  <span className="pill !min-h-[48px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-2 min-w-0" data-testid="hud-level-bar" aria-label={`Hireability level ${level}: ${UNEMP_LEVELS[level - 1]}`}>
+    <b className="text-[var(--accent)] whitespace-nowrap" data-testid="hud-level">Lv {level}</b>
+    <span className="flex gap-0.5" aria-hidden="true">{[1, 2, 3, 4].map((i) => <span key={i} className="w-2.5 sm:w-4 h-2 rounded-full transition-colors duration-300" style={{ background: i <= level ? "var(--accent)" : "rgba(255,244,234,.15)" }} />)}</span>
+    <span className="hidden md:inline truncate max-w-[180px] lp-hide" data-testid="hud-level-name">{UNEMP_LEVELS[level - 1]}</span>
+  </span>
+);
+
 const canShareFiles = () => {
   try { return !!navigator.canShare?.({ files: [new File([""], "x.png", { type: "image/png" })] }); } catch { return false; }
 };
@@ -54,14 +63,16 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const powerUps = useMemo(() => result.power_ups
     .map((p, i) => ({ ...p, days_bonus: p.days_bonus || [120, 180, 240][i] }))
     .sort((a, b) => a.days_bonus - b.days_bonus), [result.power_ups]);
-  const total = Math.min(99999, result.days + picked.reduce((t, i) => t + powerUps[i].days_bonus, 0));
-  const levelled = picked.length ? { from: result.days, to: total } : null;
+  const un = !!result.unemployed;
+  const level = picked.length + 1;
+  const total = un ? 0 : Math.min(99999, result.days + picked.reduce((t, i) => t + powerUps[i].days_bonus, 0));
+  const levelled = picked.length && !un ? { from: result.days, to: total } : null;
   const [rank, setRank] = useState(result.rank);
   const host = appHost();
   const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: total, rank };
-  const rows = team ? buildRows(team.scores, me) : buildRows(padScores(globalScores.filter((x) => x.id !== result.score_id), 5), me);
+  const rows = team ? buildRows(team.scores, un ? null : me) : buildRows(padScores(globalScores.filter((x) => x.id !== result.score_id), 5), un ? null : me);
   const link = shareUrl(team?.code);
-  const msg = `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${tc(result.job_title)}. Can you last longer? ${link}`;
+  const msg = un ? `AI can't take my job. I don't have one. Hireability: Lv ${level}. Your turn: ${link}` : `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${tc(result.job_title)}. Can you last longer? ${link}`;
 
   useEffect(() => {
     const t = setTimeout(() => { setStill(desk.snapshot(1080, 760) || null); setCritter(desk.critterShot(0, 480) || null); }, 400);
@@ -75,26 +86,26 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
 
   const opts = { pixelRatio: 1, cacheBust: true };
   const mainCard = async () => {
-    if (cached.current?.total === total) return cached.current.url;
+    if (cached.current?.total === total + level * 1e6) return cached.current.url;
     await document.fonts.ready;
     const story = isPhone();
     const url = await toPng(story ? storyRef.current : portraitRef.current, { ...opts, width: 1080, height: story ? 1920 : 1350 });
-    cached.current = { total, url, story };
+    cached.current = { total: total + level * 1e6, url, story };
     return url;
   };
   useEffect(() => {
     if (step !== "B" || !still) return undefined;
     const t = setTimeout(() => { mainCard().catch(() => null); }, 700);
     return () => clearTimeout(t);
-  }, [step, still, total]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, still, total, level]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const downloadCards = async () => {
     sfx.click();
     setBusy(true);
     try {
       await document.fonts.ready;
-      download(await toPng(storyRef.current, { ...opts, width: 1080, height: 1920 }), `game-over-${total}-days-story.png`);
-      download(await toPng(portraitRef.current, { ...opts, width: 1080, height: 1350 }), `game-over-${total}-days.png`);
+      download(await toPng(storyRef.current, { ...opts, width: 1080, height: 1920 }), `game-over-${un ? "undefeated" : `${total}-days`}-story.png`);
+      download(await toPng(portraitRef.current, { ...opts, width: 1080, height: 1350 }), `game-over-${un ? "undefeated" : `${total}-days`}.png`);
       download(await toPng(linkRef.current, { ...opts, width: 1200, height: 627 }), "office-hi-scores.png");
       sfx.jackpot();
       toast.success("3 share cards saved");
@@ -109,7 +120,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
     try {
       setBusy(true);
       const url = await mainCard();
-      const file = new File([await toBlob(url)], `game-over-${total}-days.png`, { type: "image/png" });
+      const file = new File([await toBlob(url)], `game-over-${un ? "undefeated" : `${total}-days`}.png`, { type: "image/png" });
       setBusy(false);
       await navigator.share({ files: [file], title: "Days Before AI Takes Your Job", text: msg });
       return true;
@@ -121,9 +132,10 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
 
   const extra = (
     <>
-      <span className="pill !min-h-[48px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-1.5" data-testid="powerups-hud-days">
-        Continue? <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline lp-hide">days</span>
-      </span>
+      {un ? <LevelBar level={level} /> : (
+      <span className="pill !min-h-[48px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-1.5 whitespace-nowrap" data-testid="powerups-hud-days">
+        <span className="hidden min-[400px]:inline">Continue?</span> <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline lp-hide">days</span>
+      </span>)}
       <button className="pill !min-h-[48px] !px-0 w-12 sm:w-auto sm:!px-4 text-[15px] lp-icon" aria-label="Hi-scores" onClick={() => { sfx.click(); setScoresOpen(true); dialogue.react("hiscores"); }} data-testid="hud-hiscores-button">
         <Trophy size={16} /> <span className="hidden sm:inline lp-hide">Hi-scores</span>
       </button>
@@ -137,12 +149,12 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
       {step === "A" ? (
         <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
       ) : (
-        <ShareStep result={result} hearts={picked.length} critter={critter} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
+        <ShareStep result={result} level={level} hearts={picked.length} critter={critter} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
       )}
       <HiScores open={scoresOpen} onOpenChange={setScoresOpen} rows={rows} title={team ? `Office hi-scores · ${team.name}` : "Longest survivors"} />
       <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
-        <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} still={still} hearts={picked.length} critter={critter} />
-        <PortraitCard ref={storyRef} tall r={result} host={host} levelled={levelled} still={still} hearts={picked.length} critter={critter} />
+        <PortraitCard ref={portraitRef} level={level} r={result} host={host} levelled={levelled} still={still} hearts={picked.length} critter={critter} />
+        <PortraitCard ref={storyRef} tall level={level} r={result} host={host} levelled={levelled} still={still} hearts={picked.length} critter={critter} />
         <LinkCard ref={linkRef} rows={rows} host={host} title={team ? team.name : "days left"} still={still} />
       </div>
     </Screen>

@@ -292,6 +292,45 @@ class StepError(Exception):
 FRIENDLY_INITIALS = ["KIT", "ACE", "MOO", "ZIP", "BOB", "JAM", "SKY", "FOX", "OWL", "PIP", "DOT", "RAY", "BEE", "GUS", "LOU", "MAX", "SAM", "TIX", "YAK", "ZED"]
 
 
+UNEMPLOYED_RE = re.compile(r"\b(?:unemployed|jobless|between jobs|job ?seeker|job ?seeking|looking for (?:a )?(?:work|job|new job|opportunit\w*)|"
+    r"laid off|currently not working|not currently working|currently unemployed|open to work|no job|out of work|without (?:a )?job|seeking (?:new )?(?:employment|opportunities)|"
+    r"career break|desempleado|desempleada|sin trabajo|sin empleo|en paro|buscando (?:trabajo|empleo)|ch[oô]meur|ch[oô]meuse|au ch[oô]mage|sans emploi|"
+    r"en recherche d.emploi|demandeur d.emploi|arbeitslos|arbeitssuchend|jobsuchend|ohne job|desempregad[oa]|sem emprego|procurando emprego|disoccupat[oa]|senza lavoro|"
+    r"werkloos|werkzoekend|pengangguran|tidak bekerja|i[sş]siz|bezrobotn\w*|безработн\w*|без работы|berozgar|बेरोजगार|बेरोज़गार)\b|無職|失业|失業|待业|求职中|실업|백수|عاطل",
+    re.IGNORECASE)
+
+GENERIC_HIRE_PUPS = [
+    {"skill": "AI-POWERED APPLICATIONS", "why": "Tailor every application in minutes, not hours.", "first_step": "Rewrite one application with an AI assistant."},
+    {"skill": "PORTFOLIO PROJECT", "why": "Showing the work beats listing it.", "first_step": "Ship one small project and post it."},
+    {"skill": "WARM NETWORKING", "why": "Most hires start with a real conversation.", "first_step": "Message three people for a 15-minute chat."},
+]
+
+HIRE_PROMPT = """You help a job seeker get hired in their field. Read their resume and reply with JSON ONLY:
+{"field": "their field, max 4 words", "power_ups": [{"skill": "max 4 words, in-demand in their field", "why": "max 12 words, warm and encouraging", "first_step": "max 9 words, a concrete thing to do this week"}]}
+Exactly 3 power_ups. Warm, playful, practical. Never mention money, failure or laziness."""
+
+
+def is_unemployed(text: str) -> bool:
+    return bool(UNEMPLOYED_RE.search(unicodedata.normalize("NFC", text or "")))
+
+
+async def unemployed_result(content: str, quick: bool, typed: str, initials: Optional[str]) -> dict:
+    pups = GENERIC_HIRE_PUPS
+    if not quick:
+        try:
+            data = extract_json(await llm_once(HIRE_PROMPT, f"RESUME TEXT:\n\"\"\"\n{content}\n\"\"\"\n\nRespond with JSON only."))
+            got = [{"skill": clip(words(p.get("skill"), 4), 40).upper(), "why": words(p.get("why"), 12), "first_step": words(p.get("first_step"), 9)}
+                   for p in (data.get("power_ups") or []) if isinstance(p, dict) and p.get("skill")][:3]
+            pups = got + GENERIC_HIRE_PUPS[len(got):3]
+        except Exception as e:
+            logger.warning("HIRE_PUPS %s", getattr(e, "code", type(e).__name__))
+    picked = re.sub(r"[^A-Z]", "", (initials or "").upper())[:3]
+    return {"is_resume": True, "unemployed": True, "mode": "quick" if quick else "full", "days": None,
+            "job_title": fix_acronyms(clip(typed, 60)) if typed else "Job seeker",
+            "initials": picked if len(picked) == 3 and picked != "YOU" else friendly_initials(),
+            "power_ups": [dict(p) for p in pups], "tools": [], "human_skills": [], "score_id": None, "rank": None, "team_code": None}
+
+
 def client_ip(request) -> str:
     if request is None:
         return "?"
@@ -411,6 +450,11 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     content = content.strip()[:15000]
     if not quick and len(content) < 40:
         return {"is_resume": False, "reason": "no_text" if file is not None else "too_short", "mode": "full"}
+    if is_unemployed(content if quick else content[:1200]):
+        try:
+            return await unemployed_result(content, quick, clean_title(job_title) if quick else "", initials)
+        finally:
+            content = None
     try:
         candidates = candidate_tools(content)
     except Exception as e:
@@ -469,7 +513,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
 
 async def top_scores(query: dict, limit: int):
     cur = db.scores.find(query).sort([("days", -1), ("created_at", 1)]).limit(limit)
-    return [Score.from_mongo(d).model_dump() for d in await cur.to_list(limit)]
+    return [Score.from_mongo(d).model_dump(include={"id", "initials", "job_title", "days", "mode", "created_at"}) for d in await cur.to_list(limit)]
 
 
 @api.get("/leaderboard")
