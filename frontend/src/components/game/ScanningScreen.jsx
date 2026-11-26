@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { dialogue, useLine } from "../../lib/dialogue";
-import { SCAN, SCAN_DONE, SCAN_QUICK, SCAN_RESUME } from "../../lib/lines";
+import { SCAN, SCAN_DONE, SCAN_QUICK, SCAN_RESUME, retryLine } from "../../lib/lines";
 
-export default function ScanningScreen({ ready, onFinish, quick }) {
+export default function ScanningScreen({ ready, onFinish, quick, retry = false }) {
   const line = useLine();
   const [log, setLog] = useState([]);
   const [n, setN] = useState(0);
@@ -17,7 +17,8 @@ export default function ScanningScreen({ ready, onFinish, quick }) {
 
   useEffect(() => {
     desk.setMode("scan"); frame("bot", 0, 0);
-    dialogue.screen("scan", { intro: quick ? SCAN_QUICK : SCAN_RESUME, idle: SCAN, gap: [350, 450] });
+    const base = quick ? SCAN_QUICK : SCAN_RESUME;
+    dialogue.screen("scan", { intro: retry ? [["bot", retryLine(), { gag: "happy" }], ...base.slice(1)] : base, idle: SCAN, gap: [350, 450] });
     return () => { dialogue.stop("scan"); desk.setMode("idle"); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

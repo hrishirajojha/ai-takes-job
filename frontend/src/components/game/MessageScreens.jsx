@@ -15,7 +15,7 @@ const Card = ({ children }) => (
   <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] p-6 md:p-7 flex flex-col items-center gap-4 text-center">{children}</section>
 );
 
-export const NotResumeScreen = ({ message, notJob, onRetry, onBack }) => {
+export const NotResumeScreen = ({ message, notJob, reason, onRetry, onBack }) => {
   useBot("idle");
   const title = message ? "Something went sideways." : notJob ? "That's not a job." : "That's not a resume.";
   return (
@@ -25,7 +25,7 @@ export const NotResumeScreen = ({ message, notJob, onRetry, onBack }) => {
       <div className="flex-1" />
       <Card>
         <h1 className="font-fred font-bold text-[30px] md:text-[34px] text-[var(--accent)] leading-tight" data-testid="not-resume-title">{title}</h1>
-        <p className="text-[17px] text-[var(--muted)]" data-testid="not-resume-subtitle">{message ? "Your scan hit a snag. Nothing you typed was lost." : notJob ? "The robot couldn't find that job anywhere. Try a real job title." : "Insert a real coin."}</p>
+        <p className="text-[17px] text-[var(--muted)]" data-testid="not-resume-subtitle">{reason === "no_text" && !message ? "I can't read scanned or image-only PDFs. Try a text PDF, or just type your job title." : message === "HTTP_413" ? "That file is over 8MB. Try a smaller PDF." : message === "RATE_LIMIT" ? "Too many scans from here. Grab a coffee and try again in a minute." : message ? "Your scan hit a snag. Nothing you typed was lost." : notJob ? "The robot couldn't find that job anywhere. Try a real job title." : "Insert a real coin."}</p>
         {message && <span className="text-[12px] text-[var(--muted)] opacity-70 font-mono" data-testid="error-code">code: {message}</span>}
         <div className="flex gap-3 flex-wrap justify-center">
           {onBack && <button className="pill" onClick={() => { sfx.click(); onBack(); }} data-testid="error-back-button">Start over</button>}

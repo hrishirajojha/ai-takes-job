@@ -26,8 +26,8 @@ export const appHost = () => window.location.host.toUpperCase();
 const ORD = ["1st", "2nd", "3rd"];
 export const ordinal = (i) => ORD[i] || `${i + 1}th`;
 const ACRO = new Set(["AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "SEO", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "SDR", "BDR", "II", "III", "IV", "R&D", "B2B", "SAAS", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"]);
-const word = (w) => { const u = w.toUpperCase(); return u === "SAAS" ? "SaaS" : ACRO.has(u) ? u : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
-export const tc = (s = "") => String(s).replace(/\p{L}[\p{L}&0-9]*/gu, word);
+const word = (keep) => (w) => { const u = w.toUpperCase(); return u === "SAAS" ? "SaaS" : ACRO.has(u) ? u : keep ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
+export const tc = (s = "") => { const t = String(s); return t.replace(/\p{L}[\p{L}&0-9]*/gu, word(t !== t.toUpperCase())); };
 export const spokenJob = (s = "") => tc(s).replace(/\p{L}[\p{L}&0-9]*/gu, (w) => (/[A-Z].*[A-Z]|^SaaS$/.test(w) ? w : w.toLowerCase()));
 
 export const SAMPLE_SCORES = [

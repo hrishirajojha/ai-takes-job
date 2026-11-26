@@ -519,7 +519,7 @@ export function mountDesk(canvas) {
   // ---------- state ----------
   const gags = {};
   const ga = (n, dur) => { const q = t - (gags[n] ?? -99); return q >= 0 && q < dur ? q : -1; };
-  let asleep = false, wakeT = -99, lit = 1;
+  let asleep = false, wakeT = -99, lit = 1, frameN = 0, neonOn = false;
   const st = { level: 0, levelAt: -9, happyT: -9, hover: null, shot: "title", talking: null, speaker: null, mood: "", mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
   const botOff = new THREE.Vector3(), botTgt = new THREE.Vector3();
   let botRy = 0;
@@ -799,6 +799,11 @@ export function mountDesk(canvas) {
       hemi.intensity = 1.1 * lit; key.intensity = 1.25 * lit; rim.intensity = 1.3 * (0.5 + 0.5 * lit);
       bead.material.emissiveIntensity = asleep ? 1.2 + Math.sin(t * 3.5) * 1.0 : 0.3;
       neon.visible = !(camera.aspect < 1 && !asleep);
+      if ((frameN = (frameN + 1) % 12) === 0) {
+        tmp2.setFromMatrixPosition(neon.matrixWorld).project(camera);
+        const on = neon.visible && Math.abs(tmp2.x) < 0.95 && tmp2.y > -0.9 && tmp2.y < 1.05 && tmp2.z < 1;
+        if (on !== neonOn) { neonOn = on; document.body.classList.toggle("neon-on", on); }
+      }
       neonMat.opacity = red ? 1 : (Math.sin(t * 37) > 0.97 || Math.sin(t * 11.3) > 0.995 ? 0.55 : 0.95 + Math.sin(t * 2) * 0.05);
       if (asleep) {
         head.rotation.x = 0.85; head.rotation.y = 0.1; you.rotation.x = 0.3;

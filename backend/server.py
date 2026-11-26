@@ -42,6 +42,11 @@ app = FastAPI()
 api = APIRouter(prefix="/api")
 logger = logging.getLogger("daysbeforeai")
 logging.basicConfig(level=logging.INFO)
+for _n in ("LiteLLM", "litellm", "httpx", "openai"):
+    logging.getLogger(_n).setLevel(logging.WARNING)
+SCAN_LIMIT_MINUTE = int(os.environ["SCAN_LIMIT_MINUTE"])
+SCAN_LIMIT_DAY = int(os.environ["SCAN_LIMIT_DAY"])
+_scan_usage = {}
 
 PyObjectId = Annotated[str, BeforeValidator(lambda v: str(v) if isinstance(v, ObjectId) else v)]
 
@@ -71,6 +76,7 @@ class Score(BaseDocument):
 
 
 class Boost(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     days: int
 
 
@@ -81,10 +87,12 @@ class Team(BaseDocument):
 
 
 class TeamCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     name: Optional[str] = ""
 
 
 class JoinTeam(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     score_id: str
 
 
@@ -263,7 +271,7 @@ def sanitize(raw: dict, fallback_title: str = "") -> dict:
     return {
         "is_resume": True,
         "initials": initials,
-        "job_title": clip(clean_title(raw.get("job_title")) or fallback_title or "Professional", 30).upper(),
+        "job_title": fix_acronyms(clip(fallback_title, 60)) if fallback_title else fix_acronyms(clip(clean_title(raw.get("job_title")) or "Professional", 40)),
         "automation_score": score,
         "replacement_name": clip(raw.get("replacement_name") or "JobGPT Pro v7.2", 24).upper(),
         "resume_words": rwords,
@@ -282,6 +290,29 @@ class StepError(Exception):
 
 
 FRIENDLY_INITIALS = ["KIT", "ACE", "MOO", "ZIP", "BOB", "JAM", "SKY", "FOX", "OWL", "PIP", "DOT", "RAY", "BEE", "GUS", "LOU", "MAX", "SAM", "TIX", "YAK", "ZED"]
+
+
+def client_ip(request) -> str:
+    if request is None:
+        return "?"
+    return (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+
+
+def scan_allowed(ip: str) -> bool:
+    now = time.time()
+    hits = [t for t in _scan_usage.get(ip, []) if now - t < 86400]
+    ok = len(hits) < SCAN_LIMIT_DAY and sum(1 for t in hits if now - t < 60) < SCAN_LIMIT_MINUTE
+    if ok:
+        hits.append(now)
+    _scan_usage[ip] = hits
+    return ok
+
+
+def fix_acronyms(s: str) -> str:
+    def word(m):
+        u = m.group(0).upper()
+        return "SaaS" if u == "SAAS" else u if u in ACRONYMS else m.group(0)
+    return re.sub(r"[^\W\d_](?:[^\W_]|&)*", word, str(s or ""))
 
 
 def friendly_initials() -> str:
@@ -347,12 +378,6 @@ async def logo(name: str):
     return FileResponse(LOGO_DIR / name, headers={"Cache-Control": "public, max-age=86400"})
 
 
-@api.get("/debug/logos")
-async def debug_logos():
-    return [{"name": t["name"], "brand_colour": t["brand_colour"], "kind": t["kind"], "logo_file": t["logo_file"],
-             "logo_url": f"/api/logos/{t['logo_file']}" if (LOGO_DIR / t["logo_file"]).is_file() else ""} for t in AI_TOOLS]
-
-
 @api.get("/")
 async def root():
     return {"message": "INSERT COIN"}
@@ -361,12 +386,15 @@ async def root():
 @api.post("/analyze")
 async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] = Form(None),
                   team_code: Optional[str] = Form(None), job_title: Optional[str] = Form(None),
-                  initials: Optional[str] = Form(None)):
+                  initials: Optional[str] = Form(None), request: Request = None):
+    if not scan_allowed(client_ip(request)):
+        logger.warning("RATE_LIMIT analyze")
+        raise HTTPException(429, {"code": "RATE_LIMIT"})
     content = ""
     quick = job_title is not None
     if quick:
-        content = job_title.strip()[:60]
-        if len(content) < 2:
+        content = unicodedata.normalize("NFC", job_title).strip()[:60]
+        if len(clean_title(content)) < 2:
             return {"is_resume": True, "is_real_job": False, "mode": "quick"}
     elif file is not None:
         data = await file.read()
@@ -382,7 +410,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         content = text
     content = content.strip()[:15000]
     if not quick and len(content) < 40:
-        return {"is_resume": False}
+        return {"is_resume": False, "reason": "no_text" if file is not None else "too_short", "mode": "full"}
     try:
         candidates = candidate_tools(content)
     except Exception as e:
@@ -425,6 +453,9 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         if code and not await db.teams.find_one({"code": code}):
             code = None
         cap = sum(int(p.get("days_bonus") or (120, 180, 240)[i % 3]) for i, p in enumerate(result.get("power_ups", [])))
+        if not (re.fullmatch(r"[A-Z]{3}", result["initials"]) and result["mode"] in ("quick", "full")
+                and isinstance(result["days"], int) and 0 < result["days"] <= 20000 and 0 < len(result["job_title"]) <= 60):
+            raise ValueError("invalid score")
         score = Score(initials=result["initials"], job_title=result["job_title"], days=result["days"],
                       mode=result["mode"], team_code=code, base_days=result["days"], bonus_cap=cap, created_at=now_iso())
         res = await db.scores.insert_one(score.to_mongo())
@@ -456,11 +487,13 @@ _voice_jobs = {}
 
 
 class VoiceLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     who: str
     text: str
 
 
 class VoiceBatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     lines: List[VoiceLine] = Field(max_length=16)
 
 
@@ -609,6 +642,8 @@ ACRONYMS = {"AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "
 
 
 def title_case(s: str) -> str:
+    if str(s) != str(s).upper():
+        return fix_acronyms(s)
     def word(m):
         u = m.group(0).upper()
         return "SaaS" if u == "SAAS" else u if u in ACRONYMS else m.group(0).capitalize()

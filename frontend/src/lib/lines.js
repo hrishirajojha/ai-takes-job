@@ -37,6 +37,20 @@ export const SCAN = [
   [["bot", "Per my *last email.*"], ["you", "It's learned *passive aggression.*", { gag: "snap" }]],
 ];
 export const SCAN_RESUME = [["bot", "Reading your resume."], ["you", "It's a bit outdated."], ["bot", "So is your *job.*", { gag: "happy", sfx: "badum" }]];
+const RETRY = [
+  "Take two. I was on mute.",
+  "Rebooting my sarcasm.",
+  "Sorry. Coffee machine called a meeting.",
+  "Second try. Same doom.",
+  "My bad. Running it back.",
+];
+let lastRetry = -1;
+export const retryLine = () => {
+  let i = Math.floor(Math.random() * RETRY.length);
+  if (i === lastRetry) i = (i + 1) % RETRY.length;
+  lastRetry = i;
+  return RETRY[i];
+};
 export const SCAN_QUICK = [["bot", "Looking up your job."], ["you", "It's a real job."], ["bot", "For *now.*", { gag: "happy", sfx: "badum" }]];
 export const SCAN_DONE = [["bot", "Done. Brace yourself.", { gag: "flash", punch: false }]];
 

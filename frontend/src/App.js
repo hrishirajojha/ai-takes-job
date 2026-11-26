@@ -34,7 +34,6 @@ export default function App() {
   const [scene, setScene] = useState({});
   const [clocked, setClocked] = useState(clockedIn);
   useEffect(() => { music.setMode(MUSIC_FOR[phase] || "calm"); }, [phase]);
-  useEffect(() => { document.body.classList.toggle("neon-on", phase === "title"); }, [phase]);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
@@ -48,7 +47,9 @@ export default function App() {
   const insert = (payload) => { setPending(payload); setTitleMode(payload.jobTitle ? "quick" : "full"); setPhase("initials"); };
 
   const soft = (code, fn) => { try { const p = fn(); if (p?.catch) p.catch((e) => console.warn(`[dbai] ${code}`, e)); } catch (e) { console.warn(`[dbai] ${code}`, e); } };
-  const start = async (ini) => {
+  const [isRetry, setIsRetry] = useState(false);
+  const start = async (ini, retry = false) => {
+    setIsRetry(retry);
     const payload = { ...pending, initials: ini };
     setPending(payload);
     setInitials(ini);
@@ -94,12 +95,12 @@ export default function App() {
       {!clocked && <ClockIn onDone={() => setClocked(true)} />}
       {phase === "title" && clocked && <TitleScreen key={titleMode} scores={scores} team={team} onStart={insert} onOverload={overload} initialMode={titleMode} />}
       {phase === "initials" && <InitialsScreen initial={initials} onDone={start} onBack={() => setPhase("title")} />}
-      {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} />}
+      {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} retry={isRetry} />}
       {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => setPhase("powerups")} onFullScan={fullScan} />}
       {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
-      {phase === "notresume" && <NotResumeScreen onRetry={restart} />}
+      {phase === "notresume" && <NotResumeScreen reason={result?.reason} onRetry={restart} />}
       {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
-      {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending?.initials || initials)} onBack={restart} />}
+      {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending?.initials || initials, true)} onBack={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />
       <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, fontSize: 15, background: "rgba(30,24,44,.92)", color: "#FFF4EA", border: "1px solid rgba(255,244,234,.2)", borderRadius: 18 } }} />
