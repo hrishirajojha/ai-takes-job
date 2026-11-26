@@ -4,6 +4,7 @@ import { Caption, Hearts, QuickTag, frame } from "./Ui";
 import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
+import { playVoice, stopVoice } from "../../lib/voice";
 
 const SKILL_ANCHOR = [-1.2, 2.45, -0.35];
 
@@ -96,8 +97,9 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
     const ro = new ResizeObserver(sync);
     if (area.current) ro.observe(area.current);
     window.addEventListener("resize", sync);
+    playVoice({ who: "bot", text: "Here. Take these before I change my mind." }, { robot: true });
     const t = setTimeout(() => desk.talk(null), 1800);
-    return () => { clearTimeout(t); ro.disconnect(); window.removeEventListener("resize", sync); desk.setFrameRect(null); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
+    return () => { clearTimeout(t); stopVoice(); ro.disconnect(); window.removeEventListener("resize", sync); desk.setFrameRect(null); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

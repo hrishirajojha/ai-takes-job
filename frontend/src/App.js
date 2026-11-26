@@ -3,7 +3,8 @@ import { Toaster } from "./components/ui/sonner";
 import TitleScreen from "./components/game/TitleScreen";
 import InitialsScreen from "./components/game/InitialsScreen";
 import ScanningScreen from "./components/game/ScanningScreen";
-import RevealScreen, { sceneTools } from "./components/game/RevealScreen";
+import RevealScreen, { buildScript, sceneTools } from "./components/game/RevealScreen";
+import { prepareVoices } from "./lib/voice";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
@@ -47,6 +48,7 @@ export default function App() {
       if (r.is_resume && r.team_code) setTeam(await getTeam(r.team_code));
       setResult(r);
       setScene({ tools: sceneTools(r), days: r.days });
+      prepareVoices([...buildScript(r), { who: "bot", text: "Rounding down. Sorry." }, { who: "bot", text: "Here. Take these before I change my mind." }]);
     } catch (e) {
       const d = e.response?.data?.detail;
       setErrMsg(typeof d === "string" && d.length < 60 ? d : "The AI is in a meeting. Try again.");

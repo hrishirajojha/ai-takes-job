@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
+import { playVoice, prepareVoices, stopVoice } from "../../lib/voice";
 
 const MAIN = ["Scanning resume…", "14 uses of “synergy” detected.", "Asking HR what you actually do…", "HR is also unsure.", "Comparing you to a $20/month plan…", "Calculating days remaining…"];
 const QUICK = ["Looking up your job title…", "1,204 job ads say “fast-paced”.", ...MAIN.slice(2)];
@@ -17,6 +18,7 @@ export default function ScanningScreen({ ready, onFinish, quick }) {
 
   useEffect(() => {
     desk.setMode("scan"); frame("bot", 0, 0); desk.talk("bot");
+    prepareVoices([...LINES, ...FILLER, FINAL].map((text) => ({ who: "bot", text })));
     let quiet;
     const id = setInterval(() => {
       if (finished.current) return;
@@ -34,11 +36,12 @@ export default function ScanningScreen({ ready, onFinish, quick }) {
       quiet = setTimeout(() => desk.talk(null), 800);
       setLog((l) => [...l, line].slice(-4));
     }, 1200);
-    return () => { clearInterval(id); clearTimeout(quiet); desk.setMode("idle"); desk.talk(null); };
+    return () => { clearInterval(id); clearTimeout(quiet); stopVoice(); desk.setMode("idle"); desk.talk(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onFinish]);
 
   const current = log[log.length - 1];
+  useEffect(() => { playVoice({ who: "bot", text: current }, { robot: true, noInterrupt: true }); }, [current]);
   return (
     <Screen testid="scanning-screen">
       <TopBar testid="scan-hud" />

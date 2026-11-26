@@ -1,4 +1,6 @@
 import io
+import asyncio
+import hashlib
 import os
 import re
 import json
@@ -353,6 +355,59 @@ async def top_scores(query: dict, limit: int):
 @api.get("/leaderboard")
 async def leaderboard():
     return {"scores": await top_scores({}, 5)}
+
+
+VOICE_DIR = ROOT_DIR / "voice_cache"
+VOICE_DIR.mkdir(exist_ok=True)
+VOICES = {"you": ("ash", 1.0), "bot": ("sage", 0.92), "tool": ("fable", 0.88)}
+_voice_jobs = {}
+
+
+class VoiceLine(BaseModel):
+    who: str
+    text: str
+
+
+class VoiceBatch(BaseModel):
+    lines: List[VoiceLine] = Field(max_length=16)
+
+
+async def voice_clip(who: str, text: str) -> str:
+    from emergentintegrations.llm.openai import OpenAITextToSpeech
+    voice, speed = VOICES.get(who, VOICES["bot"])
+    text = re.sub(r"\s+", " ", text).strip()[:300]
+    key = hashlib.sha1(f"{voice}|{speed}|{text}".encode()).hexdigest()[:24]
+    path = VOICE_DIR / f"{key}.mp3"
+    if path.exists():
+        return key
+    if key not in _voice_jobs:
+        async def gen():
+            tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+            audio = await asyncio.wait_for(tts.generate_speech(text=text, model="tts-1", voice=voice, speed=speed), 12)
+            path.write_bytes(audio)
+        _voice_jobs[key] = asyncio.ensure_future(gen())
+    try:
+        await _voice_jobs[key]
+    finally:
+        _voice_jobs.pop(key, None)
+    return key
+
+
+@api.post("/voice/batch")
+async def voice_batch(body: VoiceBatch):
+    res = await asyncio.gather(*[voice_clip(l.who, l.text) for l in body.lines if l.text.strip()], return_exceptions=True)
+    clips = [r if isinstance(r, str) else None for r in res]
+    for r in res:
+        if not isinstance(r, str):
+            logging.warning("voice failed: %s", r)
+    return {"clips": clips}
+
+
+@api.get("/voice/{key}.mp3")
+async def voice_file(key: str):
+    if not re.fullmatch(r"[0-9a-f]{24}", key) or not (VOICE_DIR / f"{key}.mp3").exists():
+        raise HTTPException(404, "Not found")
+    return FileResponse(VOICE_DIR / f"{key}.mp3", media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @api.post("/scores/{score_id}/boost")

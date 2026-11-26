@@ -43,6 +43,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const portraitRef = useRef(null);
   const linkRef = useRef(null);
   const storyRef = useRef(null);
+  const [critter, setCritter] = useState(null);
   const cached = useRef(null);
   const [step, setStep] = useState("A");
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const msg = `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${result.job_title}. Can you last longer? ${link}`;
 
   useEffect(() => {
-    const t = setTimeout(() => setStill(desk.snapshot(1080, 760) || null), 400);
+    const t = setTimeout(() => { setStill(desk.snapshot(1080, 760) || null); setCritter(desk.critterShot(0, 480) || null); }, 400);
     return () => clearTimeout(t);
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
@@ -135,12 +136,12 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
       {step === "A" ? (
         <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
       ) : (
-        <ShareStep result={result} hearts={picked.length} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
+        <ShareStep result={result} hearts={picked.length} critter={critter} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
       )}
       <HiScores open={scoresOpen} onOpenChange={setScoresOpen} rows={rows} title={team ? `Office hi-scores · ${team.name}` : "Longest survivors"} />
       <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
-        <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} still={still} hearts={picked.length} />
-        <PortraitCard ref={storyRef} tall r={result} host={host} levelled={levelled} still={still} hearts={picked.length} />
+        <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} still={still} hearts={picked.length} critter={critter} />
+        <PortraitCard ref={storyRef} tall r={result} host={host} levelled={levelled} still={still} hearts={picked.length} critter={critter} />
         <LinkCard ref={linkRef} rows={rows} host={host} title={team ? team.name : "days left"} still={still} />
       </div>
     </Screen>

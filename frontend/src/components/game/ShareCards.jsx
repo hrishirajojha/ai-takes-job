@@ -8,7 +8,7 @@ const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");
 
-export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false, hearts = 0 }, ref) => {
+export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false, hearts = 0, critter = null }, ref) => {
   const days = levelled ? levelled.to : r.days;
   const tools = r.tools || [];
   return (
@@ -21,7 +21,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
         </div>
         {tools.length ? (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-            <TokenCoin tool={tools[0]} size={230} />
+            {critter ? <img src={critter} alt="" style={{ width: 230, height: 230, borderRadius: "50%", border: `6px solid ${tools[0].brand_colour || "#FFB067"}`, boxShadow: "0 12px 40px rgba(0,0,0,.55)", objectFit: "cover" }} /> : <TokenCoin tool={tools[0]} size={230} />}
             <div style={{ display: "flex", gap: 26 }}>
               {tools.slice(1).map((t) => (
                 <div key={t.name} style={{ display: "flex", alignItems: "center", gap: 12, background: "rgba(30,24,44,.82)", borderRadius: 999, padding: "8px 22px 8px 8px", fontSize: 26 }}>

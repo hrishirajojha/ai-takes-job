@@ -9,7 +9,7 @@ const SHOTS = {
   items: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
 };
 const EXTRA = { title: [1.12, 1], items: [1.05, 0.95] };
-const ITEM_POS = [[0.5, 2.12, 0.6], [1.35, 2.35, 0.3], [2.2, 1.85, 0.2]];
+const ITEM_POS = [[0.5, 1.95, 0.6], [1.35, 2.08, 0.3], [2.2, 1.72, 0.2]];
 const ITEM_POS_TALL = [[-0.75, 1.25, 1.1], [0.3, 1.55, 1.15], [1.2, 1.25, 1.1]];
 const IS = 1.4;
 export const ITEM_COLORS = ["#8FE3FF", "#FF9EC4", "#FFB067"];
@@ -472,7 +472,7 @@ export function mountDesk(canvas) {
   const lite = () => { composer = null; bokehPass = null; renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = false; bokeh.forEach((b, i) => { b.visible = i < 8; }); };
 
   // ---------- state ----------
-  const st = { happyT: -9, hover: null, shot: "title", talking: null, speaker: null, mood: "", mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
+  const st = { level: 0, levelAt: -9, happyT: -9, hover: null, shot: "title", talking: null, speaker: null, mood: "", mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
   const botOff = new THREE.Vector3(), botTgt = new THREE.Vector3();
   let botRy = 0;
   const camPos = new THREE.Vector3(...SHOTS.wide.pos), camLook = new THREE.Vector3(...SHOTS.wide.look);
@@ -541,7 +541,7 @@ export function mountDesk(canvas) {
     const cyc = t % 10;
     botTgt.set(0, 0, 0);
     botRy = red ? 0 : Math.sin(t * 0.9) * 0.18 + (talking === "you" ? -0.18 : 0) + (talking === "tool" ? -0.55 : 0);
-    if (idle) botTgt.set(-0.3, 0, 0.12);
+    if (idle) botTgt.set(-0.5, 0, 0.12);
     if (idle && !talking) {
       if (cyc > 2.5 && cyc < 5) { botTgt.set(0.3, 0.2, -0.05); botRy = 2.5; }
       else if (cyc >= 7.8 && cyc < 9.2) {
@@ -596,8 +596,9 @@ export function mountDesk(canvas) {
     const shock = st.mood === "shock";
     const browY = shock ? 0.18 : 0.12;
     brows.forEach((b) => { b.position.y += (browY - b.position.y) * (red ? 1 : 0.2); });
-    youMouth.scale.set(shock ? 0.6 : 1, talking === "you" ? 1 + Math.abs(Math.sin(t * 14)) * 3 : (shock ? 2.5 : 1), 1);
-    botMouth.scale.x = talking === "bot" || laughing ? 0.6 + Math.abs(Math.sin(t * 12)) * 0.9 : 1;
+    const voiced = t - st.levelAt < 0.3;
+    youMouth.scale.set(shock ? 0.6 : 1, talking === "you" ? 1 + (voiced ? st.level * 5 : Math.abs(Math.sin(t * 14)) * 3) : (shock ? 2.5 : 1), 1);
+    botMouth.scale.x = talking === "bot" || laughing ? 0.6 + (voiced && !laughing ? st.level * 2.2 : Math.abs(Math.sin(t * 12)) * 0.9) : 1;
     if (t > blinkAt) {
       eyeL.scale.y = eyeR.scale.y = 0.15; eyes.forEach((e) => { e.scale.y = 0.2; });
       if (t > blinkAt + 0.12) { eyeL.scale.y = eyeR.scale.y = 1; eyes.forEach((e) => { e.scale.y = 1.3; }); blinkAt = t + 2 + Math.random() * 3; }
@@ -728,6 +729,7 @@ export function mountDesk(canvas) {
       return p.z < 1 ? p : null;
     },
     talk: (who, name = null) => { st.talking = who; st.speaker = name; },
+    setMouth: (v) => { st.level = v; st.levelAt = v > 0 ? t : -9; },
     mood: (m) => { st.mood = m || ""; },
     slump: (v) => { st.slump = v ? 1 : 0; },
     laugh: (sec = 2.4) => { st.laughUntil = t + sec; },
@@ -752,6 +754,24 @@ export function mountDesk(canvas) {
       if (reduced()) { it.phase = "fade"; return; }
       it.from.copy(it.g.position); it.phase = "fly";
     }),
+    critterShot: (i = 0, size = 480) => {
+      const k = tokens[i];
+      if (!k) return null;
+      const vis = scene.children.map((o) => o.visible);
+      scene.children.forEach((o) => { if (!o.isLight && o !== k.grp) o.visible = false; });
+      const saved = { bg: scene.background, fog: scene.fog, pos: k.grp.position.clone(), sc: k.grp.scale.x, rot: k.grp.rotation.clone(), vis: k.grp.visible, enc: renderer.outputEncoding };
+      scene.background = L("#2A1E3E"); scene.fog = null;
+      k.grp.visible = true; k.grp.position.set(0, 10, 0); k.grp.scale.setScalar(1); k.grp.rotation.set(0, -0.3, 0);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.3, 10.12, 2.2); cam.lookAt(0, 10.02, 0);
+      renderer.setPixelRatio(1); renderer.setSize(size, size, false); renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.render(scene, cam);
+      const url = canvas.toDataURL("image/png");
+      scene.children.forEach((o, j) => { o.visible = vis[j]; });
+      scene.background = saved.bg; scene.fog = saved.fog; renderer.outputEncoding = saved.enc;
+      k.grp.position.copy(saved.pos); k.grp.scale.setScalar(saved.sc); k.grp.rotation.copy(saved.rot); k.grp.visible = saved.vis;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); resize();
+      return url;
+    },
     screenPos: (who) => toScreen(who === "bot" ? bot.position.clone() : new THREE.Vector3(-0.5, 1.95, -0.36)),
     snapshot: (sw, sh) => {
       const saved = { shot: st.shot, lift: st.lift, talking: st.talking };

@@ -4,6 +4,10 @@ import { Caption } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
+import { playVoice, stopVoice } from "../../lib/voice";
+
+const RATES = [1.2, 1.32, 1.26];
+const voiceOpts = (l, tools) => (l.who === "bot" ? { robot: true } : l.who === "tool" ? { rate: RATES[Math.max(0, tools.findIndex((t) => t.name === l.name)) % 3] } : {});
 
 const Coin = ({ c, onDone }) => {
   const ref = useRef(null);
@@ -100,9 +104,18 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     desk.talk(l.who, l.name);
     desk.mood(l.mood);
     if (l.act === "pop") desk.popTools();
-    if (l.act === "land") { desk.landMain(); if (!reduced) sfx.jackpot(); }
-    const tm = setTimeout(next, (l.dur || 3.2) * 1000 + (l.coins && !reduced ? 1600 : 0));
-    return () => clearTimeout(tm);
+    if (l.act === "land") { desk.landMain(); setTimeout(sfx.thud, reduced ? 0 : 850); }
+    let alive = true, tm;
+    const extra = l.coins && !reduced ? 1600 : 0;
+    const speak = () => playVoice(l, voiceOpts(l, tools)).then((d) => {
+      if (!alive) return;
+      clearTimeout(tm);
+      tm = setTimeout(next, (d ? d + 0.5 : l.dur || 3.2) * 1000 + extra);
+    });
+    speak();
+    const replay = () => speak();
+    window.addEventListener("voice:replay", replay);
+    return () => { alive = false; clearTimeout(tm); stopVoice(); window.removeEventListener("voice:replay", replay); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 

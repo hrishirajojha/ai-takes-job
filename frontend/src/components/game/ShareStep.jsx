@@ -6,7 +6,7 @@ import { Caption, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 
-export const ShareStep = ({ result, hearts = 0, levelled, still, host, link, msg, busy, onDownload, canNative, onNativeShare, onTeam, onBack, onRestart }) => {
+export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still, host, link, msg, busy, onDownload, canNative, onNativeShare, onTeam, onBack, onRestart }) => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     desk.hideItems(true); desk.setHandlers({ onTap: null, onItem: null });
@@ -22,7 +22,7 @@ export const ShareStep = ({ result, hearts = 0, levelled, still, host, link, msg
       <div className="flex-1 min-h-[30%] lp-hide" />
       <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[720px] p-4 md:p-7 flex flex-row items-center gap-4 md:gap-6" data-testid="share-step">
         <div className="overflow-hidden rounded-[18px] shrink-0 shadow-[0_18px_40px_-16px_rgba(0,0,0,.8)]" style={{ width: pw, height: pw * 1.25 }} data-testid="portrait-card-preview">
-          <div style={{ transform: `scale(${pw / 1080})`, transformOrigin: "top left" }}><PortraitCard r={result} host={host} levelled={levelled} still={still} hearts={hearts} /></div>
+          <div style={{ transform: `scale(${pw / 1080})`, transformOrigin: "top left" }}><PortraitCard r={result} host={host} levelled={levelled} still={still} hearts={hearts} critter={critter} /></div>
         </div>
         <div className="flex flex-col gap-3 flex-1 min-w-0">
           <h2 className="font-fred text-[18px] md:text-[26px] whitespace-nowrap lp-small">Show the office</h2>

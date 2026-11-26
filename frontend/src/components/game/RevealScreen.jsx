@@ -5,6 +5,7 @@ import { desk } from "../../lib/desk3d";
 import { tc } from "../../lib/api";
 import { TOOL_DISCLAIMER } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
+import { playVoice } from "../../lib/voice";
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const REACT = ["That's… weirdly specific.", "Wait. Did I train you on my own files?", "Can I at least keep my parking spot?"];
@@ -83,7 +84,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
 
   useEffect(() => {
     setScene((s) => ({ ...s, phase: "reveal", script: done ? null : script, playKey, onDone: () => setDone(true) }));
-    if (done) { desk.setShot("wide", 0.35); desk.talk(null); }
+    if (done) { desk.setShot("wide", 0.35); desk.talk("bot"); playVoice({ who: "bot", text: "Rounding down. Sorry." }, { robot: true }).then(() => desk.talk(null)); }
   }, [done, playKey, script, setScene]);
 
   useEffect(() => () => setScene((s) => ({ ...s, script: null })), [setScene]);

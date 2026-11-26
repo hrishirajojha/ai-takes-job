@@ -17,7 +17,7 @@ export const SoundButton = () => {
       data-testid="sound-toggle-button"
       aria-label={on ? "Sound on. Turn off" : "Sound off. Turn on"}
       aria-pressed={on}
-      onClick={() => { setSoundOn(!on); sfx.click(); }}
+      onClick={() => { setSoundOn(!on); sfx.click(); if (!on) window.dispatchEvent(new Event("voice:replay")); }}
       className="pill !px-0 w-12"
     >
       {on ? <Volume2 size={20} /> : <VolumeX size={20} className="text-[var(--muted)]" />}
