@@ -7,6 +7,7 @@ import RevealScreen from "./components/game/RevealScreen";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
+import { DeskScene } from "./components/game/DeskScene";
 import { analyze, getLeaderboard, getTeam, joinTeam } from "./lib/api";
 
 const teamParam = () => new URLSearchParams(window.location.search).get("team");
@@ -22,7 +23,7 @@ export default function App() {
   const [teamOpen, setTeamOpen] = useState(false);
   const [pending, setPending] = useState(null);
   const [initials, setInitials] = useState("YOU");
-  const [titleMode, setTitleMode] = useState(() => (window.matchMedia("(min-width: 768px)").matches ? "full" : "quick"));
+  const [titleMode, setTitleMode] = useState("quick");
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function App() {
       setResult(r);
     } catch (e) {
       const d = e.response?.data?.detail;
-      setErrMsg(typeof d === "string" && d.length < 60 ? d : "THE BOSS IS IN A MEETING. TRY AGAIN.");
+      setErrMsg(typeof d === "string" && d.length < 60 ? d : "The AI is in a meeting. Try again.");
       setPhase("error");
     }
   };
@@ -62,13 +63,14 @@ export default function App() {
     setTeam(await getTeam(t.code));
   };
 
-  const restart = () => { setResult(null); setPhase("title"); loadScores(); };
+  const restart = () => { setResult(null); setTitleMode("quick"); setPhase("title"); loadScores(); };
   const fullScan = () => { setTitleMode("full"); restart(); };
   const overload = useCallback(() => setPhase("overload"), []);
 
   return (
     <div className="App">
-      {phase === "title" && <TitleScreen scores={scores} team={team} onStart={insert} onTeam={() => setTeamOpen(true)} onOverload={overload} initialMode={titleMode} />}
+      <DeskScene />
+      {phase === "title" && <TitleScreen key={titleMode} scores={scores} team={team} onStart={insert} onOverload={overload} initialMode={titleMode} />}
       {phase === "initials" && <InitialsScreen initial={initials} onDone={start} onBack={() => setPhase("title")} />}
       {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} />}
       {phase === "reveal" && result && <RevealScreen result={result} onContinue={() => setPhase("powerups")} />}
@@ -78,7 +80,7 @@ export default function App() {
       {phase === "error" && <NotResumeScreen message={errMsg} onRetry={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />
-      <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Press Start 2P', monospace", fontSize: 13, background: "#000", color: "#FFEC27", border: "4px solid #FFEC27", borderRadius: 0 } }} />
+      <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: 15, background: "rgba(30,24,44,.92)", color: "#FFF4EA", border: "1px solid rgba(255,244,234,.2)", borderRadius: 18 } }} />
     </div>
   );
 }

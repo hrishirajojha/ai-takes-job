@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Heart, Volume2, VolumeX } from "lucide-react";
+import { desk } from "../../lib/desk3d";
+import { useReducedMotion } from "../../lib/hooks";
+import { setSoundOn, soundStore, sfx } from "../../lib/sound";
+
+export const frame = (shot, lift = 0, liftPortrait = lift) => desk.setShot(shot, window.innerHeight > window.innerWidth ? liftPortrait : lift);
+
+export const Screen = ({ testid, children }) => (
+  <main data-testid={testid} className="relative z-10 min-h-[100dvh] flex flex-col pointer-events-none">{children}</main>
+);
+
+export const SoundButton = () => {
+  const on = useSyncExternalStore(soundStore.subscribe, soundStore.get);
+  return (
+    <button
+      data-testid="sound-toggle-button"
+      aria-label={on ? "Sound on. Turn off" : "Sound off. Turn on"}
+      aria-pressed={on}
+      onClick={() => { setSoundOn(!on); sfx.click(); }}
+      className="pill !px-0 w-12"
+    >
+      {on ? <Volume2 size={20} /> : <VolumeX size={20} className="text-[var(--muted)]" />}
+    </button>
+  );
+};
+
+export const TopBar = ({ extra, testid = "top-bar" }) => (
+  <header data-testid={testid} className="pointer-events-auto flex items-center justify-between gap-3 px-4 md:px-8 pt-4 md:pt-5">
+    <span className="font-fred font-semibold text-[15px] md:text-[17px] flex items-center gap-2 shrink-0">
+      <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]" />
+      <span className="hidden sm:inline">Days Before AI</span>
+    </span>
+    <div className="flex items-center gap-2 flex-wrap justify-end">{extra}<SoundButton /></div>
+  </header>
+);
+
+export const Caption = ({ who, text, testid = "caption" }) =>
+  text ? (
+    <div className="fixed left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px] z-20 w-max max-w-[min(88vw,560px)] pointer-events-none" aria-live="polite">
+      <div key={text} className="caption fade" data-testid={testid}>
+        {who && <span className="who" data-testid={`${testid}-speaker`}>{who}</span>}
+        <span data-testid={`${testid}-text`}>{text}</span>
+      </div>
+    </div>
+  ) : null;
+
+export const Hearts = ({ filled, total = 3, size = 20, testid }) => (
+  <span className="inline-flex gap-1" data-testid={testid} aria-label={`${filled} of ${total} hearts`}>
+    {Array.from({ length: total }, (_, i) => (
+      <Heart key={i} size={size} strokeWidth={2.4} className={i < filled ? "text-[#FF7FB0] fill-[#FF7FB0]" : "text-[#5A4E6E]"} />
+    ))}
+  </span>
+);
+
+export const QuickTag = () => (
+  <span className="self-center inline-flex items-center gap-2 rounded-full bg-[rgba(124,224,181,.16)] text-[var(--mint)] px-3 py-1 text-[14px]" data-testid="quick-play-tag">
+    <span className="font-fred font-semibold">Quick play</span> · based on job title only
+  </span>
+);
+
+export const CountUp = ({ value, testid }) => {
+  const reduced = useReducedMotion();
+  const [n, setN] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (reduced) { setN(value); from.current = value; return undefined; }
+    const a = from.current;
+    const start = performance.now();
+    let raf;
+    const f = (now) => {
+      const t = Math.min(1, (now - start) / 900);
+      setN(Math.round(a + (value - a) * t));
+      if (t < 1) { raf = requestAnimationFrame(f); if (Math.random() < 0.3) sfx.tick(); }
+    };
+    raf = requestAnimationFrame(f);
+    return () => { cancelAnimationFrame(raf); from.current = value; };
+  }, [value, reduced]);
+  return <span data-testid={testid}>{n.toLocaleString("en-US")}</span>;
+};

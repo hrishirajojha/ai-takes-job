@@ -1,11 +1,11 @@
-import { ordinal, ROW_COLORS } from "../../lib/api";
+import { ordinal, tc } from "../../lib/api";
 
-const GRID = "grid grid-cols-[52px_52px_minmax(0,1fr)_72px] md:grid-cols-[64px_64px_minmax(0,1fr)_80px] gap-3";
+const GRID = "grid grid-cols-[44px_52px_minmax(0,1fr)_64px] md:grid-cols-[52px_60px_minmax(0,1fr)_72px] gap-2 items-center";
 
 export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = true }) => (
-  <div className="flex flex-col gap-1 text-[24px] md:text-[28px] leading-[1.1]" data-testid={testid}>
-    <div className={`${GRID} text-[22px] text-[#C2C3C7]`}>
-      <span>RANK</span><span>NAME</span><span>JOB</span><span className="text-right">DAYS</span>
+  <div className="flex flex-col gap-1 text-[16px] md:text-[17px]" data-testid={testid}>
+    <div className={`${GRID} text-[13px] uppercase tracking-wide text-[var(--muted)] px-2`}>
+      <span>Rank</span><span>Name</span><span>Job</span><span className="text-right">Days</span>
     </div>
     {rows.map((r, i) => {
       const me = highlightMe && r.me;
@@ -13,19 +13,19 @@ export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = tru
         <div
           key={`${r.initials}-${i}`}
           data-testid={`${testid}-row-${i}`}
-          className={`${GRID} px-1.5 -mx-1.5`}
-          style={{ color: me ? "#000" : ROW_COLORS[i % ROW_COLORS.length], background: me ? "#FFEC27" : "transparent" }}
+          className={`${GRID} px-2 py-1.5 rounded-xl`}
+          style={{ background: me ? "var(--accent)" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: me ? "var(--ink)" : "var(--fg)" }}
         >
-          <span>{ordinal(r.rank ?? i)}</span>
-          <span>{r.initials}</span>
-          <span className="truncate">{r.job_title}</span>
-          <span className="text-right">{r.days}</span>
+          <span className="font-fred" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{ordinal(r.rank ?? i)}</span>
+          <span className="font-fred font-semibold">{r.initials}</span>
+          <span className="truncate">{tc(r.job_title)}</span>
+          <span className="text-right font-fred font-semibold">{Number(r.days).toLocaleString("en-US")}</span>
         </div>
       );
     })}
     {showYouRow && (
-      <div className={`${GRID}`} style={{ color: "#FFF1E8" }} data-testid={`${testid}-you-row`}>
-        <span>...</span><span>YOU</span><span>???</span><span className="text-right">????</span>
+      <div className={`${GRID} px-2 py-1.5 text-[var(--muted)]`} data-testid={`${testid}-you-row`}>
+        <span>…</span><span className="font-fred">You</span><span>???</span><span className="text-right">????</span>
       </div>
     )}
   </div>

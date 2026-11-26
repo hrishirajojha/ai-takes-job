@@ -1,110 +1,110 @@
 import { useEffect, useRef, useState } from "react";
-import { Worker, Heart, Hearts, OneUpIcon } from "./Sprites";
-import { ItemIcon, PowerUpCards } from "./PowerUpCards";
-import { useReducedMotion } from "../../lib/hooks";
+import { ArrowRight, Heart, ScanLine } from "lucide-react";
+import { Caption, Hearts, frame } from "./Ui";
+import { PowerUpCards } from "./PowerUpCards";
+import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 
-const Flyer = ({ f, onLand }) => {
-  const ref = useRef(null);
-  useEffect(() => {
-    const a = ref.current.animate(
-      [{ transform: "translate(-50%, -50%) scale(1)" }, { transform: `translate(calc(-50% + ${f.x1 - f.x0}px), calc(-50% + ${f.y1 - f.y0}px)) scale(.6)` }],
-      { duration: 700, easing: "steps(10)", fill: "forwards" },
-    );
-    a.onfinish = onLand;
-    return () => a.cancel();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <div ref={ref} className="fixed z-50 pointer-events-none" style={{ left: f.x0, top: f.y0 }} data-testid="flying-item-icon">
-      <ItemIcon i={f.i} size={40} />
-    </div>
-  );
-};
-
 const SkillStrip = ({ skills }) => (
-  <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2" data-testid="ai-cant-eat-strip">
-    <span className="font-ps text-[13px] text-[#00E436]">AI CAN'T EAT:</span>
+  <div className="flex flex-wrap items-center gap-2" data-testid="ai-cant-eat-strip">
+    <span className="font-fred font-semibold text-[15px] text-[var(--mint)] mr-1">AI can't eat:</span>
     {skills.map((s, i) => (
-      <span key={i} className="flex items-center gap-2 text-[24px] leading-none" data-testid={`human-skill-${i}`}>
-        <Heart size={18} /> {s}
+      <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,127,176,.12)] px-3 py-1 text-[15px]" data-testid={`human-skill-${i}`}>
+        <Heart size={14} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {s}
       </span>
     ))}
   </div>
 );
 
+const BuildBanner = () => (
+  <a
+    href="https://emergent.sh"
+    target="_blank"
+    rel="noreferrer"
+    onClick={sfx.click}
+    data-testid="build-with-ai-banner"
+    className="ring-focus rounded-[20px] px-4 py-3.5 flex flex-wrap items-center gap-3 justify-between transition-transform hover:-translate-y-0.5"
+    style={{ background: "#7CE0B5", color: "#0E2A20" }}
+  >
+    <span className="flex items-center gap-3 flex-1 basis-[220px] min-w-0">
+      <span data-testid="oneup-icon" className="w-12 h-12 rounded-2xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
+        <Heart size={20} className="text-[#FF7FB0] fill-[#FF7FB0]" />
+        <span className="font-fred font-semibold text-[11px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
+      </span>
+      <span className="flex flex-col">
+        <span className="font-fred font-semibold text-[18px] leading-tight">Build with AI</span>
+        <span className="text-[15px] leading-snug">Don't compete with AI. Build with it. Make your first app on Emergent.</span>
+      </span>
+    </span>
+    <span className="flex items-center gap-2 font-fred font-semibold text-[18px] ml-auto">
+      <span data-testid="build-with-ai-stat">+∞ days</span><ArrowRight size={20} />
+    </span>
+  </a>
+);
+
 export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext, onFullScan }) => {
-  const reduced = useReducedMotion();
   const [flipped, setFlipped] = useState([]);
-  const [flyer, setFlyer] = useState(null);
   const [pops, setPops] = useState([]);
-  const spriteRef = useRef(null);
+  const flying = useRef(new Set());
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
+  const maxed = picked.length === powerUps.length;
 
   const land = (i) => {
-    setFlyer(null);
     setPicked((p) => (p.includes(i) ? p : [...p, i]));
     sfx.levelup();
-    const id = Date.now();
-    setPops((p) => [...p, { id, txt: `+${powerUps[i].days_bonus} DAYS` }]);
-    setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1000);
+    const pos = desk.screenPos("you") || { x: window.innerWidth / 2, y: window.innerHeight * 0.35 };
+    const id = `${Date.now()}-${i}`;
+    setPops((p) => [...p, { id, x: pos.x, y: pos.y, txt: `+${powerUps[i].days_bonus} days` }]);
+    setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1100);
   };
+  const equip = (i) => {
+    if (pickedRef.current.includes(i) || flying.current.has(i)) return;
+    flying.current.add(i);
+    Promise.resolve(desk.equip(i)).then(() => { flying.current.delete(i); land(i); });
+  };
+  const tap = (i) => { sfx.click(); setFlipped((f) => (f.includes(i) ? f.filter((x) => x !== i) : [...f, i])); equip(i); };
+  const tapItem = (i) => { sfx.click(); setFlipped((f) => (f.includes(i) ? f : [...f, i])); equip(i); };
+  const tapItemRef = useRef(tapItem);
+  tapItemRef.current = tapItem;
 
-  const tap = (i, rect) => {
-    sfx.click();
-    setFlipped((f) => (f.includes(i) ? f.filter((x) => x !== i) : [...f, i]));
-    if (picked.includes(i) || flyer) return;
-    const s = spriteRef.current?.getBoundingClientRect();
-    if (reduced || !rect || !s) return land(i);
-    setFlyer({ i, x0: rect.left + rect.width / 2, y0: rect.top + rect.height / 2, x1: s.left + s.width / 2, y1: s.top + s.height / 2 });
-  };
+  useEffect(() => {
+    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0.3, 0.55); desk.talk("bot");
+    desk.showItems(pickedRef.current);
+    desk.setHandlers({ onTap: null, onItem: (i) => tapItemRef.current(i) });
+    const t = setTimeout(() => desk.talk(null), 1800);
+    return () => { clearTimeout(t); desk.setHandlers({ onItem: null }); };
+  }, []);
 
   return (
-    <div className="flex flex-col gap-7 md:gap-9" data-testid="powerup-step">
-      <h2 className="font-ps text-[18px] md:text-[26px] text-[#00E436] glow-g text-center">PICK A POWER-UP</h2>
-      <PowerUpCards powerUps={powerUps} flipped={flipped} picked={picked} onTap={tap} />
-      <a
-        href="https://emergent.sh"
-        target="_blank"
-        rel="noreferrer"
-        onClick={sfx.click}
-        data-testid="build-with-ai-banner"
-        className="w-full bg-[#00E436] text-black px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#FFEC27]"
-        style={{ boxShadow: "6px 6px 0 #1D2B53" }}
-      >
-        <span className="flex items-center gap-4 flex-1 basis-[240px] min-w-0">
-          <OneUpIcon />
-          <span className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-ps text-[13px] md:text-[16px]">1UP: BUILD WITH AI</span>
-            <span className="text-[26px] leading-none">— make your first app on Emergent</span>
-          </span>
-        </span>
-        <span className="flex items-center gap-4 shrink-0 ml-auto">
-          <span className="font-ps text-[13px] md:text-[16px] whitespace-nowrap" data-testid="build-with-ai-stat">+∞ DAYS</span>
-          <span className="font-ps text-[16px]">▶</span>
-        </span>
-      </a>
-
-      <div className="flex flex-col items-center gap-4 pt-2">
-        <div className="mb-8"><SkillStrip skills={result.human_skills} /></div>
-        <div className="relative flex items-end gap-4">
-          <div ref={spriteRef} data-testid="powerup-player-sprite"><Worker size={72} /></div>
-          <Hearts filled={picked.length} size={24} testid="powerup-hearts" />
-          {pops.map((p) => (
-            <span key={p.id} className="floatup absolute left-1/2 -top-6 font-ps text-[13px] text-[#FFEC27] glow-y whitespace-nowrap" data-testid="plus-days-pop">{p.txt}</span>
-          ))}
+    <>
+      <Caption who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
+      <div className="flex-1 min-h-[40vh] md:min-h-[38vh]" />
+      <section className="glass pointer-events-auto rise mx-3 mb-4 md:mx-auto md:w-[min(1040px,calc(100%-64px))] p-5 md:p-7 flex flex-col gap-5" data-testid="powerup-step">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="font-fred font-semibold text-[24px] md:text-[26px]">Pick a power-up</h2>
+          <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
         </div>
-        <div className="w-full h-[10px] bg-[#AB5236]" />
-        {picked.length === powerUps.length && (
-          <span className="font-ps text-[14px] md:text-[20px] text-[#FFEC27] glow-y text-center leading-relaxed blink-3" data-testid="max-level-banner">
-            MAX LEVEL! NEW SCORE: {total.toLocaleString("en-US")} DAYS
-          </span>
+        <PowerUpCards powerUps={powerUps} flipped={flipped} picked={picked} onTap={tap} />
+        {maxed && (
+          <div data-testid="max-level-banner" className="fade rounded-[18px] bg-[rgba(255,176,103,.14)] border border-[var(--accent)] px-4 py-3 font-fred font-semibold text-[20px] text-[var(--accent)] text-center">
+            Max level! New score: {total.toLocaleString("en-US")} days
+          </div>
         )}
-        <button className="btn btn-y mt-2" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">NEXT ▶</button>
-        {result.mode === "quick" && (
-          <button className="btn btn-b mt-2 text-center" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button">WANT A PERSONAL ROAST? FULL SCAN ▶</button>
-        )}
-      </div>
-      {flyer && <Flyer f={flyer} onLand={() => land(flyer.i)} />}
-    </div>
+        <SkillStrip skills={result.human_skills} />
+        <BuildBanner />
+        <div className="flex flex-wrap gap-3">
+          <button className="pill pill-primary" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share my result <ArrowRight size={18} /></button>
+          {result.mode === "quick" && (
+            <button className="pill" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={16} /> Want a personal roast? Full scan</button>
+          )}
+        </div>
+      </section>
+      {pops.map((p) => (
+        <span key={p.id} className="floatup fixed z-30 pointer-events-none font-fred font-bold text-[26px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] whitespace-nowrap" style={{ left: p.x, top: p.y }} data-testid="plus-days-pop">
+          {p.txt}
+        </span>
+      ))}
+    </>
   );
 };

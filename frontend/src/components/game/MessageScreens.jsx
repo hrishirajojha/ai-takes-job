@@ -1,31 +1,49 @@
-import { Frame, Hud } from "./Crt";
-import { Boss, Coin } from "./Sprites";
+import { useEffect } from "react";
+import { RotateCcw } from "lucide-react";
+import { Caption, Screen, TopBar, frame } from "./Ui";
+import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 
-export const NotResumeScreen = ({ message, notJob, onRetry }) => (
-  <Frame tint="crt-red" testid="not-resume-screen">
-    <div className="relative z-10 px-4 py-5 md:px-12 md:py-8 flex flex-col items-center gap-8 text-center min-h-[80vh] justify-center">
-      <Hud testid="error-hud" items={[["1UP", "000000"], [null, "TILT"], ["CREDIT", "00"]]} />
-      <Coin size={72} className="bob" />
-      <span className="font-ps text-[#FF004D] glow-r leading-snug" style={{ fontSize: "clamp(20px, 5vw, 40px)" }} data-testid="not-resume-title">
-        {message ? "ERROR" : notJob ? "THAT'S NOT A JOB." : "THAT'S NOT A RESUME."}
-      </span>
-      <span className="font-ps text-[#FFEC27] text-[14px] md:text-[20px] leading-relaxed" data-testid="not-resume-subtitle">
-        {message || "INSERT A REAL COIN."}
-      </span>
-      <button className="btn btn-y" onClick={() => { sfx.click(); onRetry(); }} data-testid="retry-button">RETRY</button>
-    </div>
-  </Frame>
+const useBot = (mode) => useEffect(() => {
+  desk.setMode(mode); desk.hideItems(); desk.slump(false); frame("bot", 0, 0); desk.talk("bot");
+  if (mode === "overload") desk.laugh(3);
+  const t = setTimeout(() => desk.talk(null), 2000);
+  return () => { clearTimeout(t); desk.setMode("idle"); };
+}, [mode]);
+
+const Card = ({ children }) => (
+  <section className="glass pointer-events-auto rise mx-3 mb-4 md:mx-auto md:w-[480px] p-6 md:p-7 flex flex-col items-center gap-4 text-center">{children}</section>
 );
 
-export const OverloadScreen = ({ onRetry }) => (
-  <Frame tint="crt-red" testid="overload-screen">
-    <div className="relative z-10 px-4 py-5 md:px-12 md:py-8 flex flex-col items-center gap-7 text-center min-h-[80vh] justify-center">
-      <span className="font-ps flash-red text-[#FF004D] px-3 py-2 leading-snug" style={{ fontSize: "clamp(22px, 6vw, 48px)" }} data-testid="overload-title">SYSTEM OVERLOAD</span>
-      <Boss size={160} className="shake" />
-      <span className="text-[28px] md:text-[34px] leading-tight max-w-[700px]">The boss ate every task so fast it crashed. Under 30 days. Even the AI needs a long weekend.</span>
-      <span className="font-ps text-[13px] md:text-[16px] text-[#FFEC27] blink">ERR 0x30: TOO MANY STATUS UPDATES</span>
-      <button className="btn btn-y" onClick={() => { sfx.click(); onRetry(); }} data-testid="overload-retry-button">REBOOT</button>
-    </div>
-  </Frame>
-);
+export const NotResumeScreen = ({ message, notJob, onRetry }) => {
+  useBot("idle");
+  const title = message ? "Something went sideways." : notJob ? "That's not a job." : "That's not a resume.";
+  return (
+    <Screen testid="not-resume-screen">
+      <TopBar testid="error-hud" />
+      <Caption who="The AI" text={message ? "I'm in a meeting. Try again in a moment." : "Insert a real coin."} testid="error-caption" />
+      <div className="flex-1" />
+      <Card>
+        <h1 className="font-fred font-bold text-[30px] md:text-[34px] text-[var(--accent)] leading-tight" data-testid="not-resume-title">{title}</h1>
+        <p className="text-[17px] text-[var(--muted)]" data-testid="not-resume-subtitle">{message || "Insert a real coin."}</p>
+        <button className="pill pill-primary" onClick={() => { sfx.click(); onRetry(); }} data-testid="retry-button"><RotateCcw size={16} /> Try again</button>
+      </Card>
+    </Screen>
+  );
+};
+
+export const OverloadScreen = ({ onRetry }) => {
+  useBot("overload");
+  return (
+    <Screen testid="overload-screen">
+      <TopBar testid="overload-hud" />
+      <Caption who="The AI" text="Error 0x30: too many status updates." testid="overload-caption" />
+      <div className="flex-1" />
+      <Card>
+        <h1 className="font-fred font-bold text-[32px] md:text-[38px] text-[#FF7FB0]" data-testid="overload-title">System overload</h1>
+        <p className="text-[17px] text-[var(--muted)]">The AI ate every task so fast it crashed. Under 30 days. Even robots need a long weekend.</p>
+        <button className="pill pill-primary" onClick={() => { sfx.click(); onRetry(); }} data-testid="overload-retry-button"><RotateCcw size={16} /> Reboot</button>
+      </Card>
+    </Screen>
+  );
+};

@@ -14,7 +14,7 @@ export const setSoundOn = (v) => {
   if (ctx && ctx.state === "suspended") ctx.resume();
 };
 
-const tone = (f, start, dur, vol = 0.05, f2 = null, type = "square") => {
+const tone = (f, start, dur, vol = 0.05, f2 = null, type = "triangle") => {
   const t = ctx.currentTime + start;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -37,6 +37,7 @@ export const sfx = {
   jackpot: play(() => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.14, 0.05)); }),
   levelup: play(() => { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.06, 0.1, 0.05)); tone(1568, 0.32, 0.25, 0.04); }),
   laugh: play(() => { [0, 1, 2, 3, 4].forEach((i) => { tone(440 - i * 25, i * 0.17, 0.09, 0.06, 330 - i * 25); tone(520 - i * 25, i * 0.17 + 0.05, 0.05, 0.03); }); }),
+  chime: play(() => { tone(1568, 0, 0.18, 0.04, null, "sine"); tone(2093, 0.08, 0.32, 0.03, null, "sine"); }),
   click: play(() => tone(1400, 0, 0.04, 0.03)),
   tick: play(() => tone(1900, 0, 0.015, 0.015)),
 };

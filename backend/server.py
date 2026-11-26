@@ -12,7 +12,7 @@ from typing import Annotated, Optional, List
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter, UploadFile, File, Form, HTTPException, Request
-from fastapi.responses import Response, HTMLResponse
+from fastapi.responses import Response, HTMLResponse, FileResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field, BeforeValidator, ConfigDict
@@ -20,8 +20,10 @@ from bson import ObjectId
 from pypdf import PdfReader
 from PIL import Image, ImageDraw, ImageFont
 from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+from tools_data import candidate_tools
 
 ROOT_DIR = Path(__file__).parent
+LOGO_DIR = ROOT_DIR / "static" / "logos"
 load_dotenv(ROOT_DIR / '.env')
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
@@ -86,8 +88,10 @@ Return exactly this shape:
   "boss_lines": ["3 deadpan mid-career roasts about the JOB, max 90 chars each"],
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
   "human_skills": ["2-3 things in their profile AI can't do well, MAX 4 WORDS each, e.g. 'Client wishes'"],
-  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3]
+  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "task of this role the tool does, MAX 6 WORDS", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
 }
+REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
 Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
 Mock the JOB and corporate habits, never the PERSON.
@@ -110,8 +114,10 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
   "boss_lines": ["3 deadpan mid-career roasts about what this JOB typically does, max 90 chars each"],
   "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
   "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 4 WORDS each"],
-  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3]
+  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "task of this role the tool does, MAX 6 WORDS", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
 }
+REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
 Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
 Mock the JOB and corporate habits, never the PERSON. Never comment on age, gender, ethnicity, religion, health, appearance, location or salary.
@@ -166,6 +172,31 @@ def bonus(v):
         return 150
 
 
+def sanitize_tools(raw_list, candidates) -> list:
+    by_name = {c["name"].lower(): c for c in candidates}
+    out, seen = [], set()
+    for r in raw_list or []:
+        if not isinstance(r, dict):
+            continue
+        c = by_name.get(str(r.get("tool_name", "")).strip().lower())
+        if not c or c["name"] in seen:
+            continue
+        seen.add(c["name"])
+        try:
+            threat = max(0, min(100, int(float(r.get("threat_score", 50)))))
+        except (TypeError, ValueError):
+            threat = 50
+        logo = c.get("logo_file") or ""
+        out.append({"name": c["name"], "short_description": c["short_description"], "website": c["website"],
+                    "brand_colour": c["brand_colour"],
+                    "logo_url": f"/api/logos/{logo}" if logo and (LOGO_DIR / logo).is_file() else "",
+                    "task_it_eats": words(r.get("task_it_eats") or c["tasks"][0], 6),
+                    "threat_score": threat, "days": compute_days(threat), "line": clip(r.get("line") or "", 80)})
+        if len(out) == 3:
+            break
+    return sorted(out, key=lambda t: t["days"])
+
+
 def sanitize(raw: dict) -> dict:
     if raw.get("is_real_job") is False:
         return {"is_resume": True, "is_real_job": False}
@@ -204,17 +235,26 @@ def sanitize(raw: dict) -> dict:
     }
 
 
-async def ask_boss(text: str, quick: bool = False) -> dict:
+async def ask_boss(text: str, quick: bool = False, candidates=None) -> dict:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()),
                    system_message=QUICK_PROMPT if quick else SYSTEM_PROMPT).with_model("anthropic", "claude-opus-5-5")
     label = "JOB TITLE TYPED" if quick else "RESUME TEXT"
     out = []
-    async for ev in chat.stream_message(UserMessage(text=f"{label}:\n\"\"\"\n{text}\n\"\"\"\nRespond with JSON only.")):
+    cands = "\n".join(f"- {c['name']}: {', '.join(c['tasks'])}" for c in candidates or []) or "(none)"
+    msg = f"{label}:\n\"\"\"\n{text}\n\"\"\"\n\nCANDIDATE AI TOOLS:\n{cands}\n\nRespond with JSON only."
+    async for ev in chat.stream_message(UserMessage(text=msg)):
         if isinstance(ev, TextDelta):
             out.append(ev.content)
         elif isinstance(ev, StreamDone):
             break
     return extract_json("".join(out))
+
+
+@api.get("/logos/{name}")
+async def logo(name: str):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+\.(svg|png)", name) or not (LOGO_DIR / name).is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(LOGO_DIR / name, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @api.get("/")
@@ -248,10 +288,16 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     if not quick and len(content) < 40:
         return {"is_resume": False}
     try:
-        raw = await ask_boss(content, quick)
+        candidates = candidate_tools(content)
+        raw = await ask_boss(content, quick, candidates)
         if quick and raw.get("is_real_job") is not False:
             raw["is_resume"] = True
         result = sanitize(raw)
+        if result.get("is_resume") and result.get("is_real_job") is not False:
+            result["tools"] = sanitize_tools(raw.get("replacements"), candidates)
+            if result["tools"]:
+                result["days"] = result["tools"][0]["days"]
+                result["replacement_name"] = result["tools"][0]["name"]
     except Exception as e:
         logger.error("boss failed: %s", type(e).__name__)
         raise HTTPException(502, "THE BOSS IS IN A MEETING. TRY AGAIN.")
@@ -335,61 +381,65 @@ BOSS_COL = {"L": "#C2C3C7", "K": "#1D2B53", "R": "#FF004D", "G": "#00E436"}
 SAMPLE_ROWS = [("PRI", "DESIGN", 1204), ("RAJ", "SALES", 880), ("MEG", "HR", 655), ("TOM", "FINANCE", 412)]
 
 
-def ps(size):
-    return ImageFont.truetype(str(FONT_DIR / "PressStart2P.ttf"), size)
+def fr(size, w=600):
+    return ImageFont.truetype(str(FONT_DIR / ("Fredoka-700.ttf" if w == 700 else "Fredoka-600.ttf")), size)
 
 
-def vt(size):
-    return ImageFont.truetype(str(FONT_DIR / "VT323.ttf"), size)
+def nu(size):
+    return ImageFont.truetype(str(FONT_DIR / "Nunito-800.ttf"), size)
 
 
-def shadow_text(d, xy, txt, font, fill, shadows):
-    for off, col in reversed(shadows):
-        d.text((xy[0] + off, xy[1] + off), txt, font=font, fill=col)
-    d.text(xy, txt, font=font, fill=fill)
+def title_case(s: str) -> str:
+    return " ".join(w if len(w) <= 3 and w.isupper() and w not in ("AND", "THE", "FOR", "OF") else w.capitalize() for w in str(s).split())
 
 
 def render_og(rows, team_name: Optional[str], host: str) -> bytes:
-    img = Image.new("RGB", (1200, 627), PAL["K"])
+    img = Image.new("RGB", (1200, 627), "#120E1C")
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, 1199, 626], outline=PAL["N"], width=8)
-    y = 48
-    for line in ["DAYS BEFORE AI", "TAKES YOUR JOB"]:
-        shadow_text(d, (52, y), line, ps(24), PAL["Y"], [(3, PAL["R"]), (6, PAL["P"])])
-        y += 34
-    y += 26
-    for line in ["WHO IN YOUR", "TEAM GOES", "FIRST?"]:
-        d.text((52, y), line, font=ps(30), fill=PAL["W"])
-        y += 44
-    s = 7
-    for ry, row in enumerate(BOSS):
-        for rx, c in enumerate(row):
-            if c != ".":
-                d.rectangle([52 + rx * s, 450 + ry * s, 52 + rx * s + s - 1, 450 + ry * s + s - 1], fill=BOSS_COL[c])
-    d.text((182, 510), "Insert your resume at", font=vt(28), fill=PAL["L"])
-    d.text((182, 548), clip(host.upper(), 24), font=ps(14), fill=PAL["G"])
-    x0, y0, x1, y1 = 600, 44, 1148, 583
-    d.rectangle([x0, y0, x1, y1], outline=PAL["W"], width=4)
-    d.text((x0 + 26, y0 + 24), "OFFICE HI-SCORES", font=ps(16), fill=PAL["B"])
+    stops = [(0, (43, 31, 92)), (0.45, (106, 58, 142)), (0.72, (194, 92, 142)), (1, (242, 154, 107))]
+    for y in range(627):
+        f = y / 626
+        for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+            if p0 <= f <= p1:
+                k = (f - p0) / (p1 - p0)
+                d.line([(0, y), (519, y)], fill=tuple(int(c0[j] + (c1[j] - c0[j]) * k) for j in range(3)))
+                break
+    rnd = random.Random(7)
+    for x, h in [(10, 200), (110, 290), (215, 170), (300, 330), (405, 240)]:
+        d.rectangle([x, 627 - h, x + 88, 626], fill="#17112A")
+        for wy in range(627 - h + 16, 610, 24):
+            for wx in range(x + 10, x + 76, 20):
+                if rnd.random() > 0.72:
+                    d.rectangle([wx, wy, wx + 8, wy + 10], fill="#FFD27A" if rnd.random() > 0.2 else "#8FE3FF")
+    d.text((44, 44), "Days Before AI", font=fr(30), fill="#FFF4EA")
+    d.text((44, 80), "Takes Your Job", font=fr(30), fill="#FFB067")
+    y = 300
+    for line in ["Who in your", "team goes", "first?"]:
+        d.text((44, y), line, font=fr(54, 700), fill="#FFF4EA")
+        y += 60
+    d.text((44, 500), clip(host.lower(), 34), font=nu(22), fill="#FFF4EA")
+    x0, x1 = 568, 1152
+    d.text((x0, 44), "Office hi-scores", font=fr(34), fill="#FFF4EA")
     if team_name:
-        d.text((x0 + 26, y0 + 50), clip(team_name, 26), font=vt(24), fill=PAL["L"])
-    hy = y0 + 84
-    for cx, lbl in [(0, "RANK"), (80, "NAME"), (160, "JOB")]:
-        d.text((x0 + 26 + cx, hy), lbl, font=vt(24), fill=PAL["L"])
-    d.text((x1 - 26 - d.textlength("DAYS", font=vt(24)), hy), "DAYS", font=vt(24), fill=PAL["L"])
-    cols = [PAL["Y"], PAL["O"], PAL["M"], PAL["B"], PAL["W"]]
-    ranks = ["1ST", "2ND", "3RD", "4TH", "5TH"]
-    ry = hy + 36
+        d.text((x1 - d.textlength(clip(team_name, 22), font=nu(20)), 56), clip(team_name, 22), font=nu(20), fill="#CFC3DD")
+    hy = 108
+    for cx, lbl in [(14, "RANK"), (94, "NAME"), (184, "JOB")]:
+        d.text((x0 + cx, hy), lbl, font=nu(17), fill="#CFC3DD")
+    d.text((x1 - 14 - d.textlength("DAYS", font=nu(17)), hy), "DAYS", font=nu(17), fill="#CFC3DD")
+    ranks = ["1st", "2nd", "3rd", "4th", "5th"]
+    ry = hy + 34
     for i, (ini, job, days) in enumerate(rows[:5]):
-        d.text((x0 + 26, ry), ranks[i], font=vt(34), fill=cols[i])
-        d.text((x0 + 106, ry), ini, font=vt(34), fill=cols[i])
-        d.text((x0 + 186, ry), clip(job, 16), font=vt(34), fill=cols[i])
-        ds = str(days)
-        d.text((x1 - 26 - d.textlength(ds, font=vt(34)), ry), ds, font=vt(34), fill=cols[i])
-        ry += 40
-    d.text((x0 + 26, y1 - 80), "Tag the colleague you think", font=vt(26), fill=PAL["W"])
-    d.text((x0 + 26, y1 - 50), "goes first.", font=vt(26), fill=PAL["W"])
-    d.text((x0 + 26 + d.textlength("goes first. ", font=vt(26)), y1 - 50), "2P mode unlocked.", font=vt(26), fill=PAL["Y"])
+        me = ini == "YOU" and job == "???"
+        if me or i % 2 == 0:
+            d.rounded_rectangle([x0, ry - 6, x1, ry + 44], radius=16, fill="#FFB067" if me else "#1F1A2B")
+        col = "#2A1608" if me else "#FFF4EA"
+        d.text((x0 + 14, ry), ranks[i], font=fr(28), fill=col if me else ("#FFB067" if i == 0 else "#CFC3DD"))
+        d.text((x0 + 94, ry), ini, font=fr(28), fill=col)
+        d.text((x0 + 184, ry + 2), clip(title_case(job), 18), font=nu(26), fill=col)
+        ds = f"{days:,}" if isinstance(days, int) else str(days)
+        d.text((x1 - 14 - d.textlength(ds, font=fr(28)), ry), ds, font=fr(28), fill=col)
+        ry += 58
+    d.text((x0, 560), "Tag the colleague you think goes first.", font=nu(22), fill="#CFC3DD")
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
@@ -420,7 +470,7 @@ def share_html(target: str, image: str, title: str, desc: str) -> str:
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="627">
 <meta property="og:url" content="{target}"><meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{image}"><meta http-equiv="refresh" content="0;url={target}">
-</head><body style="background:#000;color:#FFEC27;font-family:monospace">
+</head><body style="background:#120E1C;color:#FFF4EA;font-family:sans-serif">
 <a href="{target}" style="color:#FFEC27">INSERT RESUME TO START</a><script>location.replace({json.dumps(target)})</script></body></html>"""
 
 

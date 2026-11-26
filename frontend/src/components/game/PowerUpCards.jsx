@@ -1,46 +1,49 @@
 import { useEffect, useRef } from "react";
-import { ICONS, ICON_COL } from "../../lib/sprites";
+import { BookOpen, Check, Cpu, Wrench } from "lucide-react";
 
-export const ItemIcon = ({ i, size = 32 }) => (
-  <svg width={size} height={size} viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true">
-    {Object.keys(ICONS[i % 3]).map((k) => <path key={k} d={ICONS[i % 3][k]} fill={ICON_COL[k]} />)}
-  </svg>
+export const RARITY = [["Rare", "#8FE3FF"], ["Epic", "#FF9EC4"], ["Legendary", "#FFB067"]];
+const ICONS = [Cpu, BookOpen, Wrench];
+
+const Head = ({ i, name, col, picked }) => (
+  <div className="flex items-center justify-between gap-2">
+    <span className="font-fred font-semibold text-[13px] uppercase tracking-wide rounded-full px-2.5 py-0.5" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
+    {picked && (
+      <span className="font-fred font-semibold text-[13px] rounded-full px-2.5 py-0.5 bg-[var(--mint)] text-[#0E2A20] inline-flex items-center gap-1" data-testid={`powerup-equipped-${i}`}>
+        Equipped <Check size={14} />
+      </span>
+    )}
+  </div>
 );
 
-export const RARITY = [["RARE", "#29ADFF"], ["EPIC", "#FF77A8"], ["LEGENDARY", "#FFA300"]];
-
 const PowerCard = ({ p, i, flipped, picked, onTap }) => {
-  const iconRef = useRef(null);
   const [name, col] = RARITY[i % 3];
+  const Icon = ICONS[i % 3];
   return (
     <button
       data-testid={`powerup-card-${i}`}
       aria-pressed={flipped}
       aria-label={`${name} power-up: ${p.skill}`}
-      onClick={() => onTap(i, iconRef.current?.getBoundingClientRect())}
-      className="pcard relative snap-center shrink-0 w-[78%] sm:w-[46%] md:w-auto h-[300px] bg-black border-4 text-center"
-      style={{ borderColor: col, "--rc": col, boxShadow: `6px 6px 0 ${col}` }}
+      onClick={() => onTap(i)}
+      className="pcard ring-focus relative snap-center shrink-0 w-[76%] sm:w-[46%] md:w-auto min-h-[210px] rounded-[24px] text-left p-4 flex flex-col"
+      style={{ background: "rgba(255,244,234,.05)", border: `2px solid ${col}66`, boxShadow: picked ? `0 0 0 2px ${col}, 0 12px 30px -14px ${col}` : "none" }}
     >
-      <div key={flipped ? "b" : "f"} className="pixflip h-full overflow-hidden px-4 py-3 flex flex-col items-center justify-center gap-2 [&>*]:shrink-0">
+      <div key={flipped ? "b" : "f"} className="flip flex flex-col gap-2 flex-1">
+        <Head i={i} name={name} col={col} picked={picked} />
         {!flipped ? (
           <>
-            <span className="font-ps text-[13px] text-black px-2.5 py-1 mb-1" style={{ background: col }} data-testid={`powerup-rarity-${i}`}>{name}</span>
-            <span ref={iconRef} className="bob" style={{ filter: `drop-shadow(0 0 10px ${col})` }}><ItemIcon i={i} size={96} /></span>
-            <span className="text-[32px] leading-[1.02]" data-testid={`powerup-skill-${i}`}>{p.skill}</span>
-            <span className="font-ps text-[16px] text-[#FFEC27] glow-y" data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} DAYS</span>
-            <span className="text-[22px] text-[#C2C3C7] leading-none">{picked ? "TAP TO FLIP" : "TAP TO EQUIP"}</span>
+            <span className="bob w-12 h-12 rounded-2xl flex items-center justify-center mt-1" style={{ background: `${col}26`, color: col, boxShadow: `0 0 22px -6px ${col}` }}><Icon size={26} /></span>
+            <span className="font-fred font-semibold text-[20px] leading-tight" data-testid={`powerup-skill-${i}`}>{p.skill}</span>
+            <span className="font-fred font-semibold text-[18px] text-[var(--accent)]" data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} days</span>
+            <span className="text-[14px] text-[var(--muted)] mt-auto">{picked ? "Tap to flip" : "Tap to equip"}</span>
           </>
         ) : (
           <>
-            <span className="text-[22px] md:text-[26px] leading-[1.05]" data-testid={`powerup-why-${i}`}>{p.why}</span>
-            <span className="font-ps text-[13px]" style={{ color: col }}>THIS WEEK:</span>
-            <span className="text-[22px] md:text-[26px] leading-[1.05]" data-testid={`powerup-step-${i}`}>{p.first_step}</span>
+            <span className="text-[16px] leading-snug" data-testid={`powerup-why-${i}`}>{p.why}</span>
+            <span className="font-fred font-semibold text-[14px] mt-1" style={{ color: col }}>This week:</span>
+            <span className="text-[16px] leading-snug" data-testid={`powerup-step-${i}`}>{p.first_step}</span>
           </>
         )}
       </div>
-      {picked && (
-        <span className="absolute -top-4 -right-3 z-10 font-ps text-[13px] text-[#00E436] border-[3px] border-[#00E436] bg-black px-2 py-1.5 rotate-6" data-testid={`powerup-equipped-${i}`}>EQUIPPED ✓</span>
-      )}
     </button>
   );
 };
@@ -49,11 +52,10 @@ export const PowerUpCards = ({ powerUps, flipped, picked, onTap }) => {
   const wrap = useRef(null);
   useEffect(() => {
     const h = (e) => {
-      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
-      const btns = [...(wrap.current?.querySelectorAll("button") || [])];
+      if (!["ArrowLeft", "ArrowRight"].includes(e.key) || !wrap.current?.contains(document.activeElement)) return;
+      const btns = [...wrap.current.querySelectorAll("button")];
       const cur = btns.indexOf(document.activeElement);
-      const d = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1;
-      const next = btns[(cur + d + btns.length) % btns.length] || btns[0];
+      const next = btns[(cur + (e.key === "ArrowLeft" ? -1 : 1) + btns.length) % btns.length];
       e.preventDefault();
       next?.focus();
       next?.scrollIntoView({ block: "nearest", inline: "center" });
@@ -63,7 +65,7 @@ export const PowerUpCards = ({ powerUps, flipped, picked, onTap }) => {
   }, []);
 
   return (
-    <div ref={wrap} className="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pt-5 pb-3 md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0" data-testid="powerup-cards">
+    <div ref={wrap} className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-1 md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0" data-testid="powerup-cards">
       {powerUps.map((p, i) => (
         <PowerCard key={i} p={p} i={i} flipped={flipped.includes(i)} picked={picked.includes(i)} onTap={onTap} />
       ))}

@@ -22,8 +22,10 @@ export const joinTeam = async (code, scoreId) => (await axios.post(`${API}/teams
 export const shareUrl = (teamCode) => (teamCode ? `${BACKEND}/api/share/team/${teamCode}` : `${BACKEND}/api/share`);
 export const appHost = () => window.location.host.toUpperCase();
 
-const ORD = ["1ST", "2ND", "3RD"];
-export const ordinal = (i) => ORD[i] || `${i + 1}TH`;
+const ORD = ["1st", "2nd", "3rd"];
+export const ordinal = (i) => ORD[i] || `${i + 1}th`;
+const ACRO = new Set(["AI", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "SEO", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "SDR", "BDR", "II", "III", "IV", "R&D", "B2B", "SAAS", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"]);
+export const tc = (s = "") => String(s).split(" ").map((w) => (ACRO.has(w.toUpperCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())).join(" ");
 
 export const SAMPLE_SCORES = [
   { initials: "PLM", job_title: "PLUMBER", days: 9999, sample: true },
