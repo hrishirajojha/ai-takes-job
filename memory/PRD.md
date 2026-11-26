@@ -25,3 +25,13 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - P2: Allow equipping a second card while an icon is still flying; comma in HUD counter; download filename/leaderboard use levelled total?
 - P2: Keep Quick Play text after BACK from initials; mode picker reacts to resize/rotation
 - P2: Max-2-bordered-boxes / ~40-word cleanup on other screens; per-user OG card for individual shares
+
+## 2026-06 — Low-poly 3D restyle + "Your Replacements" + conversational landing
+- Whole app restyled as cozy low-poly three.js (r128 CDN) desk scene; Fredoka/Nunito fonts
+- Landing: scene is the UI (robot captions, job-title reply bubble, resume drop on desk, monitor leaderboard zoom)
+- Your Replacements: curated ~95 real AI tools in backend/tools_data.py (no admin page; update via chat); LLM picks up to 3 from candidates only; per-tool days; main tool = fewest days; tokens, chest badge, share cards, disclaimer
+- Logos: served from /api/logos/{file} (backend/logos); none added yet -> name-on-coin fallback
+- Typo-tolerant tool matching for Quick Play; mobile wordmark; robot no longer blocks monitor
+- Tested: iteration_4 (backend 11/11, frontend flows pass)
+## Backlog
+- Tighten broad profession aliases; mobile monitor framing; share-step caption overlap; small coin name wrapping; drop hint position; live nameplate while typing; leaderboard cleanup of test scores; actual tool logo files

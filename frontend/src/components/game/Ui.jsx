@@ -29,7 +29,7 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
   <header data-testid={testid} className="pointer-events-auto flex items-center justify-between gap-3 px-4 md:px-8 pt-4 md:pt-5">
     <span className="font-fred font-semibold text-[15px] md:text-[17px] flex items-center gap-2 shrink-0">
       <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]" />
-      <span className="hidden sm:inline">Days Before AI</span>
+      <span>Days Before AI</span>
     </span>
     <div className="flex items-center gap-2 flex-wrap justify-end">{extra}<SoundButton /></div>
   </header>

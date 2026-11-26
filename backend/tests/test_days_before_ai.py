@@ -122,7 +122,7 @@ class TestAll:
         assert d["is_resume"] is True
         assert len(d["initials"]) == 3
         assert isinstance(d["automation_score"], int) and 0 <= d["automation_score"] <= 100
-        assert d["days"] == days_formula(d["automation_score"])
+        assert d["days"] == (d["tools"][0]["days"] if d.get("tools") else days_formula(d["automation_score"]))
         assert len(d["resume_words"]) == 5
         assert len(d["boss_lines"]) == 3
         assert len(d["tasks_eaten"]) == 3
@@ -174,7 +174,7 @@ class TestAll:
         if d.get("score_id"):
             mongo[1]["scores"].append(d["score_id"])
         assert d["is_resume"] is True, d
-        assert d["days"] == days_formula(d["automation_score"])
+        assert d["days"] == (d["tools"][0]["days"] if d.get("tools") else days_formula(d["automation_score"]))
         assert d["team_code"] is None
 
     # Leaderboard

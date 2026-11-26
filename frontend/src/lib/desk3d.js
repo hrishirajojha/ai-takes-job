@@ -354,8 +354,10 @@ export function mountDesk(canvas) {
     const idle = st.mode === "title" && !red && !st.paper && st.shot !== "monitor";
     const cyc = t % 10;
     botTgt.set(0, 0, 0); botRy = red ? 0 : Math.sin(t * 0.9) * 0.18;
+    if (idle) botTgt.set(-0.6, 0, 0.2);
     if (idle && !st.talking) {
       if (cyc > 2.5 && cyc < 5) { botTgt.set(0.34, 0.2, -0.02); botRy = 2.5; }
+      else if (cyc < 2.5 || (cyc >= 5 && cyc < 7.8)) botTgt.set(-0.6, 0, 0.2);
       else if (cyc >= 5 && cyc < 7.5) botRy = 0;
       else if (cyc >= 7.8 && cyc < 9.2) {
         botTgt.set(plate.position.x + 0.36 - BOT_HOME[0], 1.2 - BOT_HOME[1], 0.78 - BOT_HOME[2]); botRy = -0.6;

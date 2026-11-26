@@ -52,7 +52,7 @@ def test_quick_shape(quick):
     assert quick["initials"] == "ABC"
     jt = quick["job_title"]
     assert "SENIOR" in jt and "MARKETING" in jt and "MANAGER" in jt, jt
-    assert quick["days"] == days_formula(quick["automation_score"])
+    assert quick["days"] == (quick["tools"][0]["days"] if quick.get("tools") else days_formula(quick["automation_score"]))
     assert len(quick["power_ups"]) == 3 and len(quick["resume_words"]) == 5
     assert isinstance(quick["score_id"], str)
 

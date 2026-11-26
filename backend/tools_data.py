@@ -1,4 +1,5 @@
 import re
+import difflib
 
 PROFESSION_ALIASES = {
     "video editor": ["video", "videos", "editing", "filmmaker", "videographer", "youtube", "motion graphics", "post-production", "content creator", "video editor"],
@@ -134,8 +135,21 @@ def _rx(word):
 _ALIAS_RX = {p: [_rx(a) for a in aliases] for p, aliases in PROFESSION_ALIASES.items()}
 
 
+_WORDS = sorted({w for a in sum(PROFESSION_ALIASES.values(), []) for w in a.split() if len(w) > 3})
+
+
+def _fix_typos(low: str) -> str:
+    out = []
+    for w in re.findall(r"[a-z&+-]+", low):
+        m = difflib.get_close_matches(w, _WORDS, n=1, cutoff=0.8) if len(w) > 3 else []
+        out.append(m[0] if m else w)
+    return " ".join(out)
+
+
 def candidate_tools(text: str, limit: int = 12):
     low = text.lower()
+    if len(low) <= 80:
+        low = _fix_typos(low)
     hits = {p: sum(len(r.findall(low)) for r in rxs) for p, rxs in _ALIAS_RX.items()}
     scored = []
     for i, t in enumerate(AI_TOOLS):
