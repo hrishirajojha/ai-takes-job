@@ -22,8 +22,8 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
   useEffect(() => {
     desk.setMode("idle"); frame("bot", 0, 0);
     setTimeout(() => refs[0].current?.focus(), 60);
-    dialogue.screen("initials", { intro: [["bot", "What should I call you? Three letters, for the hi-score table."]], idle: INITIALS });
-    return () => dialogue.stop();
+    dialogue.screen("initials", { intro: [["bot", "Three letters. For the hi-scores."]], idle: INITIALS });
+    return () => dialogue.stop("initials");
   }, []);
 
   const bump = (i, d) => { sfx.tick(); setL((x) => x.map((c, j) => (j !== i ? c : c ? A[(A.indexOf(c) + d + 26) % 26] : A[d > 0 ? 0 : 25]))); };
@@ -51,7 +51,7 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
   return (
     <Screen testid="initials-screen">
       <TopBar testid="initials-hud" />
-      <Caption who={line?.name || "The AI"} text={line?.text || "What should I call you? Three letters, for the hi-score table."} testid="initials-caption" />
+      <Caption line={line} fallback="Three letters. For the hi-scores." testid="initials-caption" />
       <div className="flex-1 min-h-0" />
       <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] p-4 md:p-7 flex flex-col items-center gap-3">
         <h1 className="font-fred font-semibold text-[20px] md:text-[24px] lp-hide">Enter your initials</h1>

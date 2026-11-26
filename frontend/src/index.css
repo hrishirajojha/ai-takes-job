@@ -187,3 +187,14 @@ body {
 @keyframes tapHear { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: .82; } }
 .tap-hear { animation: tapHear 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tap-hear { animation: none; } }
+
+.bubble-wrap { transition: opacity .15s ease; will-change: transform; }
+.bubble { position: relative; text-align: left; }
+.bubble-tail { position: absolute; width: 16px; height: 16px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
+.bubble-tail[data-side="down"] { bottom: -7px; margin-left: -8px; }
+.bubble-tail[data-side="left"] { left: -7px; top: 50%; margin-top: -8px; }
+.bubble-tail[data-side="right"] { right: -7px; top: 50%; margin-top: -8px; }
+.bubble-tail[data-side="none"] { display: none; }
+.kw { display: inline-block; white-space: pre; opacity: 0; transform: translateY(4px) scale(.7); transition: opacity .12s ease, transform .18s cubic-bezier(.3,1.6,.5,1); }
+.kw-on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .kw { opacity: 1; transform: none; transition: none; } }

@@ -57,7 +57,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     desk.setNameplate("YOUR JOB HERE"); frame("title");
     desk.setHandlers({ onTap: null, onItem: null, onDesk: () => !busyRef.current && fileRef.current?.click(), onMonitor: () => { sfx.click(); setZoom(true); } });
     const ask = initialMode === "full" ? (window.innerWidth < 560 ? "Upload your resume PDF. I'll read it." : "Drop your resume on the desk. I'll read it.") : "What's your job?";
-    dialogue.screen("title", { botName: "The new hire", intro: [...LANDING_INTRO, ["bot", ask]], idle: LANDING, reactions: { typing: TYPING, paper: PAPER, hiscores: HISCORES } });
+    dialogue.screen("title", { botName: "The new hire", intro: [...LANDING_INTRO, ["bot", ask, { punch: false }]], idle: LANDING, reactions: { typing: TYPING, paper: PAPER, hiscores: HISCORES } });
     later(2600, () => {
       setAsked(true);
       if (initialMode === "full") { desk.deskGlow(true); later(1800, () => desk.deskGlow(false)); }
@@ -67,7 +67,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     window.addEventListener("keydown", k);
     return () => {
       timers.current.forEach(clearTimeout); clearTimeout(typingT.current);
-      dialogue.stop();
+      dialogue.stop("title");
       window.removeEventListener("keydown", k);
       desk.setHandlers({ onDesk: null, onMonitor: null }); desk.deskGlow(false);
     };
@@ -105,14 +105,14 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     desk.setNameplate(j);
     let go = false;
     const start = () => { if (!go) { go = true; onStart({ jobTitle: j }); } };
-    dialogue.say([["you", `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've been reading about you."]]).then(start);
+    dialogue.say([["you", `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]]).then(start);
     timers.current.push(setTimeout(start, 7000));
   };
 
   return (
     <Screen testid="title-screen">
       <TopBar testid="title-hud" />
-      {line && !zoom && <Caption who={line.name} text={line.text} testid="title-caption" />}
+      {line && <Caption line={line} testid="title-caption" />}
       {drag && <div className="fixed inset-x-0 top-[45%] z-20 text-center font-fred font-semibold text-[22px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.8)] pointer-events-none" data-testid="drop-hint">Drop it on the desk</div>}
       <div className="flex-1" />
       {zoom ? (

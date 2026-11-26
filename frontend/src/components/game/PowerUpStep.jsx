@@ -75,7 +75,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   const maxed = picked.length === powerUps.length;
   const line = useLine();
   const tool = result.tools?.[0]?.name || result.replacement_name;
-  const reacts = useMemo(() => powerUps.map((p, i) => [["you", fill(any(EQUIP_YOU), p)], ["bot", fill(any(EQUIP_BOT), p)], ["tool", EQUIP_TOOL[i % EQUIP_TOOL.length]]]), [powerUps]);
+  const reacts = useMemo(() => powerUps.map((p, i) => [["you", fill(any(EQUIP_YOU), p)], ["bot", fill(any(EQUIP_BOT), p)], ["tool", EQUIP_TOOL[i % EQUIP_TOOL.length], { gag: "highfive" }]]), [powerUps]);
 
   const land = (i) => {
     setPicked((p) => (p.includes(i) ? p : [...p, i]));
@@ -98,7 +98,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
 
   useEffect(() => {
     desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0, 0);
-    dialogue.screen("powerups", { intro: pickedRef.current.length ? [] : [["bot", "Here. Take these before I change my mind."]], idle: POWERUPS, toolName: tool, reactions: { hiscores: HISCORES } });
+    dialogue.screen("powerups", { intro: pickedRef.current.length ? [] : [["bot", "Take these. Quick."], ["bot", "Before I *change my mind.*", { gag: "sip" }]], idle: POWERUPS, toolName: tool, reactions: { hiscores: HISCORES } });
     dialogue.prepare(reacts.flat());
     desk.setItemLabels(powerUps.map((p) => shortName(p.skill)));
     desk.showItems(pickedRef.current);
@@ -108,12 +108,12 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
     const ro = new ResizeObserver(sync);
     if (area.current) ro.observe(area.current);
     window.addEventListener("resize", sync);
-    return () => { dialogue.stop(); ro.disconnect(); window.removeEventListener("resize", sync); desk.setFrameRect(null); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
+    return () => { dialogue.stop("powerups"); ro.disconnect(); window.removeEventListener("resize", sync); desk.setFrameRect(null); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
-      <Caption small who={line?.name || "The AI"} text={line?.text || (maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind.")} testid="powerup-caption" />
+      <Caption small line={line} fallback={maxed ? `Max level. ${total.toLocaleString("en-US")} days.` : "Take these. Quick."} testid="powerup-caption" />
       <div ref={area} className="lp-hide flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
       <SkillTags skills={result.human_skills || []} area={area} />
       <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] lp-pb px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">

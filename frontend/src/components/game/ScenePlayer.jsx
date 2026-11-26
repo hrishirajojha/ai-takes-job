@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkipForward } from "lucide-react";
 import { Caption } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
 import { playVoice, stopVoice } from "../../lib/voice";
+import { fireGag, silentMs, voiceOpts } from "../../lib/dialogue";
+import { fastStore } from "../../lib/sound";
 
-const RATES = [1.2, 1.32, 1.26];
-const voiceOpts = (l, tools) => (l.who === "bot" ? { robot: true } : l.who === "tool" ? { rate: RATES[Math.max(0, tools.findIndex((t) => t.name === l.name)) % 3] } : {});
 
 const Coin = ({ c, onDone }) => {
   const ref = useRef(null);
@@ -105,12 +105,16 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     desk.mood(l.mood);
     if (l.act === "pop") desk.popTools();
     if (l.act === "land") { desk.landMain(); setTimeout(sfx.thud, reduced ? 0 : 850); }
+    fireGag(l);
     let alive = true, tm;
     const extra = l.coins && !reduced ? 1600 : 0;
-    const speak = () => playVoice(l, voiceOpts(l, tools)).then((d) => {
+    const cut = /—$/.test(l.text.trim()) && idx + 1 < script.length;
+    const k = fastStore.get() ? 0.5 : 1;
+    const speak = () => playVoice(l, voiceOpts(l)).then((d) => {
       if (!alive) return;
       clearTimeout(tm);
-      tm = setTimeout(next, Math.max(d ? d + 0.4 : 0, l.dur || 3.2) * 1000 + extra);
+      const ms = d ? d * 1000 + (cut ? -250 : 120 * k) : silentMs(l.text) + (cut ? -250 : 0);
+      tm = setTimeout(next, Math.max(ms, (l.dur || 0) * 1000 * k) + extra * k);
     });
     speak();
     const replay = () => speak();
@@ -119,11 +123,11 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
-  const line = idx >= 0 && idx < script.length ? script[idx] : null;
+  const line = useMemo(() => (idx >= 0 && idx < script.length ? { ...script[idx], at: performance.now() } : null), [idx, script]);
   if (idx >= script.length) return null;
   return (
     <>
-      {line && <Caption who={line.name} text={line.text} testid="dialogue-caption" />}
+      {line && <Caption line={line} testid="dialogue-caption" />}
       {line?.coins && !reduced && <WordCoins key={idx} words={line.coins} />}
       <ToolTags tools={tools} />
       <span className="fixed left-4 bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] z-20 text-[15px] text-[var(--fg)] bg-[rgba(26,20,38,.82)] rounded-full px-4 py-2 pointer-events-none hidden sm:inline" data-testid="tap-hint">Tap to continue</span>

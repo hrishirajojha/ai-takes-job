@@ -97,15 +97,15 @@ Return exactly this shape:
   "automation_score": 0-100 integer (how much of this job's day-to-day tasks current AI can realistically do today),
   "replacement_name": "a funny fake AI product named after their job, e.g. CampaignGPT Pro v7.2 (max 24 chars)",
   "resume_words": ["5 real words or short phrases copied from their resume, max 18 chars each, buzzwords preferred"],
-  "boss_lines": ["3 deadpan mid-career roasts about the JOB, max 90 chars each"],
+  "boss_lines": ["3 roasts about the JOB: MAX 10 WORDS each. Short, punchy, deadpan, one joke per line, no explanations"],
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
   "human_skills": ["2-3 things in their profile AI can't do well, MAX 3 WORDS each, e.g. 'Client wishes'"],
   "power_ups": [{"skill": "skill name, MAX 4 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 9 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
-  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "MAX 7 WORDS about the TASK. Short, punchy, deadpan, one joke, no explanations, never insulting the tool or the person"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
-Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
+Style for every line: short, punchy, deadpan, one joke per line, no explanations. Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
 Mock the JOB and corporate habits, never the PERSON.
 Never comment on age, gender, ethnicity, religion, health, appearance, location, career gaps or salary.
 Power-ups must be specific to their role and genuinely useful: name real tools/methods, and the first step must be doable this week.
@@ -123,15 +123,15 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
   "automation_score": 0-100 integer (how much of this job's typical day-to-day tasks current AI can realistically do today),
   "replacement_name": "a funny fake AI product named after the job, e.g. CampaignGPT Pro v7.2 (max 24 chars)",
   "resume_words": ["5 buzzwords typical for this role, max 18 chars each"],
-  "boss_lines": ["3 deadpan mid-career roasts about what this JOB typically does, max 90 chars each"],
+  "boss_lines": ["3 roasts about what this JOB typically does: MAX 10 WORDS each. Short, punchy, deadpan, one joke per line, no explanations"],
   "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
   "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 3 WORDS each"],
   "power_ups": [{"skill": "skill name, MAX 4 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 9 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
-  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "MAX 7 WORDS about the TASK. Short, punchy, deadpan, one joke, no explanations, never insulting the tool or the person"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
-Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
+Style for every line: short, punchy, deadpan, one joke per line, no explanations. Tone: deadpan mid-career office humour (appraisals, reorgs, status updates, back-to-back meetings, "per my last email", quarterly decks).
 Mock the JOB and corporate habits, never the PERSON. Never comment on age, gender, ethnicity, religion, health, appearance, location or salary.
 Base everything on what this role typically does. Power-ups must be specific to the role and genuinely useful: name real tools/methods.
 Be honest with automation_score: routine desk/content/analysis roles score higher, hands-on, regulated, physical or deeply relational roles score lower.
@@ -145,6 +145,11 @@ def now_iso():
 def compute_days(score: int) -> int:
     d = round(60 + ((100 - score) / 100) ** 1.6 * 3600)
     return max(30, min(9999, d))
+
+
+def wclip(s, n):
+    w = str(s).split()
+    return " ".join(w[:n]).rstrip(",;:-") + ("." if len(w) > n and not re.search(r"[.!?]$", " ".join(w[:n])) else "")
 
 
 def clip(s, n):
@@ -220,7 +225,7 @@ def sanitize_tools(raw_list, candidates) -> list:
                     "kind": c["kind"],
                     "logo_url": f"/api/logos/{logo}" if logo and (LOGO_DIR / logo).is_file() else "",
                     "task_it_eats": noun_task(r.get("task_it_eats") or c["tasks"][0]),
-                    "threat_score": threat, "days": compute_days(threat), "line": clip(r.get("line") or "", 80)})
+                    "threat_score": threat, "days": compute_days(threat), "line": wclip(r.get("line") or "", 7)})
         if len(out) == 3:
             break
     return sorted(out, key=lambda t: t["days"])
@@ -245,7 +250,7 @@ def sanitize(raw: dict) -> dict:
     while len(rwords) < 5:
         rwords.append(["SYNERGY", "STAKEHOLDERS", "Q3 ROADMAP", "STATUS UPDATE", "PER MY LAST EMAIL"][len(rwords)])
     human = [words(h, 3) for h in (raw.get("human_skills") or []) if str(h).strip()][:3] or ["Reading the room"]
-    lines = [clip(b, 90) for b in (raw.get("boss_lines") or []) if str(b).strip()][:3]
+    lines = [wclip(b, 10) for b in (raw.get("boss_lines") or []) if str(b).strip()][:3]
     lines += FALLBACK_LINES[len(lines):3]
     tasks = [clip(t, 40) for t in (raw.get("tasks_eaten") or []) if str(t).strip()][:3]
     tasks += FALLBACK_TASKS[len(tasks):3]

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Heart, Volume2, VolumeX } from "lucide-react";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
-import { setSoundOn, soundStore, sfx, unlockStore } from "../../lib/sound";
+import { fastStore, setFast, setSoundOn, soundStore, sfx, unlockStore } from "../../lib/sound";
+import { voiceProgress } from "../../lib/voice";
+import { silentMs } from "../../lib/dialogue";
 
 export const frame = (shot, lift = 0, liftPortrait = lift) => desk.setShot(shot, window.innerHeight > window.innerWidth ? liftPortrait : lift);
 
@@ -25,6 +27,14 @@ export const SoundButton = () => {
   );
 };
 
+export const SpeedButton = () => {
+  const fast = useSyncExternalStore(fastStore.subscribe, fastStore.get);
+  return (
+    <button data-testid="speed-toggle-button" aria-label={fast ? "Normal speech speed" : "Double speech speed"} aria-pressed={fast} onClick={() => { setFast(!fast); sfx.click(); }}
+      className={`pill !px-0 w-12 font-fred !text-[14px] ${fast ? "!border-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}>2×</button>
+  );
+};
+
 export const TopBar = ({ extra, testid = "top-bar" }) => (
   <header data-testid={testid} className="pointer-events-auto flex items-center justify-between gap-3 px-4 md:px-8 pt-4 md:pt-5">
     <span className="font-fred font-semibold text-[13px] min-[560px]:text-[15px] md:text-[17px] flex items-center gap-2 min-w-0" data-testid="wordmark">
@@ -35,7 +45,7 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
       </span>
       {extra && <span className="sr-only min-[440px]:hidden">Days Before AI Takes Your Job</span>}
     </span>
-    <div className="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0">{extra}<SoundButton /></div>
+    <div className="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0">{extra}<SpeedButton /><SoundButton /></div>
   </header>
 );
 
@@ -49,16 +59,87 @@ export const TapToHear = ({ className = "" }) => {
   ) : null;
 };
 
-export const Caption = ({ who, text, testid = "caption", small = false, bottom = false }) =>
-  text ? (
-    <div className={`cap-wrap fixed left-1/2 -translate-x-1/2 ${bottom ? "bottom-[calc(env(safe-area-inset-bottom,0px)+84px)]" : "top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px]"} z-20 w-max max-w-[min(92vw,560px)] pointer-events-none`} aria-live="polite">
-      <div key={text} className={`caption fade${small ? " caption-sm" : ""}`} data-testid={testid}>
-        {who && <span className="who" data-testid={`${testid}-speaker`}>{who}</span>}
-        <span className="cap-text" data-testid={`${testid}-text`}>{text}</span>
+const parseWords = (text) => {
+  let on = false;
+  return String(text).split(/\s+/).filter(Boolean).map((w) => {
+    const open = w.startsWith("*"), close = /\*[.,!?…]*$/.test(w) && (w.length > 1 || !open);
+    if (open) on = true;
+    const word = { w: w.replace(/\*/g, ""), hot: on };
+    if (close) on = false;
+    return word;
+  });
+};
+
+const useBubble = (ref, tailRef, who, name) => {
+  useEffect(() => {
+    let raf;
+    const loop = () => {
+      const el = ref.current, tail = tailRef.current;
+      if (el) {
+        const W = window.innerWidth, H = window.innerHeight, w = el.offsetWidth, h = el.offsetHeight, minTop = W < 560 ? 64 : 76;
+        const a = desk.headAnchor(who, name);
+        let x, y, tx = w / 2, side = "down";
+        if (!a || a.x < -40 || a.x > W + 40 || a.cy < 0 || a.cy > H) { x = (W - w) / 2; y = minTop; side = "none"; }
+        else if (a.y - h - 16 >= minTop) { x = Math.min(Math.max(a.x - w / 2, 8), W - 8 - w); y = a.y - h - 16; tx = Math.min(Math.max(a.x - x, 22), w - 22); }
+        else {
+          const right = a.x < W / 2;
+          x = right ? a.x + a.r + 14 : a.x - a.r - 14 - w; x = Math.min(Math.max(x, 8), W - 8 - w);
+          y = Math.min(Math.max(a.cy - a.r * 0.6 - h / 2, minTop), H - h - 8); side = right ? "left" : "right";
+          if ((right && x < a.x) || (!right && x + w > a.x)) { x = (W - w) / 2; y = minTop; side = "none"; }
+        }
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        el.style.opacity = "1";
+        if (tail) { tail.dataset.side = side; tail.style.left = side === "down" ? `${Math.round(tx)}px` : ""; }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [ref, tailRef, who, name]);
+};
+
+const Karaoke = ({ text, at }) => {
+  const reduced = useReducedMotion();
+  const words = useMemo(() => parseWords(text), [text]);
+  const [shown, setShown] = useState(reduced ? words.length : 0);
+  useEffect(() => {
+    if (reduced) { setShown(words.length); return undefined; }
+    const total = words.reduce((n, x) => n + x.w.length + 1, 0), cum = [];
+    words.reduce((n, x, i) => { cum[i] = n / total; return n + x.w.length + 1; }, 0);
+    const t0 = at || performance.now();
+    let raf;
+    const loop = () => {
+      const v = voiceProgress(), now = performance.now();
+      const p = v.text === text.replace(/\*/g, "") && v.dur ? (now - v.t0) / (v.dur * 1000) : (now - t0) / (silentMs(text) * 0.7);
+      const n = cum.filter((c) => c <= p * 1.05 + 0.001).length;
+      setShown((s) => Math.max(s, n));
+      if (n < words.length) raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [text, at, words, reduced]);
+  return words.map((x, i) => (
+    <span key={i} className={`kw${i < shown ? " kw-on" : ""}${x.hot ? " text-[var(--accent)]" : ""}`}>{x.w}{i < words.length - 1 ? " " : ""}</span>
+  ));
+};
+
+export const Caption = ({ line, who, text, fallback, testid = "caption", small = false }) => {
+  const ref = useRef(null), tailRef = useRef(null);
+  const speaker = line?.who || "bot", name = line?.name || who || "The AI";
+  const body = line?.text || text || fallback;
+  useBubble(ref, tailRef, speaker, line?.who === "tool" ? line.name : null);
+  if (!body) return null;
+  return (
+    <div ref={ref} className="bubble-wrap fixed left-0 top-0 z-20 w-max max-w-[min(86vw,420px)] pointer-events-none opacity-0" aria-live="polite">
+      <div key={body} className={`caption bubble fade${small ? " caption-sm" : ""}`} data-testid={testid} data-speaker={speaker}>
+        <span className="who" data-testid={`${testid}-speaker`}>{name}</span>
+        <span className="cap-text" data-testid={`${testid}-text`} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} at={line?.at} /></span>
+        <span ref={tailRef} className="bubble-tail" aria-hidden="true" />
       </div>
       <div className="flex justify-center mt-2"><TapToHear /></div>
     </div>
-  ) : null;
+  );
+};
 
 export const Hearts = ({ filled, total = 3, size = 20, testid }) => (
   <span className="inline-flex gap-1" data-testid={testid} aria-label={`${filled} of ${total} hearts`}>

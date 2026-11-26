@@ -15,14 +15,14 @@ export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still,
   useEffect(() => {
     desk.hideItems(true); desk.setHandlers({ onTap: null, onItem: null });
     frame("wide", 0.35, 0.62);
-    dialogue.screen("share", { intro: [["tool", "Go on. Tell the office."]], idle: SHARE, toolName: result.tools?.[0]?.name || result.replacement_name, reactions: { shared: SHARED, hiscores: HISCORES } });
-    return () => dialogue.stop();
+    dialogue.screen("share", { intro: [["tool", "Go on. Tell the *office.*", { gag: "highfive" }]], idle: SHARE, toolName: result.tools?.[0]?.name || result.replacement_name, reactions: { shared: SHARED, hiscores: HISCORES } });
+    return () => dialogue.stop("share");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const opt = "pill w-full min-h-[56px] justify-start";
   const pw = window.innerWidth < 560 || window.innerHeight < 500 ? 96 : 216;
   return (
     <>
-      <Caption who={line?.name || result.replacement_name} text={line?.text || "Go on. Tell the office."} testid="share-caption" />
+      <Caption line={line} fallback="Go on. Tell the office." testid="share-caption" />
       <div className="flex-1 min-h-[30%] lp-hide" />
       <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[720px] p-4 md:p-7 flex flex-row items-center gap-4 md:gap-6" data-testid="share-step">
         <div className="overflow-hidden rounded-[18px] shrink-0 shadow-[0_18px_40px_-16px_rgba(0,0,0,.8)]" style={{ width: pw, height: pw * 1.25 }} data-testid="portrait-card-preview">

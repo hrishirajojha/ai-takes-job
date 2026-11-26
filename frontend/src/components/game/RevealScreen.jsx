@@ -1,50 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, RotateCcw, ScanLine } from "lucide-react";
-import { QuickTag, Screen, TapToHear, TopBar } from "./Ui";
+import { Caption, QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
-import { spokenJob, tc } from "../../lib/api";
+import { tc } from "../../lib/api";
 import { logoSrc, TOOL_DISCLAIMER } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
 import { RESULT } from "../../lib/lines";
 
 const API = process.env.REACT_APP_BACKEND_URL;
-const REACT = ["That's… weirdly specific.", "Wait — did I… train you on my own files?", "Can I at least, um, keep my parking spot?"];
 
 export const sceneTools = (r) => (r?.tools || []).map((t) => ({
   name: t.name, kind: t.kind || "bubble", colour: t.brand_colour, logoUrl: t.logo_url ? `${API}${t.logo_url}` : "", days: t.days, eats: lc(t.task_it_eats),
 }));
 
 const lc = (s = "") => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
-const eatsLine = (rest) => {
-  const all = rest.map((x) => `${x.name} eats your ${lc(x.task_it_eats)}.`);
-  const both = all.join(" ");
-  return both.length < 80 ? both : all[0];
-};
-const article = (s) => (/^[A-Z]{2}/.test(s) ? (/^[AEFHILMNORSX]/.test(s) ? "an" : "a") : /^[aeiou]/i.test(s) ? "an" : "a");
 
-export const resultIntro = (r) => [["bot", "Rounding down. Sorry."], ["you", `${r.days.toLocaleString("en-US")} days. Okay. Okay. That's fine.`], ["bot", "Want some power-ups?"], ["you", "Yes. Obviously."]];
+export const resultIntro = (r) => [["you", `${r.days.toLocaleString("en-US")} days. Okay. *Fine.*`, { gag: "facepalm", punch: false }], ["bot", "Want power-ups?"], ["you", "*Obviously.*", { gag: "snap" }]];
 
 export const buildScript = (r) => {
   const bl = r.boss_lines || [];
   const t = r.tools || [];
   const days = r.days.toLocaleString("en-US");
-  const job = spokenJob(r.job_title);
   const you = (text, o = {}) => ({ who: "you", name: "You", text, ...o });
   const ai = (text, o = {}) => ({ who: "bot", name: "The AI", text, ...o });
-  const opener = you(r.mode === "quick" ? `Uh, hi. I'm ${article(job)} ${job}.` : "Okay… scan my resume. Be nice.");
-  const roast = ai(bl[0], { coins: r.resume_words?.length ? r.resume_words : null });
-  const ask = you("Wait — so who's coming for my job?");
-  const react = you(REACT[r.days % REACT.length], { mood: "shock" });
-  if (!t.length) return [opener, roast, ask, ai(`Me. In ${days} days.`), react].filter((l) => l.text);
-  const main = t[0], rest = t.slice(1);
+  const main = t[0];
   return [
-    opener, roast, ask,
-    ai(t.length > 1 ? "Meet your replacements." : "Meet your replacement.", { act: "pop", shot: "tools", dur: 4.4 }),
-    rest.length ? ai(eatsLine(rest), { shot: "tools", dur: 3.8 }) : null,
-    { who: "tool", name: main.name, text: `Hi. I'm ${main.name}. I'll take it from here in ${days} days.`, act: "land", dur: 4.2 },
-    react,
-    { who: "tool", name: main.name, text: main.line || bl[2] || "I rounded down. You're welcome." },
+    you("Okay. Scan me."),
+    ai("*Done.*", { gag: "flash happy", sfx: "flash", dur: 1.2 }),
+    ai(bl[0] || "Your job is mostly meetings.", { coins: r.resume_words?.length ? r.resume_words : null }),
+    you("Rude—", { gag: "snap" }),
+    t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { act: "pop", shot: "tools", sfx: "badum", dur: 3.4 }) : null,
+    main
+      ? { who: "tool", name: main.name, idx: 0, text: `*${days} days.* Bye!`, act: "land", sfx: "kaching", gag: "punch highfive facepalm", dur: 2.6 }
+      : ai(`*${days} days.* Bye!`, { sfx: "kaching", gag: "punch happy facepalm", dur: 2.2 }),
+    you("Can I appeal?", { gag: "snap" }),
+    ai("*No.*", { gag: "sip punch", sfx: "badum", dur: 1.4 }),
   ].filter((l) => l && l.text);
 };
 
@@ -107,10 +98,10 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
   useEffect(() => {
     setScene((s) => ({ ...s, phase: "reveal", script: done ? null : script, playKey, onDone: () => setDone(true) }));
     if (done) { desk.setShot("result", 0); dialogue.screen("result", { intro: resultIntro(result), idle: RESULT, toolName: result.tools?.[0]?.name || result.replacement_name }); }
-    else dialogue.stop();
+    else dialogue.stop("result");
   }, [done, playKey, script, setScene]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { dialogue.stop(); setScene((s) => ({ ...s, script: null })); }, [setScene]);
+  useEffect(() => () => { dialogue.stop("result"); setScene((s) => ({ ...s, script: null })); }, [setScene]);
 
   useEffect(() => {
     if (!done) { desk.setFrameRect(null); return; }
@@ -131,12 +122,8 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
   return (
     <Screen testid="reveal-screen">
       <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
-      {done && (
-        <div ref={capRef} className="lp-capfix mt-6 self-center max-w-[92vw] pointer-events-none">
-          <div key={line?.text} className="caption caption-sm fade whitespace-nowrap overflow-hidden text-ellipsis" data-testid="result-caption"><span className="who" data-testid="result-caption-speaker">{line?.name || "The AI"}</span><span className="cap-text" data-testid="result-caption-text">{line?.text || "Rounding down. Sorry."}</span></div>
-          <div className="flex justify-center mt-2"><TapToHear /></div>
-        </div>
-      )}
+      {done && <div ref={capRef} className="lp-capfix h-[64px] sm:h-[72px] shrink-0" aria-hidden="true" />}
+      {done && <Caption small line={line} fallback="Rounding down. Sorry." testid="result-caption" />}
       <div className="flex-1" />
       {done && <ResultCard result={result} onContinue={onContinue} onReplay={replay} onFullScan={onFullScan} cardRef={cardRef} />}
     </Screen>

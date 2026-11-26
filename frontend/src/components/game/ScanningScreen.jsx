@@ -18,17 +18,17 @@ export default function ScanningScreen({ ready, onFinish, quick }) {
   useEffect(() => {
     desk.setMode("scan"); frame("bot", 0, 0);
     dialogue.screen("scan", { intro: quick ? SCAN_QUICK : SCAN_RESUME, idle: SCAN, gap: [350, 450] });
-    return () => { dialogue.stop(); desk.setMode("idle"); };
+    return () => { dialogue.stop("scan"); desk.setMode("idle"); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (ready && n >= 3) finish(); }, [ready, n]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (line) { setLog((l) => [...l, line.text].slice(-6)); setN((x) => x + 1); } }, [line]);
+  useEffect(() => { if (line) { setLog((l) => [...l, line.text.replace(/\*/g, "")].slice(-6)); setN((x) => x + 1); } }, [line]);
 
   const current = line?.text || (quick ? "Looking up your job title." : "Reading your resume.");
   return (
     <Screen testid="scanning-screen">
       <TopBar testid="scan-hud" />
-      <Caption who={line?.name || "The AI"} text={current} testid="scan-current-line" />
+      <Caption line={line} fallback={current} testid="scan-current-line" />
       <div className="flex-1" />
       <section className="glass lp-full pointer-events-auto h-[132px] overflow-hidden shrink-0 mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] px-5 py-4 flex flex-col gap-2" data-testid="scan-log" aria-hidden="true">
         <div className="flex items-center justify-between text-[14px] text-[var(--muted)]">

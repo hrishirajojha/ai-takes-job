@@ -4,6 +4,13 @@ let unlocked = false;
 let duck = 1;
 export const setDuck = (v) => { duck = v; };
 export const getCtx = () => ctx;
+let voiceEl = null, voiceSrc = null;
+export const getVoiceEl = () => ({ el: voiceEl, src: voiceSrc });
+
+let fast = (() => { try { return sessionStorage.getItem("dbai-fast") === "1"; } catch { return false; } })();
+const fsubs = new Set();
+export const fastStore = { get: () => fast, subscribe: (f) => { fsubs.add(f); return () => fsubs.delete(f); } };
+export const setFast = (v) => { fast = v; try { sessionStorage.setItem("dbai-fast", v ? "1" : "0"); } catch { /* private */ } fsubs.forEach((f) => f()); };
 
 const subs = new Set();
 export const soundStore = {
@@ -41,9 +48,14 @@ const unlock = () => {
     const el = new Audio(silentWav()); el.loop = true; el.setAttribute("playsinline", ""); el.play().catch(() => {});
   } catch { /* no audio element */ }
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    voiceEl = new Audio(); voiceEl.setAttribute("playsinline", ""); voiceEl.preload = "auto";
+    voiceEl.src = silentWav(); voiceEl.play().catch(() => {});
+    voiceSrc = ctx.createMediaElementSource(voiceEl);
+  } catch { voiceEl = null; voiceSrc = null; }
   const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
   src.buffer = b; src.connect(ctx.destination); src.start(0);
-  const done = () => { unlocked = true; subs.forEach((f) => f()); if (on) window.dispatchEvent(new Event("voice:replay")); };
+  const done = () => setTimeout(() => { unlocked = true; subs.forEach((f) => f()); if (on) window.dispatchEvent(new Event("voice:replay")); }, 0);
   ctx.state === "running" ? done() : ctx.resume().then(done).catch(done);
 };
 EVENTS.forEach((e) => window.addEventListener(e, unlock, true));
@@ -62,6 +74,15 @@ const tone = (f, start, dur, vol = 0.05, f2 = null, type = "triangle") => {
   o.stop(t + dur + 0.02);
 };
 
+const noise = (start, dur, vol, f1, f2) => {
+  const t = ctx.currentTime + start, n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = b; bp.type = "bandpass"; bp.Q.value = 2; bp.frequency.setValueAtTime(f1, t); bp.frequency.linearRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol * duck, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+};
+
 const play = (fn) => () => { if (on && unlocked && ctx) fn(); };
 
 export const sfx = {
@@ -74,6 +95,11 @@ export const sfx = {
   thud: play(() => { tone(120, 0, 0.22, 0.12, 60, "sine"); tone(70, 0.02, 0.25, 0.1, 45, "square"); }),
   chime: play(() => { tone(1568, 0, 0.18, 0.04, null, "sine"); tone(2093, 0.08, 0.32, 0.03, null, "sine"); }),
   click: play(() => tone(1400, 0, 0.04, 0.03)),
+  scratch: play(() => { noise(0, 0.12, 0.05, 2400, 600); noise(0.13, 0.16, 0.05, 900, 3000); }),
+  badum: play(() => { tone(150, 0, 0.12, 0.07, 90, "sine"); tone(150, 0.16, 0.12, 0.07, 90, "sine"); noise(0.34, 0.5, 0.035, 7000, 9000); }),
+  whistle: play(() => { tone(500, 0, 0.55, 0.035, 1500, "sine"); }),
+  kaching: play(() => { noise(0, 0.06, 0.04, 3000, 3000); tone(2093, 0.06, 0.25, 0.04, null, "square"); tone(2637, 0.12, 0.4, 0.035, null, "sine"); }),
+  flash: play(() => { tone(1800, 0, 0.06, 0.025, 2600, "square"); }),
   tick: play(() => tone(1900, 0, 0.015, 0.015)),
 };
 
