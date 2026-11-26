@@ -9,7 +9,7 @@ import { ScoreTable } from "./Leaderboard";
 import { PowerUpStep } from "./PowerUpStep";
 import { ShareStep } from "./ShareStep";
 import { desk } from "../../lib/desk3d";
-import { appHost, boostScore, buildRows, padScores, shareUrl } from "../../lib/api";
+import { appHost, boostScore, buildRows, padScores, shareUrl, tc } from "../../lib/api";
 import { sfx } from "../../lib/sound";
 
 const download = (url, name) => {
@@ -60,7 +60,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: total, rank };
   const rows = team ? buildRows(team.scores, me) : buildRows(padScores(globalScores.filter((x) => x.id !== result.score_id), 5), me);
   const link = shareUrl(team?.code);
-  const msg = `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${result.job_title}. Can you last longer? ${link}`;
+  const msg = `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${tc(result.job_title)}. Can you last longer? ${link}`;
 
   useEffect(() => {
     const t = setTimeout(() => { setStill(desk.snapshot(1080, 760) || null); setCritter(desk.critterShot(0, 480) || null); }, 400);

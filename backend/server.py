@@ -6,6 +6,7 @@ import re
 import json
 import uuid
 import random
+import time
 import string
 import logging
 from pathlib import Path
@@ -372,14 +373,34 @@ class VoiceBatch(BaseModel):
     lines: List[VoiceLine] = Field(max_length=16)
 
 
-async def voice_clip(who: str, text: str) -> str:
-    from emergentintegrations.llm.openai import OpenAITextToSpeech
+VOICE_LIMIT, VOICE_WINDOW = 40, 3600
+_voice_usage = {}
+
+
+def voice_key(who: str, text: str):
     voice, speed = VOICES.get(who, VOICES["bot"])
     text = re.sub(r"\s+", " ", text).strip()[:300]
-    key = hashlib.sha1(f"{voice}|{speed}|{text}".encode()).hexdigest()[:24]
+    return hashlib.sha1(f"{voice}|{speed}|{text}".encode()).hexdigest()[:24], voice, speed, text
+
+
+def voice_allowed(ip: str) -> bool:
+    now = time.time()
+    hits = [t for t in _voice_usage.get(ip, []) if now - t < VOICE_WINDOW]
+    ok = len(hits) < VOICE_LIMIT
+    if ok:
+        hits.append(now)
+    _voice_usage[ip] = hits
+    return ok
+
+
+async def voice_clip(who: str, text: str, ip: str):
+    from emergentintegrations.llm.openai import OpenAITextToSpeech
+    key, voice, speed, text = voice_key(who, text)
     path = VOICE_DIR / f"{key}.mp3"
     if path.exists():
         return key
+    if not voice_allowed(ip):
+        return None
     if key not in _voice_jobs:
         async def gen():
             tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
@@ -394,13 +415,15 @@ async def voice_clip(who: str, text: str) -> str:
 
 
 @api.post("/voice/batch")
-async def voice_batch(body: VoiceBatch):
+async def voice_batch(body: VoiceBatch, request: Request):
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+
     async def one(line):
-        return await voice_clip(line.who, line.text) if line.text.strip() else None
+        return await voice_clip(line.who, line.text, ip) if line.text.strip() else None
     res = await asyncio.gather(*[one(l) for l in body.lines], return_exceptions=True)
     clips = [r if isinstance(r, str) else None for r in res]
     for r in res:
-        if not isinstance(r, str):
+        if isinstance(r, Exception):
             logging.warning("voice failed: %s", r)
     return {"clips": clips}
 
@@ -488,8 +511,15 @@ def nu(size):
     return f
 
 
+ACRONYMS = {"AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "SEO", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "SDR", "BDR",
+            "II", "III", "IV", "R&D", "B2B", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"}
+
+
 def title_case(s: str) -> str:
-    return " ".join(w if len(w) <= 3 and w.isupper() and w not in ("AND", "THE", "FOR", "OF") else w.capitalize() for w in str(s).split())
+    def word(m):
+        u = m.group(0).upper()
+        return "SaaS" if u == "SAAS" else u if u in ACRONYMS else m.group(0).capitalize()
+    return re.sub(r"[A-Za-z][A-Za-z&0-9]*", word, str(s))
 
 
 def render_og(rows, team_name: Optional[str], host: str) -> bytes:

@@ -7,6 +7,7 @@ const SHOTS = {
   title: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
   monitor: { pos: [0.65, 1.66, 1.02], look: [1.38, 1.64, -0.17], fov: 34 },
   items: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
+  result: { pos: [0.15, 2.05, 5.2], look: [0.15, 1.68, 0], fov: 30 },
 };
 const EXTRA = { title: [1.12, 1], items: [1.05, 0.95] };
 const ITEM_POS = [[0.5, 1.95, 0.6], [1.35, 2.08, 0.3], [2.2, 1.72, 0.2]];
@@ -490,7 +491,7 @@ export function mountDesk(canvas) {
   const placeCamera = () => {
     const portrait = camera.aspect < 1;
     const lp = w > h && h <= 500;
-    const fit = (st.rect ? Math.min(1.6, Math.max(1, h / Math.max(80, st.rect.bottom - st.rect.top))) : 1) * (lp ? 1.2 : 1);
+    const fit = (st.rect ? Math.min(st.rect.max, Math.max(1, h / Math.max(80, st.rect.bottom - st.rect.top))) : 1) * (lp ? 1.2 : 1);
     const extra = (portrait ? 1.5 : 1) * (EXTRA[st.shot] || [1, 1])[portrait ? 1 : 0] * fit;
     const offX = lp ? w * 0.225 : 0, offY = st.rect && !lp ? h / 2 - (st.rect.top + st.rect.bottom) / 2 : 0;
     if (offX || offY) camera.setViewOffset(w, h, offX, offY, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
@@ -541,7 +542,7 @@ export function mountDesk(canvas) {
     const cyc = t % 10;
     botTgt.set(0, 0, 0);
     botRy = red ? 0 : Math.sin(t * 0.9) * 0.18 + (talking === "you" ? -0.18 : 0) + (talking === "tool" ? -0.55 : 0);
-    if (idle) botTgt.set(-0.5, 0, 0.12);
+    if (idle) botTgt.set(-0.95, 0, 0.12);
     if (idle && !talking) {
       if (cyc > 2.5 && cyc < 5) { botTgt.set(0.3, 0.2, -0.05); botRy = 2.5; }
       else if (cyc >= 7.8 && cyc < 9.2) {
@@ -705,7 +706,7 @@ export function mountDesk(canvas) {
       if (reduced()) { const s = SHOTS[st.shot]; camPos.set(...s.pos); camLook.set(...s.look); camFov = s.fov; }
     },
     setMode: (m) => { st.mode = m; },
-    setFrameRect: (r) => { st.rect = r ? { top: r.top, bottom: r.bottom } : null; },
+    setFrameRect: (r) => { st.rect = r ? { top: r.top, bottom: r.bottom, max: r.max || 1.6 } : null; },
     worldToScreen: (p) => toScreen(new THREE.Vector3(...p)),
     setScores: (rows) => { lbRows = rows; drawScores(); },
     setNameplate: (txt) => { plateText = String(txt || "YOUR JOB HERE").toUpperCase().slice(0, 34); drawPlate(); },
@@ -762,13 +763,20 @@ export function mountDesk(canvas) {
       const saved = { bg: scene.background, fog: scene.fog, pos: k.grp.position.clone(), sc: k.grp.scale.x, rot: k.grp.rotation.clone(), vis: k.grp.visible, enc: renderer.outputEncoding };
       scene.background = L("#2A1E3E"); scene.fog = null;
       k.grp.visible = true; k.grp.position.set(0, 10, 0); k.grp.scale.setScalar(1); k.grp.rotation.set(0, -0.3, 0);
-      const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.3, 10.12, 2.2); cam.lookAt(0, 10.02, 0);
+      k.grp.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      k.grp.children.forEach((o) => { if (o.isMesh) box.expandByObject(o); });
+      const hid = k.grp.children.filter((o) => !o.isMesh && o.visible && new THREE.Box3().setFromObject(o).max.y > box.max.y + (box.max.y - box.min.y) * 0.25);
+      hid.forEach((o) => { o.visible = false; });
+      const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+      const dist = (Math.max(sz.x, sz.y) * 0.5 * 1.08) / Math.tan((15 * Math.PI) / 180) + sz.z / 2;
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 30); cam.position.set(c.x, c.y + dist * 0.05, c.z + dist); cam.lookAt(c);
       renderer.setPixelRatio(1); renderer.setSize(size, size, false); renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.render(scene, cam);
       const url = canvas.toDataURL("image/png");
       scene.children.forEach((o, j) => { o.visible = vis[j]; });
       scene.background = saved.bg; scene.fog = saved.fog; renderer.outputEncoding = saved.enc;
-      k.grp.position.copy(saved.pos); k.grp.scale.setScalar(saved.sc); k.grp.rotation.copy(saved.rot); k.grp.visible = saved.vis;
+      k.grp.position.copy(saved.pos); k.grp.scale.setScalar(saved.sc); k.grp.rotation.copy(saved.rot); k.grp.visible = saved.vis; hid.forEach((o) => { o.visible = true; });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); resize();
       return url;
     },

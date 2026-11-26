@@ -34,6 +34,9 @@ canvas { touch-action: manipulation; overscroll-behavior: none; }
   .lp-num { font-size: 56px !important; }
   .lp-tight { padding-left: 14px !important; padding-right: 14px !important; font-size: 13px !important; }
   .lp-card { max-height: calc(100dvh - 72px) !important; border-radius: 24px !important; margin-bottom: 10px !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+  .lp-banner { height: 44px !important; border-radius: 14px !important; }
+  .lp-banner [data-testid="oneup-icon"] { width: 34px !important; height: 34px !important; }
+  .lp-pb { padding-top: 8px !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important; gap: 8px !important; }
   .lp-full { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
 }
 body {

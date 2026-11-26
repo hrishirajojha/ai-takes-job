@@ -45,7 +45,7 @@ const BuildBanner = () => (
     rel="noreferrer"
     onClick={sfx.click}
     data-testid="build-with-ai-banner"
-    className="ring-focus h-16 shrink-0 rounded-[18px] px-3 flex items-center gap-3 transition-transform hover:-translate-y-0.5"
+    className="lp-banner ring-focus h-16 shrink-0 rounded-[18px] px-3 flex items-center gap-3 transition-transform hover:-translate-y-0.5"
     style={{ background: "#7CE0B5", color: "#0E2A20" }}
   >
     <span data-testid="oneup-icon" className="w-11 h-11 rounded-xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
@@ -54,7 +54,7 @@ const BuildBanner = () => (
     </span>
     <span className="flex flex-col min-[560px]:flex-row min-[560px]:items-baseline gap-0 min-[560px]:gap-2 min-w-0 flex-1 whitespace-nowrap overflow-hidden leading-tight">
       <span className="font-fred text-[15px] min-[560px]:text-[17px] shrink-0">Build with AI</span>
-      <span className="text-[13px] min-[560px]:text-[15px] truncate">Make your first app on Emergent</span>
+      <span className="lp-hide text-[13px] min-[560px]:text-[15px] truncate">Make your first app on Emergent</span>
     </span>
     <span className="flex items-center gap-1.5 font-fred text-[15px] min-[560px]:text-[17px] shrink-0">
       <span data-testid="build-with-ai-stat">+∞ days</span><ArrowRight size={18} />
@@ -107,7 +107,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
       <Caption small who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
       <div ref={area} className="lp-hide flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
       <SkillTags skills={result.human_skills || []} area={area} />
-      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
+      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] lp-pb px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
         <div className="flex items-center gap-3 min-h-[44px]">
           <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block lp-hide">Pick a power-up</h2>
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />

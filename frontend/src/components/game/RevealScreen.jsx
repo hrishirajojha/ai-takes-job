@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, RotateCcw, ScanLine } from "lucide-react";
-import { Caption, QuickTag, Screen, TopBar } from "./Ui";
+import { QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { tc } from "../../lib/api";
 import { TOOL_DISCLAIMER } from "./TokenCoin";
@@ -45,28 +45,45 @@ export const buildScript = (r) => {
   ].filter((l) => l && l.text);
 };
 
-const ResultCard = ({ result, onContinue, onReplay, onFullScan }) => {
+const fitLabel = (btn) => {
+  if (!btn) return;
+  const fit = () => {
+    btn.style.letterSpacing = ""; btn.style.fontSize = "";
+    const over = () => btn.scrollWidth > btn.clientWidth + 1;
+    for (const ls of ["0.02em", "0em"]) { if (!over()) return; btn.style.letterSpacing = ls; }
+    for (let fs = 14; fs >= 13 && over(); fs--) btn.style.fontSize = `${fs}px`;
+  };
+  fit();
+  new ResizeObserver(fit).observe(btn);
+};
+
+const threat = (s = "") => s.split(/\s+/).slice(0, 6).join(" ").replace(/[.!?]+$/, "");
+
+const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
   const t = result.tools || [];
   const who = t[0]?.name || result.replacement_name;
+  const btn = "pill w-full min-w-0 !px-3";
   return (
-    <section data-testid="game-over-block" className="endcard endcard-pop lp-full lp-card pointer-events-auto w-full max-h-[55dvh] overflow-hidden !rounded-b-none min-[560px]:!rounded-b-[28px] min-[560px]:mx-auto min-[560px]:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] min-[560px]:w-[min(92vw,580px)] px-4 min-[560px]:px-6 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] min-[560px]:pb-5 text-center">
-      {result.mode === "quick" && <div className="mb-1 lp-hide"><QuickTag /></div>}
-      <p className="font-fred text-[15px] min-[560px]:text-[17px] text-[var(--fg)] m-0" data-testid="tool-headline"><span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your job in</p>
-      <div className="font-fred font-bold leading-none my-1.5 lp-num flex items-baseline justify-center gap-[0.12em]" style={{ fontSize: "clamp(64px, 14vw, 96px)" }}>
-        <span data-testid="days-number">{result.days.toLocaleString("en-US")}</span><small className="text-[0.34em] font-semibold text-[var(--accent)]">days</small>
-      </div>
-      <p className="text-[15px] min-[560px]:text-[17px] text-[var(--muted)] m-0 line-clamp-2" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {result.tasks_eaten?.[0] || "you"}.</p>
-      {t.length > 1 && (
-        <div className="flex gap-2 justify-center flex-wrap mt-3" data-testid="other-tools">
-          {t.slice(1, 3).map((x) => <span key={x.name} className="text-[14px] text-[var(--muted)] border border-[rgba(255,244,234,.42)] rounded-full px-2.5 py-1">{x.name}: {x.days.toLocaleString("en-US")} days</span>)}
+    <section ref={cardRef} data-testid="game-over-block" className="endcard endcard-pop pointer-events-auto mx-2 sm:mx-auto mb-[calc(env(safe-area-inset-bottom,0px)+8px)] sm:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] w-auto sm:w-[min(92vw,760px)] max-h-[58dvh] sm:max-h-[48dvh] overflow-y-auto px-4 sm:px-7 pt-3 max-[379px]:pt-2 sm:pt-5 pb-2.5 sm:pb-4">
+      <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-6 text-center sm:text-left">
+        <div className="sm:w-[40%] shrink-0 flex flex-col items-center leading-none" data-testid="days-block">
+          <span data-testid="days-number" className="font-fred text-[64px] sm:text-[96px] leading-none">{result.days.toLocaleString("en-US")}</span>
+          <span className="font-fred text-[16px] max-[379px]:text-[14px] sm:text-[22px] text-[var(--accent)] sm:mt-1">days</span>
         </div>
-      )}
-      <div className="flex gap-2 justify-center flex-nowrap min-[560px]:flex-wrap mt-3" data-testid="reveal-details">
-        <button className="pill pill-primary max-[559px]:!px-3.5 max-[559px]:!text-[13px] lp-tight" onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button"><span className="hidden min-[560px]:inline lp-hide">Get power-ups</span><span className="min-[560px]:hidden lp-show">Power-ups</span> <ArrowRight size={18} /></button>
-        <button className="pill max-[559px]:!px-3.5 max-[559px]:!text-[13px] lp-tight" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={16} /> <span className="hidden min-[560px]:inline lp-hide">Scan my resume</span><span className="min-[560px]:hidden lp-show">Resume</span></button>
-        <button className="pill !px-0 w-12 min-[560px]:w-auto min-[560px]:!px-5 lp-icon" onClick={onReplay} aria-label="Watch again" data-testid="watch-again-button"><RotateCcw size={16} /> <span className="hidden min-[560px]:inline lp-hide">Watch again</span></button>
+        <div className="sm:w-[60%] min-w-0 flex flex-col items-center sm:items-start gap-1 sm:gap-1.5 mt-1 max-[379px]:mt-0 sm:mt-0">
+          {result.mode === "quick" && <span className="max-[379px]:[&>span]:!text-[12px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
+          <p className="font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline"><span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your&nbsp;job</p>
+          <p className="text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {threat(result.tasks_eaten?.[0] || "you")}.</p>
+        </div>
       </div>
-      <p className="text-[14px] text-[var(--muted)] mt-3 mb-0" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">For fun. Not career advice. Not affiliated with the tools shown.</span></p>
+      <div className="mt-2.5 max-[379px]:mt-2 sm:mt-4 flex flex-col gap-2 max-[379px]:gap-1.5" data-testid="reveal-details">
+        <button ref={fitLabel} className={`${btn} pill-primary`} onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button">Power-ups <ArrowRight size={18} className="shrink-0" /></button>
+        <div className="flex flex-col min-[380px]:flex-row gap-2">
+          <button ref={fitLabel} className={btn} onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={16} className="shrink-0" /> Scan my resume</button>
+          <button ref={fitLabel} className={btn} onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={16} className="shrink-0" /> Watch again</button>
+        </div>
+      </div>
+      <p className="text-[12px] leading-tight text-[var(--muted)] text-center mt-2 sm:mt-3 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">For fun. Not career advice. Not affiliated with the tools shown.</span></p>
     </section>
   );
 };
@@ -75,6 +92,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
   const script = useMemo(() => buildScript(result), [result]);
   const [done, setDone] = useState(false);
   const [playKey, setPlayKey] = useState(0);
+  const capRef = useRef(null), cardRef = useRef(null);
 
   useEffect(() => {
     desk.hideItems(); desk.clearPaper(); desk.slump(false);
@@ -84,19 +102,36 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
 
   useEffect(() => {
     setScene((s) => ({ ...s, phase: "reveal", script: done ? null : script, playKey, onDone: () => setDone(true) }));
-    if (done) { desk.setShot("wide", 0.35); desk.talk("bot"); playVoice({ who: "bot", text: "Rounding down. Sorry." }, { robot: true }).then(() => desk.talk(null)); }
+    if (done) { desk.setShot("result", 0); desk.talk("bot"); playVoice({ who: "bot", text: "Rounding down. Sorry." }, { robot: true }).then(() => desk.talk(null)); }
   }, [done, playKey, script, setScene]);
 
   useEffect(() => () => setScene((s) => ({ ...s, script: null })), [setScene]);
+
+  useEffect(() => {
+    if (!done) { desk.setFrameRect(null); return; }
+    const sync = () => {
+      const c = capRef.current?.getBoundingClientRect(), k = cardRef.current?.getBoundingClientRect();
+      if (c && k) desk.setFrameRect({ top: c.bottom + 8, bottom: k.top - 8, max: 2.6 });
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    [capRef.current, cardRef.current].forEach((el) => el && ro.observe(el));
+    window.addEventListener("resize", sync);
+    return () => { ro.disconnect(); window.removeEventListener("resize", sync); desk.setFrameRect(null); };
+  }, [done]);
 
   const replay = () => { sfx.click(); setDone(false); setPlayKey((k) => k + 1); };
 
   return (
     <Screen testid="reveal-screen">
       <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
+      {done && (
+        <div ref={capRef} className="mt-6 self-center max-w-[92vw] pointer-events-none">
+          <div className="caption caption-sm fade whitespace-nowrap overflow-hidden text-ellipsis" data-testid="result-caption"><span className="who" data-testid="result-caption-speaker">The AI</span><span className="cap-text" data-testid="result-caption-text">Rounding down. Sorry.</span></div>
+        </div>
+      )}
       <div className="flex-1" />
-      {done && <Caption who="The AI" text="Rounding down. Sorry." testid="result-caption" />}
-      {done && <ResultCard result={result} onContinue={onContinue} onReplay={replay} onFullScan={onFullScan} />}
+      {done && <ResultCard result={result} onContinue={onContinue} onReplay={replay} onFullScan={onFullScan} cardRef={cardRef} />}
     </Screen>
   );
 }
