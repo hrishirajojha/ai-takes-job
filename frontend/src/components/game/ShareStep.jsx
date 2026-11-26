@@ -9,7 +9,7 @@ import { sfx } from "../../lib/sound";
 export const ShareStep = ({ result, levelled, still, host, link, msg, busy, onDownload, onTeam, onBack, onRestart }) => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    desk.hideItems(); desk.setHandlers({ onTap: null, onItem: null });
+    desk.hideItems(true); desk.setHandlers({ onTap: null, onItem: null });
     frame("wide", 0.35, 0.62); desk.talk("bot");
     const t = setTimeout(() => desk.talk(null), 1500);
     return () => clearTimeout(t);

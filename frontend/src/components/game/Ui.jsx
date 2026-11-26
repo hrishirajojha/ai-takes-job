@@ -18,7 +18,7 @@ export const SoundButton = () => {
       aria-label={on ? "Sound on. Turn off" : "Sound off. Turn on"}
       aria-pressed={on}
       onClick={() => { setSoundOn(!on); sfx.click(); }}
-      className="pill !px-0 w-12"
+      className="pill !px-0 w-11 sm:w-12"
     >
       {on ? <Volume2 size={20} /> : <VolumeX size={20} className="text-[var(--muted)]" />}
     </button>
@@ -27,18 +27,18 @@ export const SoundButton = () => {
 
 export const TopBar = ({ extra, testid = "top-bar" }) => (
   <header data-testid={testid} className="pointer-events-auto flex items-center justify-between gap-3 px-4 md:px-8 pt-4 md:pt-5">
-    <span className="font-fred font-semibold text-[15px] md:text-[17px] flex items-center gap-2 shrink-0">
-      <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]" />
-      <span>Days Before AI</span>
+    <span className="font-fred font-semibold text-[14px] sm:text-[15px] md:text-[17px] flex items-center gap-2 min-w-0">
+      <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)] shrink-0" />
+      <span className="truncate">Days Before AI</span>
     </span>
-    <div className="flex items-center gap-2 flex-wrap justify-end">{extra}<SoundButton /></div>
+    <div className="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0">{extra}<SoundButton /></div>
   </header>
 );
 
-export const Caption = ({ who, text, testid = "caption" }) =>
+export const Caption = ({ who, text, testid = "caption", small = false }) =>
   text ? (
     <div className="fixed left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px] z-20 w-max max-w-[min(88vw,560px)] pointer-events-none" aria-live="polite">
-      <div key={text} className="caption fade" data-testid={testid}>
+      <div key={text} className={`caption fade${small ? " caption-sm" : ""}`} data-testid={testid}>
         {who && <span className="who" data-testid={`${testid}-speaker`}>{who}</span>}
         <span data-testid={`${testid}-text`}>{text}</span>
       </div>

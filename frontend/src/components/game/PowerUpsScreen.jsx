@@ -72,10 +72,10 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
 
   const extra = (
     <>
-      <span className="pill !min-h-[44px] !px-4 !cursor-default hover:!transform-none text-[15px]" data-testid="powerups-hud-days">
-        Continue? <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> days
+      <span className="pill !min-h-[44px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-1.5" data-testid="powerups-hud-days">
+        Continue? <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline">days</span>
       </span>
-      <button className="pill !min-h-[44px] !px-4 text-[15px]" onClick={() => { sfx.click(); setScoresOpen(true); }} data-testid="hud-hiscores-button">
+      <button className="pill !min-h-[44px] !px-0 w-11 sm:w-auto sm:!px-4 text-[15px]" onClick={() => { sfx.click(); setScoresOpen(true); }} data-testid="hud-hiscores-button">
         <Trophy size={16} /> <span className="hidden sm:inline">Hi-scores</span>
       </button>
     </>
@@ -84,7 +84,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   return (
     <Screen testid="powerups-screen">
       <TopBar testid="powerups-hud" extra={extra} />
-      {result.mode === "quick" && <div className="pointer-events-auto flex justify-center mt-3"><QuickTag /></div>}
+      {result.mode === "quick" && step !== "A" && <div className="pointer-events-auto flex justify-center mt-3"><QuickTag /></div>}
       {step === "A" ? (
         <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
       ) : (

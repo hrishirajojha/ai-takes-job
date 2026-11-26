@@ -6,10 +6,12 @@ const SHOTS = {
   bot: { pos: [0.95, 1.5, 1.85], look: [0.72, 1.42, 0.35], fov: 30 },
   items: { pos: [0.1, 2.25, 4.3], look: [0.15, 1.5, 0.2], fov: 36 },
 };
-const ITEM_POS = [[-0.12, 1.66, 0.85], [0.3, 1.86, 0.95], [0.72, 1.66, 0.85]];
+const ITEM_POS = [[-1.6, 1.5, 0.5], [0.3, 2.0, 0.6], [2.15, 1.5, 0.2]];
+const ITEM_POS_TALL = [[-0.95, 1.22, 1.1], [0.35, 1.22, 1.15], [1.3, 1.22, 1.1]];
+const IS = 1.4;
 export const ITEM_COLORS = ["#8FE3FF", "#FF9EC4", "#FFB067"];
 const BOT_HOME = [0.72, 1.42, 0.35];
-const EXTRA = { title: [1, 1.7], wide: [1.3, 2.0], items: [1.3, 2.0], monitor: [1, 2.9] };
+const EXTRA = { title: [1, 1.7], wide: [1.3, 2.0], items: [2.0, 3.0], monitor: [1, 2.9] };
 const TOKEN_POS = [[0.12, 2.12, -0.5], [-1.3, 1.95, -0.6], [1.42, 2.28, -0.7]];
 
 let api = null;
@@ -228,28 +230,54 @@ export function mountDesk(canvas) {
   shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.castShadow = false;
 
   // power-up items
+  const pill = (c2, x, y, w2, h2) => { const r = h2 / 2; c2.beginPath(); c2.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); c2.arc(x + w2 - r, y + r, r, -Math.PI / 2, Math.PI / 2); c2.closePath(); };
   const items = ITEM_COLORS.map((col, i) => {
     const gi = new THREE.Group(); gi.visible = false; gi.userData.idx = i; scene.add(gi);
+    const m = new THREE.Group(); gi.add(m);
+    const im = (c, o = {}) => mat(c, { transparent: true, emissive: col, emissiveIntensity: 0.12, ...o });
     if (i === 0) {
-      mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), mat("#2FBF8F"), [0, 0, 0], gi);
-      mesh(new THREE.BoxGeometry(0.15, 0.06, 0.15), mat("#1A1424"), [0, 0.01, 0], gi);
-      for (let k = -1; k <= 1; k++) [[k * 0.08, 0.18], [k * 0.08, -0.18], [0.18, k * 0.08], [-0.18, k * 0.08]].forEach(([x, z]) => mesh(new THREE.BoxGeometry(0.035, 0.02, 0.035), mat("#E8D9A8"), [x, 0, z], gi));
-      gi.rotation.x = 0.9;
+      const chip = new THREE.Group(); chip.rotation.x = 0.9; m.add(chip);
+      mesh(facet(new THREE.BoxGeometry(0.3, 0.05, 0.3, 2, 1, 2), 0.008), im("#2FBF8F"), [0, 0, 0], chip);
+      mesh(new THREE.BoxGeometry(0.15, 0.06, 0.15), im("#1A1424"), [0, 0.01, 0], chip);
+      for (let k = -1; k <= 1; k++) [[k * 0.08, 0.18], [k * 0.08, -0.18], [0.18, k * 0.08], [-0.18, k * 0.08]].forEach(([x, z]) => mesh(new THREE.BoxGeometry(0.035, 0.02, 0.035), im("#E8D9A8"), [x, 0, z], chip));
     } else if (i === 1) {
-      mesh(new THREE.BoxGeometry(0.34, 0.26, 0.07), mat("#E0434E"), [0, 0, 0], gi);
-      mesh(new THREE.BoxGeometry(0.3, 0.24, 0.075), mat("#F4EBDD"), [0.025, 0, 0], gi);
-      mesh(new THREE.BoxGeometry(0.2, 0.03, 0.08), mat("#FFB067"), [0, 0.06, 0.002], gi);
+      mesh(facet(new THREE.BoxGeometry(0.34, 0.26, 0.07, 2, 2, 1), 0.006), im("#E0434E"), [0, 0, 0], m);
+      mesh(new THREE.BoxGeometry(0.3, 0.24, 0.075), im("#F4EBDD"), [0.025, 0, 0], m);
+      mesh(new THREE.BoxGeometry(0.2, 0.03, 0.08), im("#FFB067"), [0, 0.06, 0.002], m);
     } else {
-      mesh(facet(new THREE.CylinderGeometry(0.035, 0.04, 0.34, 6), 0.005), mat("#B9C2D0", { metalness: 0.3 }), [0, -0.06, 0], gi);
-      const hd = mesh(new THREE.TorusGeometry(0.075, 0.032, 5, 8, Math.PI * 1.45), mat("#B9C2D0", { metalness: 0.3 }), [0, 0.16, 0], gi);
-      hd.rotation.z = -0.6;
-      mesh(new THREE.BoxGeometry(0.06, 0.12, 0.05), mat("#FFB067"), [0, -0.17, 0], gi);
-      gi.rotation.z = 0.5;
+      const wr = new THREE.Group(); wr.rotation.z = 0.5; m.add(wr);
+      mesh(facet(new THREE.CylinderGeometry(0.035, 0.04, 0.34, 6), 0.005), im("#B9C2D0", { metalness: 0.3 }), [0, -0.06, 0], wr);
+      mesh(new THREE.TorusGeometry(0.075, 0.032, 5, 8, Math.PI * 1.45), im("#B9C2D0", { metalness: 0.3 }), [0, 0.16, 0], wr).rotation.z = -0.6;
+      mesh(new THREE.BoxGeometry(0.06, 0.12, 0.05), im("#FFB067"), [0, -0.17, 0], wr);
     }
-    const halo = sprite(col, 0.55); halo.scale.set(0.7, 0.7, 1); halo.position.z = -0.08; gi.add(halo);
-    const lt = new THREE.PointLight(col, 0.5, 1.1); gi.add(lt);
-    return { g: gi, phase: "hidden", t0: 0, from: new THREE.Vector3(), resolve: null };
+    const halo = sprite(col, 0.6); halo.scale.set(0.75, 0.75, 1); gi.add(halo);
+    const lt = new THREE.PointLight(col, 0.7, 1.2); gi.add(lt);
+    const lc = document.createElement("canvas"); lc.width = 512; lc.height = 112;
+    const ltex = new THREE.CanvasTexture(lc); ltex.encoding = THREE.sRGBEncoding;
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, transparent: true, depthTest: false, depthWrite: false }));
+    label.scale.set(0.9, 0.2, 1); label.position.y = 0.3; label.renderOrder = 9; gi.add(label);
+    const drawLabel = (text) => {
+      const c2 = lc.getContext("2d"); c2.clearRect(0, 0, 512, 112);
+      let fs = 46; const f = () => { c2.font = `600 ${fs}px Fredoka, Nunito, sans-serif`; };
+      f(); while (c2.measureText(text).width > 430 && fs > 22) { fs -= 2; f(); }
+      const tw = Math.min(500, c2.measureText(text).width + 56);
+      pill(c2, 256 - tw / 2, 14, tw, 84); c2.fillStyle = "rgba(20,14,32,.85)"; c2.fill(); c2.lineWidth = 5; c2.strokeStyle = col; c2.stroke();
+      c2.fillStyle = "#FFF4EA"; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillText(text, 256, 58);
+      ltex.needsUpdate = true;
+    };
+    const mats = []; m.traverse((o) => o.material && mats.push(o.material));
+    return { g: gi, m, halo, lt, label, drawLabel, text: "", mats, phase: "hidden", t0: 0, from: new THREE.Vector3(), resolve: null };
   });
+  const setItemAlpha = (it, a) => { it.mats.forEach((mm) => { mm.opacity = a; }); it.halo.material.opacity = 0.6 * a; it.lt.intensity = 0.7 * a; };
+  const sparks = Array.from({ length: 28 }, () => { const sp = sprite("#FFFFFF", 0); sp.visible = false; sp.userData = { v: new THREE.Vector3(), life: 9 }; scene.add(sp); return sp; });
+  const burst = (pos, col) => {
+    let n = 0;
+    sparks.forEach((sp) => {
+      if (n >= 14 || sp.userData.life < 0.8) return;
+      n++; sp.visible = true; sp.material.color.set(n % 3 ? col : "#FFF4EA"); sp.position.copy(pos);
+      sp.userData.v.set(rnd() - 0.5, rnd() * 0.9 + 0.2, rnd() - 0.5).normalize().multiplyScalar(0.9 + rnd() * 0.9); sp.userData.life = 0;
+    });
+  };
 
   // lights
   scene.add(new THREE.HemisphereLight("#7A5CB8", "#1A0C10", 0.32));
@@ -260,7 +288,7 @@ export function mountDesk(canvas) {
   spot.shadow.mapSize.set(1024, 1024); scene.add(spot); scene.add(spot.target);
 
   // state
-  const st = { shot: "title", talking: null, mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
+  const st = { happyT: -9, hover: null, shot: "title", talking: null, mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
   const botOff = new THREE.Vector3(), botTgt = new THREE.Vector3();
   let botRy = 0;
   let tokens = [];
@@ -412,23 +440,53 @@ export function mountDesk(canvas) {
     botMouth.scale.x = talking === "bot" || laughing ? 0.6 + Math.abs(Math.sin(t * 12)) * 0.9 : 1;
     if (t > blinkAt) { eyeL.scale.y = eyeR.scale.y = 0.15; if (t > blinkAt + 0.12) { eyeL.scale.y = eyeR.scale.y = 1; blinkAt = t + 2 + Math.random() * 3; } }
 
+    const hb = t - st.happyT;
+    you.position.y = !red && hb >= 0 && hb < 0.7 ? Math.abs(Math.sin(hb * Math.PI * 3)) * 0.09 * (1 - hb / 0.7) : 0;
+    sparks.forEach((sp) => {
+      const u = sp.userData;
+      if (u.life >= 0.8) { sp.visible = false; return; }
+      u.life += dt; sp.position.addScaledVector(u.v, dt); u.v.y -= 1.6 * dt;
+      sp.material.opacity = 1 - u.life / 0.8; sp.scale.setScalar(0.09 * (1 - u.life / 0.8) + 0.02);
+    });
     items.forEach((it, i) => {
-      const target = tmp.set(...ITEM_POS[i]);
+      const target = tmp.set(...(h > w ? ITEM_POS_TALL : ITEM_POS)[i]);
+      const hov = st.hover === i && it.phase === "show";
+      it.label.visible = it.phase === "show" && !!it.text;
       if (it.phase === "in") {
-        const q = Math.max(0, Math.min(1, (t - it.t0) / 0.6));
+        const q = Math.max(0, Math.min(1, (t - it.t0) / 0.7));
         it.g.visible = q > 0;
-        it.g.position.lerpVectors(bot.position, target, ease(q));
-        it.g.scale.setScalar(Math.max(0.001, ease(q)));
+        it.g.position.lerpVectors(bot.position, target, ease(q)); it.g.position.y += Math.sin(q * Math.PI) * 0.5;
+        it.g.scale.setScalar(Math.max(0.001, ease(q) * IS));
+        it.m.rotation.y = (1 - q) * 9; it.m.rotation.x = (1 - q) * 4;
         if (q >= 1) it.phase = "show";
       } else if (it.phase === "show") {
-        it.g.visible = true; it.g.scale.setScalar(1);
-        it.g.position.copy(target);
-        if (!red) { it.g.position.y += Math.sin(t * 2 + i) * 0.04; it.g.rotation.y += dt * 0.8; }
+        it.g.visible = true;
+        const up = hov ? 0.09 : 0;
+        it.g.userData.up = (it.g.userData.up || 0) + (up - (it.g.userData.up || 0)) * (red ? 1 : Math.min(1, dt * 8));
+        it.g.position.copy(target); it.g.position.y += it.g.userData.up;
+        it.g.scale.setScalar(IS * (hov ? 1.15 + (red ? 0 : Math.sin(t * 9) * 0.05) : 1));
+        it.halo.material.opacity = hov ? 0.95 : red ? 0.6 : 0.5 + Math.sin(t * 2.4 + i) * 0.12;
+        it.halo.scale.setScalar(hov ? 0.95 : 0.75);
+        if (!red) { it.g.position.y += Math.sin(t * 2 + i) * 0.04; it.m.rotation.y += dt * 0.8; it.m.rotation.x *= 0.9; }
       } else if (it.phase === "fly") {
         const q = Math.min(1, (t - it.t0) / 0.7);
         it.g.position.lerpVectors(it.from, chest, ease(q)); it.g.position.y += Math.sin(q * Math.PI) * 0.35;
-        it.g.scale.setScalar(Math.max(0.001, 1 - q * 0.85));
-        if (q >= 1) { it.phase = "gone"; it.g.visible = false; it.resolve?.(); it.resolve = null; }
+        it.g.scale.setScalar(Math.max(0.001, IS * (1 - q * 0.75)));
+        it.m.rotation.y += dt * 8;
+        if (q >= 1) { it.phase = "orbit"; burst(chest, ITEM_COLORS[i]); st.happyT = t; it.resolve?.(); it.resolve = null; }
+      } else if (it.phase === "orbit") {
+        it.g.visible = true;
+        const a = t * 0.5 + i * 2.09;
+        tmp.set(-0.55 + Math.cos(a) * 0.82, 1.62 + Math.sin(t * 1.3 + i) * 0.07, -0.3 + Math.sin(a) * 0.7);
+        it.g.position.lerp(tmp, Math.min(1, dt * 4));
+        it.g.scale.setScalar(it.g.scale.x + (0.5 - it.g.scale.x) * Math.min(1, dt * 4));
+        it.m.rotation.y += dt * 1.2; it.halo.material.opacity = 0.45;
+      } else if (it.phase === "fade") {
+        const q = Math.min(1, (t - it.t0) / 0.35);
+        setItemAlpha(it, 1 - q);
+        if (q >= 1) { it.phase = "badge"; setItemAlpha(it, 1); it.resolve?.(); it.resolve = null; }
+      } else if (it.phase === "badge") {
+        it.g.visible = true; it.g.position.set(-1.25, 1.2 + i * 0.26, 0.3); it.g.scale.setScalar(0.42); it.m.rotation.set(0, 0, 0);
       } else it.g.visible = false;
     });
 
@@ -496,16 +554,24 @@ export function mountDesk(canvas) {
     laugh: (sec = 2.4) => { st.laughUntil = t + sec; },
     setHandlers: (hs) => Object.assign(st, hs),
     showItems: (equipped = []) => items.forEach((it, i) => {
-      if (equipped.includes(i)) { it.phase = "gone"; return; }
+      if (equipped.includes(i)) { if (!["orbit", "badge", "fly", "fade"].includes(it.phase)) { it.phase = reduced() ? "badge" : "orbit"; it.g.scale.setScalar(0.5); } return; }
       if (it.phase === "show" || it.phase === "in") return;
-      if (reduced()) it.phase = "show";
+      setItemAlpha(it, 1); it.g.position.copy(bot.position);
+      if (reduced()) { it.phase = "show"; it.m.rotation.set(0, 0, 0); }
       else { it.phase = "in"; it.t0 = t + 0.4 + i * 0.45; }
     }),
-    hideItems: () => items.forEach((it) => { if (it.phase !== "fly") it.phase = "hidden"; it.resolve?.(); it.resolve = null; }),
+    setItemLabels: (names = []) => items.forEach((it, i) => { it.text = names[i] || ""; it.drawLabel(it.text); if (document.fonts) document.fonts.ready.then(() => it.drawLabel(it.text)); }),
+    hoverItem: (i) => { st.hover = i; },
+    hideItems: (keepEquipped = false) => items.forEach((it) => {
+      if (keepEquipped && ["orbit", "badge"].includes(it.phase)) return;
+      it.phase = "hidden"; it.resolve?.(); it.resolve = null; setItemAlpha(it, 1);
+    }),
     equip: (i) => new Promise((res) => {
       const it = items[i];
-      if (!it || reduced() || !["show", "in"].includes(it.phase)) { if (it) it.phase = "gone"; return res(); }
-      it.from.copy(it.g.position); it.t0 = t; it.phase = "fly"; it.resolve = res;
+      if (!it || !["show", "in"].includes(it.phase)) return res();
+      it.t0 = t; it.resolve = res;
+      if (reduced()) { it.phase = "fade"; return; }
+      it.from.copy(it.g.position); it.phase = "fly";
     }),
     screenPos: (who) => {
       const v = who === "bot" ? bot.position.clone() : new THREE.Vector3(-0.55, 1.7, -0.3);

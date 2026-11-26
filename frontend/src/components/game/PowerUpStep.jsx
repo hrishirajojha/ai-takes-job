@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Heart, ScanLine } from "lucide-react";
-import { Caption, Hearts, frame } from "./Ui";
-import { PowerUpCards } from "./PowerUpCards";
+import { Caption, Hearts, QuickTag, frame } from "./Ui";
+import { PowerUpCards, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 
 const SkillStrip = ({ skills }) => (
-  <div className="flex flex-wrap items-center gap-2" data-testid="ai-cant-eat-strip">
-    <span className="font-fred font-semibold text-[15px] text-[var(--mint)] mr-1">AI can't eat:</span>
+  <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0" data-testid="ai-cant-eat-strip">
+    <span className="font-fred font-semibold text-[14px] text-[var(--mint)] mr-1">AI can't eat:</span>
     {skills.map((s, i) => (
-      <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,127,176,.12)] px-3 py-1 text-[15px]" data-testid={`human-skill-${i}`}>
-        <Heart size={14} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {s}
+      <span key={i} className="inline-flex items-center gap-1 rounded-full bg-[rgba(255,127,176,.12)] px-2.5 py-0.5 text-[13px]" data-testid={`human-skill-${i}`}>
+        <Heart size={12} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {s}
       </span>
     ))}
   </div>
@@ -23,27 +23,26 @@ const BuildBanner = () => (
     rel="noreferrer"
     onClick={sfx.click}
     data-testid="build-with-ai-banner"
-    className="ring-focus rounded-[20px] px-4 py-3.5 flex flex-wrap items-center gap-3 justify-between transition-transform hover:-translate-y-0.5"
+    className="ring-focus rounded-[18px] px-3 py-2 flex items-center gap-3 justify-between transition-transform hover:-translate-y-0.5 md:w-[400px] shrink-0"
     style={{ background: "#7CE0B5", color: "#0E2A20" }}
   >
-    <span className="flex items-center gap-3 flex-1 basis-[220px] min-w-0">
-      <span data-testid="oneup-icon" className="w-12 h-12 rounded-2xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
-        <Heart size={20} className="text-[#FF7FB0] fill-[#FF7FB0]" />
-        <span className="font-fred font-semibold text-[11px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
+    <span className="flex items-center gap-2.5 flex-1 min-w-0">
+      <span data-testid="oneup-icon" className="w-10 h-10 rounded-xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
+        <Heart size={16} className="text-[#FF7FB0] fill-[#FF7FB0]" />
+        <span className="font-fred font-semibold text-[10px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
       </span>
-      <span className="flex flex-col">
-        <span className="font-fred font-semibold text-[18px] leading-tight">Build with AI</span>
-        <span className="text-[15px] leading-snug">Don't compete with AI. Build with it. Make your first app on Emergent.</span>
+      <span className="flex flex-col min-w-0">
+        <span className="font-fred font-semibold text-[16px] leading-tight">Build with AI</span>
+        <span className="text-[13px] leading-snug">Don't compete with it. Make your first app on Emergent.</span>
       </span>
     </span>
-    <span className="flex items-center gap-2 font-fred font-semibold text-[18px] ml-auto">
-      <span data-testid="build-with-ai-stat">+∞ days</span><ArrowRight size={20} />
+    <span className="flex items-center gap-1.5 font-fred font-semibold text-[16px] shrink-0">
+      <span data-testid="build-with-ai-stat">+∞ days</span><ArrowRight size={18} />
     </span>
   </a>
 );
 
 export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext, onFullScan }) => {
-  const [flipped, setFlipped] = useState([]);
   const [pops, setPops] = useState([]);
   const flying = useRef(new Set());
   const pickedRef = useRef(picked);
@@ -63,41 +62,44 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
     flying.current.add(i);
     Promise.resolve(desk.equip(i)).then(() => { flying.current.delete(i); land(i); });
   };
-  const tap = (i) => { sfx.click(); setFlipped((f) => (f.includes(i) ? f.filter((x) => x !== i) : [...f, i])); equip(i); };
-  const tapItem = (i) => { sfx.click(); setFlipped((f) => (f.includes(i) ? f : [...f, i])); equip(i); };
+  const tap = (i) => { sfx.click(); equip(i); };
+  const tapItem = tap;
   const tapItemRef = useRef(tapItem);
   tapItemRef.current = tapItem;
 
   useEffect(() => {
-    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0.3, 0.55); desk.talk("bot");
+    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 1.2, 1.64); desk.talk("bot");
+    desk.setItemLabels(powerUps.map((p) => shortName(p.skill)));
     desk.showItems(pickedRef.current);
     desk.setHandlers({ onTap: null, onItem: (i) => tapItemRef.current(i) });
     const t = setTimeout(() => desk.talk(null), 1800);
-    return () => { clearTimeout(t); desk.setHandlers({ onItem: null }); };
-  }, []);
+    return () => { clearTimeout(t); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
-      <Caption who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
-      <div className="flex-1 min-h-[40vh] md:min-h-[38vh]" />
-      <section className="glass pointer-events-auto rise mx-3 mb-4 md:mx-auto md:w-[min(1040px,calc(100%-64px))] p-5 md:p-7 flex flex-col gap-5" data-testid="powerup-step">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="font-fred font-semibold text-[24px] md:text-[26px]">Pick a power-up</h2>
-          <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
+      <Caption small who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
+      <section className="glass pointer-events-auto rise fixed z-20 bottom-0 inset-x-0 md:inset-x-6 md:mx-auto md:max-w-[1080px] max-h-[55dvh] md:max-h-[45dvh] overflow-y-auto no-scrollbar !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] md:px-6 flex flex-col gap-3 [&>*]:shrink-0" data-testid="powerup-step">
+        <div className="flex items-center gap-3 flex-wrap md:pr-[340px] min-h-[44px]">
+          <h2 className="font-fred font-semibold text-[20px] md:text-[22px]">Pick a power-up</h2>
+          <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
+          {result.mode === "quick" && <QuickTag />}
         </div>
-        <PowerUpCards powerUps={powerUps} flipped={flipped} picked={picked} onTap={tap} />
+          <div className="order-last md:order-none md:absolute md:top-3 md:right-6 flex items-center gap-2 flex-wrap">
+            {result.mode === "quick" && (
+              <button className="pill !min-h-[44px] !px-4 text-[14px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> Personal roast</button>
+            )}
+            <button className="pill pill-primary !min-h-[44px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share my result <ArrowRight size={18} /></button>
+          </div>
         {maxed && (
-          <div data-testid="max-level-banner" className="fade rounded-[18px] bg-[rgba(255,176,103,.14)] border border-[var(--accent)] px-4 py-3 font-fred font-semibold text-[20px] text-[var(--accent)] text-center">
+          <div data-testid="max-level-banner" className="fade rounded-[16px] bg-[rgba(255,176,103,.14)] border border-[var(--accent)] px-3 py-1.5 font-fred font-semibold text-[17px] text-[var(--accent)] text-center">
             Max level! New score: {total.toLocaleString("en-US")} days
           </div>
         )}
-        <SkillStrip skills={result.human_skills} />
-        <BuildBanner />
-        <div className="flex flex-wrap gap-3">
-          <button className="pill pill-primary" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share my result <ArrowRight size={18} /></button>
-          {result.mode === "quick" && (
-            <button className="pill" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={16} /> Want a personal roast? Full scan</button>
-          )}
+        <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} />
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <SkillStrip skills={result.human_skills} />
+          <BuildBanner />
         </div>
       </section>
       {pops.map((p) => (
