@@ -107,7 +107,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
         </div>
       ) : (
         <section className={`pointer-events-auto flex flex-col items-center gap-2 px-3 pb-5 ${asked ? "rise" : "invisible"}`} data-testid="reply-area">
-          {team && <span className="rounded-full bg-[var(--mint)] text-[#0E2A20] px-4 py-1.5 text-[14px] font-fred font-semibold" data-testid="team-join-banner">Team mode: joining {team.name} ({team.code})</span>}
+          {team && <span className="rounded-full bg-[var(--mint)] text-[#0E2A20] px-4 py-1.5 text-[14px] font-extrabold" data-testid="team-join-banner">Team mode: joining {team.name} ({team.code})</span>}
           <form onSubmit={submit} className="w-[min(94vw,560px)] flex items-center gap-2 rounded-full bg-[rgba(30,24,44,.9)] border border-[rgba(255,244,234,.22)] pl-6 pr-2 py-2 shadow-[0_18px_40px_-16px_rgba(0,0,0,.9)] focus-within:border-[var(--accent)]">
             <input
               data-testid="quick-play-job-input"
@@ -117,7 +117,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
               disabled={busy}
               onChange={(e) => setJob(e.target.value)}
               placeholder="Type your job title…"
-              className="font-fred font-semibold text-[22px] bg-transparent flex-1 min-w-0 outline-none text-[var(--fg)] placeholder:text-[#8f84a3]"
+              className="font-extrabold text-[22px] bg-transparent flex-1 min-w-0 outline-none text-[var(--fg)] placeholder:text-[#8f84a3]"
             />
             <button type="submit" data-testid="quick-play-start-button" disabled={job.trim().length < 2 || busy} aria-label="Send" className="ring-focus w-12 h-12 shrink-0 rounded-full bg-[var(--accent)] text-[var(--ink)] flex items-center justify-center disabled:opacity-40 transition-transform hover:scale-105">
               <SendHorizontal size={20} />

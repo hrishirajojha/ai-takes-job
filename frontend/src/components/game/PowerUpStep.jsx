@@ -68,7 +68,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   tapItemRef.current = tapItem;
 
   useEffect(() => {
-    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 1.2, 1.64); desk.talk("bot");
+    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 1.15, 1.9); desk.talk("bot");
     desk.setItemLabels(powerUps.map((p) => shortName(p.skill)));
     desk.showItems(pickedRef.current);
     desk.setHandlers({ onTap: null, onItem: (i) => tapItemRef.current(i) });
@@ -85,14 +85,14 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
           {result.mode === "quick" && <QuickTag />}
         </div>
-          <div className="order-last sticky bottom-0 -mx-4 px-4 py-2 -mb-2 bg-[#1A1428] md:bg-transparent md:mx-0 md:px-0 md:py-0 md:mb-0 md:order-none md:absolute md:top-3 md:right-6 flex items-center gap-2 flex-wrap z-10">
+          <div className="order-last sticky bottom-0 -mx-4 px-4 py-2 -mb-2 bg-[#1A1428] md:bg-transparent md:mx-0 md:px-0 md:py-0 md:mb-0 md:order-none md:absolute md:top-3 md:bottom-auto md:right-6 flex items-center gap-2 flex-wrap z-10">
             {result.mode === "quick" && (
               <button className="pill !min-h-[44px] !px-4 text-[14px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> Personal roast</button>
             )}
             <button className="pill pill-primary !min-h-[44px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share my result <ArrowRight size={18} /></button>
           </div>
         {maxed && (
-          <div data-testid="max-level-banner" className="fade rounded-[16px] bg-[rgba(255,176,103,.14)] border border-[var(--accent)] px-3 py-1.5 font-fred font-semibold text-[17px] text-[var(--accent)] text-center">
+          <div data-testid="max-level-banner" className="fade rounded-[16px] bg-[rgba(255,176,103,.14)] border border-[var(--accent)] px-3 py-1.5 font-extrabold text-[17px] text-[var(--accent)] text-center">
             Max level! New score: {total.toLocaleString("en-US")} days
           </div>
         )}

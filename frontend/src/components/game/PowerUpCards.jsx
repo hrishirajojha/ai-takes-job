@@ -52,7 +52,7 @@ const PowerCard = ({ p, i, picked, onTap }) => {
     >
       <Head i={i} name={name} col={col} picked={picked} />
       <span className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 mt-0.5" style={{ background: `${col}26`, color: col, boxShadow: `0 0 22px -6px ${col}` }} data-testid={`powerup-icon-${i}`}><Icon size={26} /></span>
-      <span className="font-fred font-semibold text-[24px] leading-[1.12] line-clamp-2" data-testid={`powerup-skill-${i}`}>{titleCase(p.skill)}</span>
+      <span className="font-extrabold text-[24px] leading-[1.12] line-clamp-2" data-testid={`powerup-skill-${i}`}>{titleCase(p.skill)}</span>
       {!picked ? (
         <>
           <span className="font-fred font-semibold text-[18px]" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} days</span>

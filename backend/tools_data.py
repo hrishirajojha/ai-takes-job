@@ -21,9 +21,23 @@ PROFESSION_ALIASES = {
 }
 
 
-def T(name, desc, profs, tasks, colour, site, logo_file=""):
+KIND_BY_NAME = {
+    "Higgsfield": "clapper", "Pika": "clapper", "Kling": "clapper", "Synthesia": "clapper", "HeyGen": "clapper",
+    "Runway": "snip", "CapCut": "snip", "OpusClip": "snip", "Descript": "bubble", "VEED": "bubble",
+}
+KIND_BY_PROFESSION = {
+    "video editor": "snip", "content creator": "snip", "designer": "brush", "photographer": "brush",
+    "software engineer": "brackets", "customer support": "headset", "musician": "headset", "hr": "headset",
+    "sales": "chart", "finance": "chart", "data analyst": "chart", "project manager": "chart",
+    "marketer": "chart", "writer": "bubble", "translator": "bubble", "legal": "bubble", "teacher": "bubble",
+}
+TOOL_KINDS = ("clapper", "snip", "bubble", "brush", "brackets", "headset", "chart")
+
+
+def T(name, desc, profs, tasks, colour, site, logo_file="", kind=""):
+    kind = kind or KIND_BY_NAME.get(name) or KIND_BY_PROFESSION.get(profs[0], "bubble")
     return {"name": name, "short_description": desc, "professions": profs, "tasks": tasks,
-            "brand_colour": colour, "website": site, "logo_file": logo_file}
+            "brand_colour": colour, "website": site, "logo_file": logo_file, "kind": kind}
 
 
 AI_TOOLS = [

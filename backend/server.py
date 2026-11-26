@@ -189,6 +189,7 @@ def sanitize_tools(raw_list, candidates) -> list:
         logo = c.get("logo_file") or ""
         out.append({"name": c["name"], "short_description": c["short_description"], "website": c["website"],
                     "brand_colour": c["brand_colour"],
+                    "kind": c["kind"],
                     "logo_url": f"/api/logos/{logo}" if logo and (LOGO_DIR / logo).is_file() else "",
                     "task_it_eats": words(r.get("task_it_eats") or c["tasks"][0], 6),
                     "threat_score": threat, "days": compute_days(threat), "line": clip(r.get("line") or "", 80)})

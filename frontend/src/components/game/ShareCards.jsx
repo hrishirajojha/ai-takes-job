@@ -3,7 +3,7 @@ import { Heart } from "lucide-react";
 import { ordinal, tc } from "../../lib/api";
 import { TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
-const F = { fontFamily: "'Fredoka', sans-serif", fontWeight: 600 };
+const F = { fontFamily: "'Nasalization', Nunito, system-ui, sans-serif", fontWeight: 600, letterSpacing: "0.02em" };
 const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");

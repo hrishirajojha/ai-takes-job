@@ -3,7 +3,7 @@ import { Toaster } from "./components/ui/sonner";
 import TitleScreen from "./components/game/TitleScreen";
 import InitialsScreen from "./components/game/InitialsScreen";
 import ScanningScreen from "./components/game/ScanningScreen";
-import RevealScreen from "./components/game/RevealScreen";
+import RevealScreen, { sceneTools } from "./components/game/RevealScreen";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
@@ -24,6 +24,7 @@ export default function App() {
   const [pending, setPending] = useState(null);
   const [initials, setInitials] = useState("YOU");
   const [titleMode, setTitleMode] = useState("quick");
+  const [scene, setScene] = useState({});
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function App() {
       const r = await analyze({ ...payload, teamCode: team?.code });
       if (r.is_resume && r.team_code) setTeam(await getTeam(r.team_code));
       setResult(r);
+      setScene({ tools: sceneTools(r), days: r.days });
     } catch (e) {
       const d = e.response?.data?.detail;
       setErrMsg(typeof d === "string" && d.length < 60 ? d : "The AI is in a meeting. Try again.");
@@ -63,17 +65,17 @@ export default function App() {
     setTeam(await getTeam(t.code));
   };
 
-  const restart = () => { setResult(null); setTitleMode("quick"); setPhase("title"); loadScores(); };
+  const restart = () => { setScene({}); setResult(null); setTitleMode("quick"); setPhase("title"); loadScores(); };
   const fullScan = () => { setTitleMode("full"); restart(); };
   const overload = useCallback(() => setPhase("overload"), []);
 
   return (
     <div className="App">
-      <DeskScene />
+      <DeskScene {...scene} />
       {phase === "title" && <TitleScreen key={titleMode} scores={scores} team={team} onStart={insert} onOverload={overload} initialMode={titleMode} />}
       {phase === "initials" && <InitialsScreen initial={initials} onDone={start} onBack={() => setPhase("title")} />}
       {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} />}
-      {phase === "reveal" && result && <RevealScreen result={result} onContinue={() => setPhase("powerups")} />}
+      {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => setPhase("powerups")} onFullScan={fullScan} />}
       {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
       {phase === "notresume" && <NotResumeScreen onRetry={restart} />}
       {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
