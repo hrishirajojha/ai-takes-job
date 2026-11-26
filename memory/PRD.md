@@ -52,3 +52,10 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 ## Backlog
 - Slow devices: critters lag behind caption timing; Skip before landing leaves main critter floating
 - Result card hides main critter on desktop; runner-ups cut at top in wide shot
+
+## 2026-06 — One-screen power-ups
+- Power-ups step = 100dvh, no scroll: HUD → scene area (camera fits via desk.setFrameRect + view offset) → compact cards (≤150px, icon+name, +days, one "This week" line) → pinned 64px Build with AI banner
+- Why text in hover/tap popover; AI can't eat skills as floating pills by worker (row above sheet on mobile)
+- Mobile carousel with dots; short screens hide This week + 18px caption
+- Backend: skill ≤4 words, first_step ≤9, human_skills ≤3
+- Tested iteration_7 (all pass)

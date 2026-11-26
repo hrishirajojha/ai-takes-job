@@ -69,7 +69,7 @@ export const CountUp = ({ value, testid }) => {
     const start = performance.now();
     let raf;
     const f = (now) => {
-      const t = Math.min(1, (now - start) / 900);
+      const t = Math.max(0, Math.min(1, (now - start) / 900));
       setN(Math.round(a + (value - a) * t));
       if (t < 1) { raf = requestAnimationFrame(f); if (Math.random() < 0.3) sfx.tick(); }
     };

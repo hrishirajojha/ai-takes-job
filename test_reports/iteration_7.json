@@ -1,0 +1,42 @@
+{
+  "summary": "Frontend-only test of the one-screen Power-ups layout. I made 1 real /api/analyze call (Quick Play 'Accountant', ~20s). The other runs replayed that saved response through page.route. All 8 requested checks pass. No page scroll at any of the 4 sizes: scrollHeight == innerHeight at 1440x900 (900), 1366x700 (700), 390x844 (844) and 375x667 (667), and there is no horizontal scroll. The Build with AI banner is 64px tall and fully in view at every size (bottom edge at 887/700/831/654 px), links to https://emergent.sh/, and reads '1UP | Build with AI | Make your first app on Emergent | +∞ days'. Desktop cards are 125px tall at 900 high and 100px at 700 high. Each card has a 32x32 icon, the skill name (wraps to 2 lines for 'Close Automation Design'), the bonus and a single 19.6px 'This week' line. No powerup-why element is inside any card. Hovering each card (real mouse move) shows powerup-why-popover with the right why text, and it closes on mouse leave. At 1366x700 the step lines are display:none, the popover adds 'This week: ...' and the caption is 18px. Equip works: card 0 gives powerup-equipped-0, bonus '+170 days ✓', hearts '1 of 3 hearts' and days 584 -> 754. Then 1,014, then 1,394 with max-level-banner and the caption 'Max level. New score: 1,394 days.' Clicking an equipped card again does nothing. The layout still fits after equipping. ai-cant-eat-strip is not inside powerup-step. human-skill-0..2 float beside the worker ('Professional judgment', 'Auditor negotiations', 'Client trust', all 2 words or fewer). Mobile: there is 1 card per view (356px wide) with overflow-x auto. powerup-dots has dot-0..2, and dot-2 scrolls to card 2 (scrollLeft 706, card 2 at x=17, dot 2 active). The scene area is 57% of the height at 390x844 and 48% at 375x667. Share step opens, share-back-button returns with state kept, and personal-roast-full-scan-button is present in quick mode. The backend prompt sets MAX 4 WORDS (skill), 12 (why), 9 (first_step) and 3 (human_skills), and words() enforces these on the server. Only minor polish issues were found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CountUp (Ui.jsx)", "issue": "The HUD counter briefly dips below its starting value when it animates: 584 showed 582 right after an equip. The rAF timestamp `now` can be earlier than `start = performance.now()`, so t is negative on the first frame. Fix: t = Math.max(0, Math.min(1, (now - start) / 900)).", "selector": "[data-testid='hud-days-counter']", "priority": "LOW"},
+      {"component": "Why popover after tap", "issue": "A tap pins the popover for 3.5s, but it disappears about 0.4s after the equip lands (seen at ~1.6-2.0s). This is probably a re-render or desk hover reset clearing peek. On mobile, users may not get time to read it.", "selector": "[data-testid='powerup-why-popover']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Power-ups mobile (390/375)", "issues": [
+        "The banner subtitle 'Make your first app on Emergent' is cut to 'Make…' or 'Ma…', so it is useless at these widths. Move it to a second line under 'Build with AI', drop it under 400px, or shrink '+∞ days'.",
+        "The floating human-skill pills cover the worker's head and face. They are anchored at SKILL_ANCHOR, and the right edge sits at the head (x~178).",
+        "When the why popover opens it sits over the hearts and Share/Roast row. It does not block clicks (pointer-events none), but it hides the controls.",
+        "The HUD brand shows as 'DAY…' or 'DA…'. Use the icon only, or hide the brand text on mobile."
+      ]},
+      {"screen": "Power-ups 1366x700", "issues": [
+        "The hover popover on card 2 covers the Roast me and Share buttons.",
+        "The caption bubble overlaps the top of the worker's hat. This is minor."
+      ]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Clamp t >= 0 in CountUp so the counter never dips below the start value",
+    "Keep the tapped popover pinned for the full 3.5s after the equip lands",
+    "Mobile banner: let the subtitle fit on a second line, or hide it, instead of truncating it to 'Make…'",
+    "Mobile: move the human-skill pills so they don't cover the worker's face"
+  ],
+  "critical_code_review_comments": [
+    "PowerUpCards.jsx defines min560() at the bottom of the module, and it reads window.innerWidth at render. It does not re-render on resize, so the popover position can be stale after rotation or resize.",
+    "The Peek left calc uses a fixed 24px gap total (2x12) while also using n. It only works for n=3.",
+    "The onScroll slide calculation uses clientWidth + 12. This is fine, but the smooth scroll from the dots is slow in headless (scrollLeft was 115 after 1.5s on the first run). Not a bug, but the dot state only updates when scrolling ends.",
+    "The SkillTags rAF loop runs every frame and never stops, writing a style transform each time. Throttle it or skip the write when the position hasn't changed."
+  ],
+  "updated_files": ["/app/test_reports/iteration_7.json"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of requested checks (8/8); 2 low-priority bugs, 6 design notes"},
+  "seed_data_creation": "Each run created 1 Quick Play score (initials YOU, Accountant). No other data was created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Analyze calls this run: 1 real call. Its response was saved to /tmp/analyze.json and replayed with page.route('**/api/analyze'). Use page.goto with wait_until='commit', poll with evaluate(querySelector), and click via el.click() in evaluate. page.hover times out because WebGL makes the page never idle; use page.mouse.move(x, y) to the card centre instead. Equip lands ~1.2-1.6s after the click and CountUp takes 900ms more. Flow to reach power-ups: quick-play-job-input -> quick-play-start-button -> initials-ok-button -> repeat dialogue-skip-button until press-start-continue-button appears."
+}

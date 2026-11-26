@@ -7,14 +7,17 @@ import { sfx } from "../../lib/sound";
 
 const SKILL_ANCHOR = [-1.2, 2.45, -0.35];
 
-const SkillTags = ({ skills }) => {
+const SkillTags = ({ skills, area }) => {
   const ref = useRef(null);
   useEffect(() => {
     let raf;
     const loop = () => {
-      const el = ref.current, p = desk.worldToScreen(SKILL_ANCHOR);
-      if (el && p) {
-        const x = Math.max(8, p.x - el.offsetWidth), y = Math.max(96, p.y);
+      const el = ref.current, p = desk.worldToScreen(SKILL_ANCHOR), a = area.current?.getBoundingClientRect();
+      const narrow = window.innerWidth < 560;
+      if (el) el.style.flexDirection = narrow ? "row" : "column";
+      if (el && p && a) {
+        const x = narrow ? (window.innerWidth - el.offsetWidth) / 2 : Math.max(8, p.x - el.offsetWidth);
+        const y = narrow ? a.bottom - el.offsetHeight - 10 : Math.max(96, p.y);
         el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
         el.style.opacity = "1";
       }
@@ -24,7 +27,7 @@ const SkillTags = ({ skills }) => {
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div ref={ref} className="fixed left-0 top-0 z-10 flex flex-col items-end gap-2 pointer-events-none opacity-0" data-testid="ai-cant-eat-strip" aria-label="Skills AI can't eat">
+    <div ref={ref} className="fixed left-0 top-0 z-10 flex flex-col flex-wrap justify-center items-end gap-2 max-w-[calc(100vw-16px)] pointer-events-none opacity-0" data-testid="ai-cant-eat-strip" aria-label="Skills AI can't eat">
       {skills.slice(0, 3).map((s, i) => (
         <span key={i} className="tag !static !opacity-100 inline-flex items-center gap-1.5" data-testid={`human-skill-${i}`}>
           <Heart size={12} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {clipWords(s, 3, false)}
@@ -48,7 +51,7 @@ const BuildBanner = () => (
       <Heart size={16} className="text-[#FF7FB0] fill-[#FF7FB0]" />
       <span className="font-fred text-[13px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
     </span>
-    <span className="flex items-baseline gap-2 min-w-0 flex-1 whitespace-nowrap overflow-hidden">
+    <span className="flex flex-col min-[560px]:flex-row min-[560px]:items-baseline gap-0 min-[560px]:gap-2 min-w-0 flex-1 whitespace-nowrap overflow-hidden leading-tight">
       <span className="font-fred text-[15px] min-[560px]:text-[17px] shrink-0">Build with AI</span>
       <span className="text-[13px] min-[560px]:text-[15px] truncate">Make your first app on Emergent</span>
     </span>
@@ -101,7 +104,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
     <>
       <Caption small who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
       <div ref={area} className="flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
-      <SkillTags skills={result.human_skills || []} />
+      <SkillTags skills={result.human_skills || []} area={area} />
       <section className="glass pointer-events-auto rise shrink-0 w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
         <div className="flex items-center gap-3 min-h-[44px]">
           <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block">Pick a power-up</h2>

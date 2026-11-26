@@ -4,7 +4,7 @@ import { desk } from "../../lib/desk3d";
 
 export const RARITY = [["Rare", "#8FE3FF"], ["Epic", "#FF9EC4"], ["Legendary", "#FFB067"]];
 const ICONS = [Cpu, BookOpen, Wrench];
-const ACRO = ["seo", "sql", "api", "crm", "ux", "ui", "ai", "llm", "gpt", "kpi", "roi", "b2b", "saas", "cad", "3d"];
+const ACRO = ["erp", "bi", "hr", "pr", "qa", "ar", "vr", "seo", "sql", "api", "crm", "ux", "ui", "ai", "llm", "gpt", "kpi", "roi", "b2b", "saas", "cad", "3d"];
 const SMALL = ["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"];
 
 export const titleCase = (s = "") => {
