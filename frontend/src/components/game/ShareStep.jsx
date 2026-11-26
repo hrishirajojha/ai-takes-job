@@ -6,6 +6,7 @@ import { Caption, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
+import { music } from "../../lib/music";
 import { HISCORES, SHARE, SHARED } from "../../lib/lines";
 
 export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still, host, link, msg, busy, onDownload, canNative, onNativeShare, onTeam, onBack, onRestart }) => {
@@ -14,7 +15,7 @@ export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still,
   const shared = () => dialogue.react("shared");
   useEffect(() => {
     desk.hideItems(true); desk.setHandlers({ onTap: null, onItem: null });
-    frame("wide", 0.35, 0.62);
+    frame("wide", 0.35, 0.62); music.setMode("calm");
     dialogue.screen("share", { intro: [["tool", "Go on. Tell the *office.*", { gag: "highfive" }]], idle: SHARE, toolName: result.tools?.[0]?.name || result.replacement_name, reactions: { shared: SHARED, hiscores: HISCORES } });
     return () => dialogue.stop("share");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

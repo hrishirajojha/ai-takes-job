@@ -5,6 +5,7 @@ import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
+import { music } from "../../lib/music";
 import { ALL_EQUIPPED, EQUIP_BOT, EQUIP_TOOL, EQUIP_YOU, HISCORES, POWERUPS } from "../../lib/lines";
 
 const any = (a) => a[Math.floor(Math.random() * a.length)];
@@ -97,7 +98,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   tapRef.current = tap;
 
   useEffect(() => {
-    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0, 0);
+    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0, 0); music.setMode("power");
     dialogue.screen("powerups", { intro: pickedRef.current.length ? [] : [["bot", "Take these. Quick."], ["bot", "Before I *change my mind.*", { gag: "sip" }]], idle: POWERUPS, toolName: tool, reactions: { hiscores: HISCORES } });
     dialogue.prepare(reacts.flat());
     desk.setItemLabels(powerUps.map((p) => shortName(p.skill)));

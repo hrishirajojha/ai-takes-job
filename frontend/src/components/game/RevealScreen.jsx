@@ -6,6 +6,7 @@ import { tc } from "../../lib/api";
 import { logoSrc, TOOL_DISCLAIMER } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
+import { music } from "../../lib/music";
 import { RESULT } from "../../lib/lines";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -112,6 +113,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
 
   useEffect(() => {
     setScene((s) => ({ ...s, phase: "reveal", script: done ? null : script, playKey, onDone: () => setDone(true) }));
+    music.setMode(done ? "calm" : "reveal");
     if (done) { desk.setShot("result", 0); dialogue.screen("result", { intro: resultIntro(result), idle: RESULT, toolName: result.tools?.[0]?.name || result.replacement_name }); }
     else dialogue.stop("result");
   }, [done, playKey, script, setScene]); // eslint-disable-line react-hooks/exhaustive-deps

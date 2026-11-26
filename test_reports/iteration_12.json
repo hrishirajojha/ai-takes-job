@@ -1,0 +1,51 @@
+{
+  "summary": "Iteration 12 (frontend only): tested the clock-in start screen, sessionStorage skip on reload, removal of the tap-to-hear pill, caption full-text fallback while muted or with no audio, mute/unmute, music toggle, landing input visibility, reveal intros with a mocked /api/analyze (/tmp/analyze_it9.json, so the fallback INTRO templates were used), monitor zoom, and the full flow to power-ups and share at 1440x900 and 390x844. All 9 requested items pass. No blocking bugs. Headless Chromium rendered at about 6.5fps, so all timings were judged loosely.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Music modes (ScenePlayer.jsx:109 / App.js:36)", "issue": "Two bugs. (1) The switch from 'reveal' back to 'lofi' only happens in the 'land' line's setTimeout. If the user presses Skip before the land line, the music stays in 'reveal' mode (no drums) for the whole result card. (2) After the land line the mode is 'lofi', so the App effect (which only runs when the phase changes) does not set 'reveal' again on 'Watch again'. The replay then plays with drums until the land line. The 2600ms setTimeout is also never cleared, so it can fire after the user has moved on. Suggested fix: set the mode on reveal start/replay and on done, and clear the timers in the effect cleanup.", "selector": "[data-testid='dialogue-skip-button'], [data-testid='watch-again-button']", "priority": "MEDIUM"},
+      {"component": "Music modes vs spec", "issue": "The spec says the result and share screens use 'calm'. In the code the result card uses 'lofi' (set by the land timeout). The share step is inside the 'powerups' phase, so it stays in 'power' mode (bright, with arpeggio). 'calm' is only used for the notresume/error/overload phases.", "selector": "lib/music.js MODES.calm", "priority": "LOW"},
+      {"component": "tc() title-case (lib/api.js:30) and leaderboard", "issue": "The regex only matches ASCII [A-Za-z], so accented capitals are not lowered: 'CAFÉ OWNER' is shown as 'CafÉ Owner' on the monitor leaderboard (seen at both sizes). Use /\\p{L}[\\p{L}&0-9]*/gu. The backend title_case probably has the same bug.", "selector": "monitor leaderboard", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reveal 390x844", "issues": ["During the intros the tool tags ('Adobe Firefly 412 days', 'Beautiful.ai 700 days') sit over the worker's face and the robot."]},
+      {"screen": "Result caption", "issues": ["The fallback 'Rounding down. Sorry.' shows for a moment before the result intro line '412 days. Okay. Fine.' replaces it."]},
+      {"screen": "Landing after clock in", "issues": ["The reply area ('asked' state) is invisible for 2.6s after TitleScreen mounts, so the input is not visible immediately after clock in. After that it stays visible at both sizes, and after monitor zoom → Back."]}
+    ]
+  },
+  "passed_checks": [
+    "Clock-in screen: title 'Days Before AI Takes Your Job', subtitle 'Your shift is about to start.', button 'CLOCK IN' with a play icon, button auto-focused, backdrop rgba(8,5,14,.4). The landing input is not in the DOM until clock in (elementFromPoint at the centre returns clock-in-screen).",
+    "Enter dismisses it: opacity-0 is applied within 200ms, the element is then removed, and sessionStorage dbai-clocked=1 is set. Clicking also works at 390x844. After the click, AudioContext.state is 'running'.",
+    "After clock in: 3 /api/voice/batch requests and about 40 mp3 fetches (all 200). The landing intro captions play: 'Hi. I'm the new hire.' → 'We didn't hire anyone.' → 'Yet.' → 'What's your job?', then idle lines. Word-by-word karaoke shows while a voiced line plays (partial kw-on seen in screenshots).",
+    "Reload in the same session: no clock-in screen. No tap-to-hear-pill element anywhere.",
+    "Mute: sound-toggle-button aria-pressed=false and dbai-sound=off. New captions render with every .kw marked kw-on from the first sample, and no voice requests are made. Unmute: aria-pressed=true and later lines play with karaoke again.",
+    "Music toggle: aria-pressed true→false, dbai-music 'off'. Toggling back sets 'on'. The voice/caption pipeline is unaffected.",
+    "Landing input, send button and drop hint are visible at 1440x900. At 390x844 the input, send button and 'Upload resume PDF' pill are visible.",
+    "Tap-to-skip while the voice is loading: tapping the scene during the first line moved to the next line in about 1s (normally about 10s in headless).",
+    "Reveal (mock, 2 bubble tools), both sizes: 'Okay. Scan me.' → 'Done.' → boss line → 'Rude—' → 'Meet your replacements.' → 'Adobe Firefly! I type faster than you…' (tool-pill-0 appears) → \"That's my job.\" → 'Beautiful.ai! I handle your pitch decks.' (tool-pill-1 appears) → '412 days. Bye!' (speaker Adobe Firefly) → 'Can I appeal?' → 'No.' → result card. The critters popped one at a time (pills 00→10→11).",
+    "Monitor zoom: once the camera settles (about 14s at headless fps), the LONGEST SURVIVORS board is fully visible and not covered by the robot at 1440x900 and 390x844. Back returns to the landing screen.",
+    "Full flow to power-ups (3 cards equipped) and the share sheet works. No app console errors."
+  ],
+  "critical_code_review_comments": [
+    "voice.js playVoice: the 3s loadedmetadata timeout and the 4s clip race are tight. In headless (busy main thread) metadata took 5.7s, so the first 3 landing lines were silent, falling back to full captions. Slow phones may lose the first voiced lines in the same way. Consider a longer timeout, or checking readyState again before giving up.",
+    "sound.js: unlockStore and soundStore share the same subs Set. Every sound toggle notifies the unlock subscribers (App calls music.start()) and every unlock notifies the sound subscribers. It is harmless today but fragile.",
+    "App.js: `const MUSIC_FOR` sits between import statements (import/first lint).",
+    "ClockIn.jsx: the useEffect has no deps array, so it re-adds the keydown listener and refocuses the button on every render. Use [] with a ref to go.",
+    "ShareCards.jsx:72 mixes the `background` shorthand with `backgroundPosition`, which triggers a React console warning ('Updating background backgroundPosition').",
+    "The 404 on /api/scores/000.../boost came from the mock's fake score_id. It is not an app bug."
+  ],
+  "test_report_links": ["/app/tests/it14_reveal.py"],
+  "action_items": [
+    "Make the music mode follow the reveal state: 'reveal' on start/replay, 'calm' (or 'lofi') on done including after Skip, and clear the land timeouts on cleanup.",
+    "Use 'calm' music on the result card and share step if the spec stands.",
+    "Make tc() (and the backend title_case) Unicode-aware so 'CAFÉ' becomes 'Café'.",
+    "Optional: show the reply area right after clock in, and loosen the voice metadata timeout."
+  ],
+  "updated_files": ["/app/tests/it14_reveal.py"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of requested checks (3 minor issues)"},
+  "seed_data_creation": "None. /api/analyze was mocked, so no scores were written.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Headless renders at about 6.5fps. Wait about 14s for camera moves to settle and expect lines to last about 10s. Monitor click: (1030,420) at 1440x900 and (362,430) at 390x844. /app/tests/it14_reveal.py defines REC (an in-page caption recorder logging speaker, text, kw-on count and tool-pill visibility) and run(page,w,h). Run it via exec(open(...).read(), globals()) and then await run(page). Audio can be checked by wrapping window.AudioContext and HTMLMediaElement.play/load in add_init_script."
+}

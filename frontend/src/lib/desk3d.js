@@ -204,13 +204,32 @@ export function mountDesk(canvas) {
   const screenGlow = new THREE.PointLight(L("#7FA0FF"), 1.1, 3); screenGlow.position.set(1.85, 1.65, 0.35); scene.add(screenGlow);
 
   // desk lamp
-  const lampG = new THREE.Group(); lampG.position.set(-1.6, 1.0, -0.55); scene.add(lampG);
+  const lampG = new THREE.Group(); lampG.position.set(-2.0, 1.0, -0.45); scene.add(lampG);
   const lampMat = mat("#22303A", { roughness: 0.5 });
   mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 8), lampMat, [0, 0.025, 0], lampG);
   const arm1 = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 5), lampMat, [0.08, 0.36, 0], lampG); arm1.rotation.z = -0.25;
   const arm2 = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 5), lampMat, [0.35, 0.78, 0], lampG); arm2.rotation.z = -1.15;
   const shade = mesh(new THREE.ConeGeometry(0.2, 0.24, 8, 1, true), new THREE.MeshStandardMaterial({ color: L("#22303A"), side: THREE.DoubleSide, flatShading: true, roughness: 0.5 }), [0.6, 0.86, 0], lampG); shade.rotation.z = 0.9;
-  mesh(new THREE.SphereGeometry(0.07, 8, 6), glowMat("#FFD9A0", 1.6), [0.63, 0.82, 0], lampG, true);
+  const bulb = mesh(new THREE.SphereGeometry(0.07, 8, 6), glowMat("#FFD9A0", 1.6), [0.63, 0.82, 0], lampG, true);
+  mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.22, 4), mat("#B9B2C8"), [0.52, 0.64, 0.05], lampG, true);
+  const bead = mesh(new THREE.SphereGeometry(0.03, 8, 6), glowMat("#FFC46B", 2), [0.52, 0.52, 0.05], lampG, true);
+  // neon title sign in the window
+  const neonCan = document.createElement("canvas"); neonCan.width = 1024; neonCan.height = 300;
+  const neonTex = new THREE.CanvasTexture(neonCan); neonTex.encoding = THREE.sRGBEncoding;
+  const drawNeon = () => {
+    const c = neonCan.getContext("2d"); c.clearRect(0, 0, 1024, 300); c.textAlign = "center"; c.textBaseline = "middle";
+    [["DAYS BEFORE AI", "#FFFFFF", "#9FD8FF", 92], ["TAKES YOUR JOB", "#FFB067", "#FF7A2E", 212]].forEach(([txt, col, glow, y]) => {
+      c.font = '86px "Audiowide", system-ui, sans-serif'; c.shadowColor = glow; c.shadowBlur = 28; c.fillStyle = col;
+      c.fillText(txt, 512, y); c.shadowBlur = 10; c.fillText(txt, 512, y);
+    });
+    neonTex.needsUpdate = true;
+  };
+  drawNeon();
+  const neonMat = new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, toneMapped: false, depthWrite: false });
+  const neon = mesh(new THREE.PlaneGeometry(2.2, 0.645), neonMat, [0.55, 3.05, -1.7], null, true);
+  // sleep Zs
+  const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
+  const zs = [0, 1, 2].map((i) => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); z.userData.o = i / 3; scene.add(z); return z; });
   const lampLight = new THREE.SpotLight(L("#FFC995"), 2.2, 6, 0.9, 0.7, 1.5);
   lampLight.position.set(-0.95, 1.85, -0.5); lampLight.target.position.set(-0.1, 1.0, 0.35);
   lampLight.castShadow = true; lampLight.shadow.mapSize.set(1024, 1024); lampLight.shadow.bias = -0.0008;
@@ -473,7 +492,7 @@ export function mountDesk(canvas) {
   };
 
   // ---------- lights ----------
-  scene.add(new THREE.HemisphereLight(L("#9C86D6"), L("#3A2230"), 1.1));
+  const hemi = new THREE.HemisphereLight(L("#9C86D6"), L("#3A2230"), 1.1); scene.add(hemi);
   const key = new THREE.DirectionalLight(L("#FFD2A8"), 1.25); key.position.set(2.2, 4, 4); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -3; key.shadow.camera.right = 3; key.shadow.camera.top = 3.5; key.shadow.camera.bottom = -1.5; key.shadow.bias = -0.0006; scene.add(key);
   const rim = new THREE.DirectionalLight(L("#FF6FAE"), 1.3); rim.position.set(-2.5, 3, -3.5); scene.add(rim);
@@ -499,6 +518,7 @@ export function mountDesk(canvas) {
   // ---------- state ----------
   const gags = {};
   const ga = (n, dur) => { const q = t - (gags[n] ?? -99); return q >= 0 && q < dur ? q : -1; };
+  let asleep = false, wakeT = -99, lit = 1;
   const st = { level: 0, levelAt: -9, happyT: -9, hover: null, shot: "title", talking: null, speaker: null, mood: "", mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
   const botOff = new THREE.Vector3(), botTgt = new THREE.Vector3();
   let botRy = 0;
@@ -526,7 +546,7 @@ export function mountDesk(canvas) {
     if (pk > 0) { const sp = speakerPos(); if (sp) look.lerp(sp, 0.3 * pk); }
     camera.position.copy(look.clone().add(dir.multiplyScalar(extra * (1 - 0.15 * pk))));
     if (portrait) { look.y += 0.3; camera.position.y += 0.3; }
-    if (portrait && st.shot === "title") { look.x -= 0.6; camera.position.x -= 0.6; }
+    if (portrait && st.shot === "title") { const sh = asleep ? 0.95 : 0.6; look.x -= sh; camera.position.x -= sh; }
     look.y -= st.lift * (portrait ? 1 : 0.6);
     camera.fov = portrait ? (2 * Math.atan((Math.tan((camFov * Math.PI) / 360) * 1.2) / (camera.aspect * 1.5)) * 180) / Math.PI : camFov;
     camera.updateProjectionMatrix(); camera.lookAt(look);
@@ -768,10 +788,41 @@ export function mountDesk(canvas) {
       }
     });
 
+    {
+      const wq = t - wakeT;
+      const target = asleep ? 0.15 : 1;
+      lit += (target - lit) * (red ? 1 : Math.min(1, dt / 0.17));
+      const flick = !asleep && !red && wq < 0.45 ? (Math.sin(wq * 90) > 0.2 ? 1 : 0.25) : 1;
+      const lampOn = asleep ? 0 : Math.min(1, red ? 1 : wq / 0.1) * flick;
+      lampLight.intensity = 2.2 * lampOn; bulb.material.emissiveIntensity = 0.05 + 1.55 * lampOn;
+      hemi.intensity = 1.1 * lit; key.intensity = 1.25 * lit; rim.intensity = 1.3 * (0.5 + 0.5 * lit);
+      bead.material.emissiveIntensity = asleep ? 1.2 + Math.sin(t * 3.5) * 1.0 : 0.3;
+      neonMat.opacity = red ? 1 : (Math.sin(t * 37) > 0.97 || Math.sin(t * 11.3) > 0.995 ? 0.55 : 0.95 + Math.sin(t * 2) * 0.05);
+      if (asleep) {
+        head.rotation.x = 0.85; head.rotation.y = 0.1; you.rotation.x = 0.3;
+        you.position.y = red ? -0.3 : -0.3 + Math.sin(t * 1.3) * 0.018;
+        bot.visible = false; shadowDisc.visible = false;
+      } else {
+        bot.visible = true; shadowDisc.visible = true;
+        if (wq < 1.2 && !red) {
+          const pq2 = Math.min(1, Math.max(0, (wq - 0.35) / 0.55));
+          const from = tmp.set(2.2, 1.0, -0.65);
+          bot.position.lerpVectors(from, bot.position, ease(pq2)); bot.position.y += Math.sin(pq2 * Math.PI) * 0.5;
+          if (wq < 0.35) bot.visible = false;
+        }
+      }
+      const hp = head.getWorldPosition(tmp2);
+      zs.forEach((z) => {
+        const u = (t * 0.35 + z.userData.o) % 1;
+        z.visible = asleep && !red;
+        z.position.set(hp.x + 0.55 + u * 0.3, hp.y + 0.35 + u * 0.45, hp.z + 0.3);
+        const sc = 0.12 + u * 0.14; z.scale.set(sc, sc, 1); z.material.opacity = Math.sin(u * Math.PI);
+      });
+    }
     if (composer) composer.render(dt); else renderer.render(scene, camera);
     raf = requestAnimationFrame(tick);
   };
-  fontsReady().then(() => { drawPlate(); drawScores(); drawBadge(); });
+  fontsReady().then(() => { drawPlate(); drawScores(); drawBadge(); drawNeon(); });
   tick();
 
 
@@ -792,6 +843,9 @@ export function mountDesk(canvas) {
     setTools: (list = []) => buildTokens(list),
     resetTools: () => tokens.forEach((k) => { k.state = "hidden"; k.chimed = false; k.grp.position.copy(critterStart); k.grp.scale.setScalar(0.001); k.grp.rotation.set(0, 0, 0); }),
     clearTools: (keepMain = false) => tokens.forEach((k) => { if (!(keepMain && k.state === "onDesk")) { k.state = "hidden"; k.grp.scale.setScalar(0.001); } }),
+    setAsleep: (v) => { asleep = !!v; if (v) lit = 0.15; },
+    wake: () => { if (!asleep) return; asleep = false; wakeT = t; gags.snap = t; you.position.y = 0; },
+    lampScreen: () => toScreen(bead.getWorldPosition(new THREE.Vector3())),
     popOne: (i) => { const k = tokens[i]; if (k && k.state === "hidden") { k.chimed = false; k.state = "pop"; k.t0 = t; } },
     popTools: () => tokens.forEach((k, j) => { k.chimed = false; k.state = "pop"; k.t0 = t + (reduced() ? 0 : 0.25 + j * 0.55); }),
     landMain: () => {

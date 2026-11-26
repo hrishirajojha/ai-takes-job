@@ -86,3 +86,8 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Tool list expanded 98 -> 192 incl. new professions: healthcare, driver/logistics, chef, real estate, architect, retail, manufacturing.
 ## Backlog
 - Remove /debug/logos before launch; rate limiter uses first X-Forwarded-For entry (spoofable); DevOps/iOS casing; critters overlapping caption in tools shot at short heights; some low-res icons (Toast IQ).
+
+## 2026-11-26 — Lights-off opening
+- Replaced Clock In modal with in-scene dark office intro: sleeping worker + Z z z, hidden robot, neon title sign in window, glowing lamp pull-chain + hint (bottom-centre on phones). Tap anywhere / Enter / Space wakes: lamp click + flicker, lights fade up 0.5s, music starts, worker jolts, robot pops up with boop, "Morning. I'm the new hire." exchange, input slides up. Same-session skip; reduced-motion fades only.
+- Fixed music mode: reveal no longer flips back to lofi mid-reveal; result/share use calm, power-ups use power.
+- Open: lamp chain partly hidden behind sleeping worker on desktop; HUD wordmark duplicates neon sign on desktop; remaining iteration-14 findings.

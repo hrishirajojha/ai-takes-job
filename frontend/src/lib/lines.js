@@ -1,6 +1,6 @@
 // Each exchange: [who, text, extra?]. who = "you" | "bot" | "tool". *word* = orange punch word.
 // extra.gag: sip | plate | snap | facepalm | happy | highfive | flash | laugh (space-separated). extra.sfx: scratch | badum | whistle | kaching.
-export const LANDING_INTRO = [["bot", "Hi. I'm the new hire."], ["you", "We didn't hire anyone.", { gag: "snap" }], ["bot", "*Yet.*", { gag: "happy", punch: true }]];
+export const LANDING_INTRO = [["bot", "Morning. I'm the new hire."], ["you", "We didn't hire anyone.", { gag: "snap" }], ["bot", "Not *yet.*", { gag: "happy", punch: true }]];
 
 export const LANDING = [
   [["you", "Why are you at my desk?"], ["bot", "*Our* desk.", { gag: "plate", sfx: "whistle" }]],

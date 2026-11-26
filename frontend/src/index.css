@@ -201,4 +201,7 @@ body {
 
 @keyframes clockGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,176,103,.55), 0 0 28px rgba(255,176,103,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,176,103,0), 0 0 44px rgba(255,176,103,.7); } }
 .clock-glow { animation: clockGlow 1.8s ease-in-out infinite; }
+@keyframes hintBob { 0%, 100% { margin-top: 0; } 50% { margin-top: -5px; } }
+.lamp-hint { animation: hintBob 2s ease-in-out infinite; box-shadow: 0 0 22px rgba(255,196,107,.35); }
+@media (prefers-reduced-motion: reduce) { .lamp-hint { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .clock-glow { animation: none; } }
