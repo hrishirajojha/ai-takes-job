@@ -6,8 +6,8 @@ import { setSoundOn, soundStore, sfx } from "../../lib/sound";
 
 export const frame = (shot, lift = 0, liftPortrait = lift) => desk.setShot(shot, window.innerHeight > window.innerWidth ? liftPortrait : lift);
 
-export const Screen = ({ testid, children }) => (
-  <main data-testid={testid} className="relative z-10 min-h-[100dvh] flex flex-col pointer-events-none">{children}</main>
+export const Screen = ({ testid, children, fit = false }) => (
+  <main data-testid={testid} className={`relative z-10 ${fit ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"} flex flex-col pointer-events-none`}>{children}</main>
 );
 
 export const SoundButton = () => {

@@ -8,8 +8,8 @@ const SHOTS = {
   monitor: { pos: [0.65, 1.66, 1.02], look: [1.38, 1.64, -0.17], fov: 34 },
   items: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
 };
-const EXTRA = { title: [1.12, 1], items: [2.1, 1.45] };
-const ITEM_POS = [[-1.75, 1.75, 0.6], [0.25, 2.2, 0.5], [2.1, 1.75, 0.2]];
+const EXTRA = { title: [1.12, 1], items: [1.05, 0.95] };
+const ITEM_POS = [[0.5, 2.12, 0.6], [1.35, 2.35, 0.3], [2.2, 1.85, 0.2]];
 const ITEM_POS_TALL = [[-0.75, 1.25, 1.1], [0.3, 1.55, 1.15], [1.2, 1.25, 1.1]];
 const IS = 1.4;
 export const ITEM_COLORS = ["#8FE3FF", "#FF9EC4", "#FFB067"];
@@ -92,6 +92,7 @@ export function mountDesk(canvas) {
     }
   });
   mesh(new THREE.PlaneGeometry(11, 6.6), new THREE.MeshBasicMaterial({ map: skyTex, fog: false, toneMapped: false }), [0, 2.5, -3.4], null, true);
+  mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshBasicMaterial({ color: L("#140B22"), fog: false, toneMapped: false }), [0, 4, -3.6], null, true);
   mesh(new THREE.PlaneGeometry(11, 4), new THREE.MeshBasicMaterial({ color: L("#1B1240"), fog: false, toneMapped: false }), [0, 7.79, -3.41], null, true);
   const frameM = mat("#2A1C36");
   [-2.7, 0, 2.7].forEach((x) => mesh(new THREE.BoxGeometry(0.16, 6.6, 0.16), frameM, [x, 2.5, -3.25]));
@@ -487,7 +488,9 @@ export function mountDesk(canvas) {
 
   const placeCamera = () => {
     const portrait = camera.aspect < 1;
-    const extra = (portrait ? 1.5 : 1) * (EXTRA[st.shot] || [1, 1])[portrait ? 1 : 0];
+    const fit = st.rect ? Math.min(1.6, Math.max(1, h / Math.max(80, st.rect.bottom - st.rect.top))) : 1;
+    const extra = (portrait ? 1.5 : 1) * (EXTRA[st.shot] || [1, 1])[portrait ? 1 : 0] * fit;
+    if (st.rect) camera.setViewOffset(w, h, 0, h / 2 - (st.rect.top + st.rect.bottom) / 2, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
     const look = camLook.clone(), dir = camPos.clone().sub(look);
     camera.position.copy(look.clone().add(dir.multiplyScalar(extra)));
     if (portrait) { look.y += 0.3; camera.position.y += 0.3; }
@@ -698,6 +701,8 @@ export function mountDesk(canvas) {
       if (reduced()) { const s = SHOTS[st.shot]; camPos.set(...s.pos); camLook.set(...s.look); camFov = s.fov; }
     },
     setMode: (m) => { st.mode = m; },
+    setFrameRect: (r) => { st.rect = r ? { top: r.top, bottom: r.bottom } : null; },
+    worldToScreen: (p) => toScreen(new THREE.Vector3(...p)),
     setScores: (rows) => { lbRows = rows; drawScores(); },
     setNameplate: (txt) => { plateText = String(txt || "YOUR JOB HERE").toUpperCase().slice(0, 34); drawPlate(); },
     setDays: (d) => { staffDays = d ? String(d) : ""; drawBadge(); },

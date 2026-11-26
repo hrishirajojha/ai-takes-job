@@ -1,20 +1,38 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Heart, ScanLine } from "lucide-react";
 import { Caption, Hearts, QuickTag, frame } from "./Ui";
-import { PowerUpCards, shortName } from "./PowerUpCards";
+import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 
-const SkillStrip = ({ skills }) => (
-  <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0" data-testid="ai-cant-eat-strip">
-    <span className="font-fred font-semibold text-[14px] text-[var(--mint)] mr-1">AI can't eat:</span>
-    {skills.map((s, i) => (
-      <span key={i} className="inline-flex items-center gap-1 rounded-full bg-[rgba(255,127,176,.12)] px-2.5 py-0.5 text-[13px]" data-testid={`human-skill-${i}`}>
-        <Heart size={12} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {s}
-      </span>
-    ))}
-  </div>
-);
+const SKILL_ANCHOR = [-1.2, 2.45, -0.35];
+
+const SkillTags = ({ skills }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    let raf;
+    const loop = () => {
+      const el = ref.current, p = desk.worldToScreen(SKILL_ANCHOR);
+      if (el && p) {
+        const x = Math.max(8, p.x - el.offsetWidth), y = Math.max(96, p.y);
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        el.style.opacity = "1";
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div ref={ref} className="fixed left-0 top-0 z-10 flex flex-col items-end gap-2 pointer-events-none opacity-0" data-testid="ai-cant-eat-strip" aria-label="Skills AI can't eat">
+      {skills.slice(0, 3).map((s, i) => (
+        <span key={i} className="tag !static !opacity-100 inline-flex items-center gap-1.5" data-testid={`human-skill-${i}`}>
+          <Heart size={12} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {clipWords(s, 3, false)}
+        </span>
+      ))}
+    </div>
+  );
+};
 
 const BuildBanner = () => (
   <a
@@ -23,20 +41,18 @@ const BuildBanner = () => (
     rel="noreferrer"
     onClick={sfx.click}
     data-testid="build-with-ai-banner"
-    className="ring-focus rounded-[18px] px-3 py-2 flex items-center gap-3 justify-between transition-transform hover:-translate-y-0.5 md:w-[400px] shrink-0"
+    className="ring-focus h-16 shrink-0 rounded-[18px] px-3 flex items-center gap-3 transition-transform hover:-translate-y-0.5"
     style={{ background: "#7CE0B5", color: "#0E2A20" }}
   >
-    <span className="flex items-center gap-2.5 flex-1 min-w-0">
-      <span data-testid="oneup-icon" className="w-10 h-10 rounded-xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
-        <Heart size={16} className="text-[#FF7FB0] fill-[#FF7FB0]" />
-        <span className="font-fred font-semibold text-[13px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
-      </span>
-      <span className="flex flex-col min-w-0">
-        <span className="font-fred font-semibold text-[16px] leading-tight">Build with AI</span>
-        <span className="text-[13px] leading-snug">Don't compete with it. Make your first app on Emergent.</span>
-      </span>
+    <span data-testid="oneup-icon" className="w-11 h-11 rounded-xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
+      <Heart size={16} className="text-[#FF7FB0] fill-[#FF7FB0]" />
+      <span className="font-fred text-[13px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
     </span>
-    <span className="flex items-center gap-1.5 font-fred font-semibold text-[16px] shrink-0">
+    <span className="flex items-baseline gap-2 min-w-0 flex-1 whitespace-nowrap overflow-hidden">
+      <span className="font-fred text-[15px] min-[560px]:text-[17px] shrink-0">Build with AI</span>
+      <span className="text-[13px] min-[560px]:text-[15px] truncate">Make your first app on Emergent</span>
+    </span>
+    <span className="flex items-center gap-1.5 font-fred text-[15px] min-[560px]:text-[17px] shrink-0">
       <span data-testid="build-with-ai-stat">+∞ days</span><ArrowRight size={18} />
     </span>
   </a>
@@ -46,6 +62,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   const [pops, setPops] = useState([]);
   const flying = useRef(new Set());
   const pickedRef = useRef(picked);
+  const area = useRef(null);
   pickedRef.current = picked;
   const maxed = picked.length === powerUps.length;
 
@@ -63,47 +80,47 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
     Promise.race([desk.equip(i), new Promise((r) => setTimeout(r, 1200))]).then(() => { flying.current.delete(i); land(i); });
   };
   const tap = (i) => { sfx.click(); equip(i); };
-  const tapItem = tap;
-  const tapItemRef = useRef(tapItem);
-  tapItemRef.current = tapItem;
+  const tapRef = useRef(tap);
+  tapRef.current = tap;
 
   useEffect(() => {
-    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 1.15, 1.9); desk.talk("bot");
+    desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0, 0); desk.talk("bot");
     desk.setItemLabels(powerUps.map((p) => shortName(p.skill)));
     desk.showItems(pickedRef.current);
-    desk.setHandlers({ onTap: null, onItem: (i) => tapItemRef.current(i) });
+    desk.setHandlers({ onTap: null, onItem: (i) => tapRef.current(i) });
+    const sync = () => { const r = area.current?.getBoundingClientRect(); if (r) desk.setFrameRect({ top: r.top + (window.innerHeight < 760 ? 48 : 72), bottom: r.bottom }); };
+    sync();
+    const ro = new ResizeObserver(sync);
+    if (area.current) ro.observe(area.current);
+    window.addEventListener("resize", sync);
     const t = setTimeout(() => desk.talk(null), 1800);
-    return () => { clearTimeout(t); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
+    return () => { clearTimeout(t); ro.disconnect(); window.removeEventListener("resize", sync); desk.setFrameRect(null); desk.setHandlers({ onItem: null }); desk.hoverItem(null); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
       <Caption small who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
-      <section className="glass pointer-events-auto rise fixed z-20 bottom-0 inset-x-0 md:inset-x-6 md:mx-auto md:max-w-[1080px] max-h-[55dvh] md:max-h-[45dvh] overflow-y-auto no-scrollbar !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] md:px-6 flex flex-col gap-3 [&>*]:shrink-0" data-testid="powerup-step">
-        <div className="flex items-center gap-3 flex-wrap md:pr-[340px] min-h-[44px]">
-          <h2 className="font-fred font-semibold text-[20px] md:text-[22px]">Pick a power-up</h2>
+      <div ref={area} className="flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
+      <SkillTags skills={result.human_skills || []} />
+      <section className="glass pointer-events-auto rise shrink-0 w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
+        <div className="flex items-center gap-3 min-h-[44px]">
+          <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block">Pick a power-up</h2>
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
-          {result.mode === "quick" && <QuickTag />}
-        </div>
-          <div className="order-last sticky bottom-0 -mx-4 px-4 py-2 -mb-2 bg-[#1A1428] md:bg-transparent md:mx-0 md:px-0 md:py-0 md:mb-0 md:order-none md:absolute md:top-3 md:bottom-auto md:right-6 flex items-center gap-2 flex-wrap z-10">
+          {maxed
+            ? <span data-testid="max-level-banner" className="fade font-fred text-[13px] min-[560px]:text-[15px] text-[var(--accent)] whitespace-nowrap">Max level!</span>
+            : result.mode === "quick" && <span className="hidden md:inline-flex"><QuickTag /></span>}
+          <div className="ml-auto flex items-center gap-2">
             {result.mode === "quick" && (
-              <button className="pill !min-h-[44px] !px-4 text-[14px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> Personal roast</button>
+              <button className="pill !min-h-[44px] !px-3.5 !text-[13px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> <span className="hidden min-[400px]:inline">Roast me</span></button>
             )}
-            <button className="pill pill-primary !min-h-[44px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share my result <ArrowRight size={18} /></button>
+            <button className="pill pill-primary !min-h-[44px] !px-4 !text-[13px] min-[560px]:!text-[15px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share <ArrowRight size={17} /></button>
           </div>
-        {maxed && (
-          <div data-testid="max-level-banner" className="fade rounded-[16px] bg-[rgba(255,176,103,.14)] border border-[var(--accent)] px-3 py-1.5 font-extrabold text-[17px] text-[var(--accent)] text-center">
-            Max level! New score: {total.toLocaleString("en-US")} days
-          </div>
-        )}
-        <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} />
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <SkillStrip skills={result.human_skills} />
-          <BuildBanner />
         </div>
+        <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} />
+        <BuildBanner />
       </section>
       {pops.map((p) => (
-        <span key={p.id} className="floatup fixed z-30 pointer-events-none font-fred font-bold text-[26px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] whitespace-nowrap" style={{ left: p.x, top: p.y }} data-testid="plus-days-pop">
+        <span key={p.id} className="floatup fixed z-30 pointer-events-none font-fred text-[26px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] whitespace-nowrap" style={{ left: p.x, top: p.y }} data-testid="plus-days-pop">
           {p.txt}
         </span>
       ))}

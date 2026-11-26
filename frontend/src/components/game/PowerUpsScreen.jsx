@@ -82,7 +82,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   );
 
   return (
-    <Screen testid="powerups-screen">
+    <Screen testid="powerups-screen" fit={step === "A"}>
       <TopBar testid="powerups-hud" extra={extra} />
       {result.mode === "quick" && step !== "A" && <div className="pointer-events-auto flex justify-center mt-3"><QuickTag /></div>}
       {step === "A" ? (

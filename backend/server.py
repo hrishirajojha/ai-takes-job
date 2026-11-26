@@ -87,8 +87,8 @@ Return exactly this shape:
   "resume_words": ["5 real words or short phrases copied from their resume, max 18 chars each, buzzwords preferred"],
   "boss_lines": ["3 deadpan mid-career roasts about the JOB, max 90 chars each"],
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
-  "human_skills": ["2-3 things in their profile AI can't do well, MAX 4 WORDS each, e.g. 'Client wishes'"],
-  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
+  "human_skills": ["2-3 things in their profile AI can't do well, MAX 3 WORDS each, e.g. 'Client wishes'"],
+  "power_ups": [{"skill": "skill name, MAX 4 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 9 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
   "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
@@ -113,8 +113,8 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
   "resume_words": ["5 buzzwords typical for this role, max 18 chars each"],
   "boss_lines": ["3 deadpan mid-career roasts about what this JOB typically does, max 90 chars each"],
   "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
-  "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 4 WORDS each"],
-  "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
+  "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 3 WORDS each"],
+  "power_ups": [{"skill": "skill name, MAX 4 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 9 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
   "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
@@ -226,13 +226,13 @@ def sanitize(raw: dict) -> dict:
     pups = []
     for p in (raw.get("power_ups") or [])[:3]:
         if isinstance(p, dict):
-            pups.append({"skill": clip(words(p.get("skill"), 5), 40).upper(), "why": words(p.get("why"), 12),
-                         "first_step": words(p.get("first_step"), 14), "days_bonus": bonus(p.get("days_bonus"))})
+            pups.append({"skill": clip(words(p.get("skill"), 4), 40).upper(), "why": words(p.get("why"), 12),
+                         "first_step": words(p.get("first_step"), 9), "days_bonus": bonus(p.get("days_bonus"))})
     pups += FALLBACK_PUPS[len(pups):3]
     rwords = [clip(w, 18).upper() for w in (raw.get("resume_words") or []) if str(w).strip()][:5]
     while len(rwords) < 5:
         rwords.append(["SYNERGY", "STAKEHOLDERS", "Q3 ROADMAP", "STATUS UPDATE", "PER MY LAST EMAIL"][len(rwords)])
-    human = [words(h, 4) for h in (raw.get("human_skills") or []) if str(h).strip()][:3] or ["Reading the room"]
+    human = [words(h, 3) for h in (raw.get("human_skills") or []) if str(h).strip()][:3] or ["Reading the room"]
     lines = [clip(b, 90) for b in (raw.get("boss_lines") or []) if str(b).strip()][:3]
     lines += FALLBACK_LINES[len(lines):3]
     tasks = [clip(t, 40) for t in (raw.get("tasks_eaten") or []) if str(t).strip()][:3]
