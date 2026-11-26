@@ -44,7 +44,7 @@ export default function ScanningScreen({ ready, onFinish, quick }) {
       <TopBar testid="scan-hud" />
       <Caption who="The AI" text={current} testid="scan-current-line" />
       <div className="flex-1" />
-      <section className="glass pointer-events-auto mx-3 mb-4 md:mx-auto md:w-[480px] px-5 py-4 flex flex-col gap-2" data-testid="scan-log" aria-hidden="true">
+      <section className="glass lp-full pointer-events-auto mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] px-5 py-4 flex flex-col gap-2" data-testid="scan-log" aria-hidden="true">
         <div className="flex items-center justify-between text-[14px] text-[var(--muted)]">
           <span className="font-fred font-semibold text-[var(--cyan)]" data-testid="scan-target-area">Scanning…</span>
           <span>{quick ? "Quick play" : "Full scan"}</span>

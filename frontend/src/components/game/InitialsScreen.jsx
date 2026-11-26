@@ -7,7 +7,7 @@ import { sfx } from "../../lib/sound";
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 const Arrow = ({ up, onClick, testid }) => (
-  <button onClick={onClick} data-testid={testid} aria-label={up ? "Next letter" : "Previous letter"} className="ring-focus w-14 h-11 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--accent)]">
+  <button onClick={onClick} data-testid={testid} aria-label={up ? "Next letter" : "Previous letter"} className="ring-focus w-16 h-12 rounded-full bg-[rgba(255,244,234,.06)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--accent)]">
     {up ? <ChevronUp size={26} /> : <ChevronDown size={26} />}
   </button>
 );
@@ -43,9 +43,9 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
     <Screen testid="initials-screen">
       <TopBar testid="initials-hud" />
       <Caption who="The AI" text="What should I call you? Three letters, for the hi-score table." testid="initials-caption" />
-      <div className="flex-1 min-h-[42vh]" />
-      <section className="glass pointer-events-auto rise mx-3 mb-4 md:mx-auto md:w-[480px] p-5 md:p-7 flex flex-col items-center gap-4">
-        <h1 className="font-fred font-semibold text-[24px]">Enter your initials</h1>
+      <div className="flex-1 min-h-0" />
+      <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] p-4 md:p-7 flex flex-col items-center gap-3">
+        <h1 className="font-fred font-semibold text-[20px] md:text-[24px] lp-hide">Enter your initials</h1>
         <div className="flex gap-3 md:gap-4" data-testid="initials-slots">
           {l.map((c, i) => (
             <div key={i} className="flex flex-col items-center">
@@ -61,7 +61,7 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
                 onFocus={(e) => e.target.select()}
                 inputMode="text"
                 autoCapitalize="characters"
-                className="font-fred font-bold w-[78px] h-[88px] md:w-[88px] md:h-[100px] text-center text-[48px] rounded-[22px] bg-[rgba(255,244,234,.07)] text-[var(--fg)] outline-none border-2 border-transparent focus:border-[var(--accent)] caret-transparent"
+                className="font-fred font-bold w-[78px] h-[76px] md:w-[88px] md:h-[100px] text-center text-[44px] rounded-[22px] bg-[rgba(255,244,234,.07)] text-[var(--fg)] outline-none border-2 border-transparent focus:border-[var(--accent)] caret-transparent"
               />
               <Arrow onClick={() => bump(i, -1)} testid={`initials-down-${i}`} />
             </div>
@@ -69,7 +69,7 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
         </div>
         <div className="flex gap-3 w-full">
           <button className="pill" onClick={() => { sfx.click(); onBack(); }} data-testid="initials-back-button"><ArrowLeft size={18} /> Back</button>
-          <button className="pill pill-primary flex-1" onClick={done} data-testid="initials-ok-button">That's me <ArrowRight size={18} /></button>
+          <button className="pill pill-primary flex-1 !px-4" onClick={done} data-testid="initials-ok-button">That's me <ArrowRight size={18} /></button>
         </div>
       </section>
     </Screen>

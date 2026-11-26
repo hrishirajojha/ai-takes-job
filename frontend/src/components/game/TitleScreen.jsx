@@ -16,10 +16,10 @@ const shortJob = (j) => tc(j).replace(/^(Senior|Junior|Lead|Principal|Head Of|Ch
 const LinkedInHelp = () => (
   <Popover>
     <PopoverTrigger asChild>
-      <button data-testid="linkedin-pdf-help-link" className="text-[14px] text-[var(--cyan)] underline underline-offset-4 min-h-[36px]">How to get your LinkedIn PDF</button>
+      <button data-testid="linkedin-pdf-help-link" className="text-[14px] text-[var(--cyan)] underline underline-offset-4 min-h-[48px]">How to get your LinkedIn PDF</button>
     </PopoverTrigger>
     <PopoverContent data-testid="linkedin-pdf-help-popup" className="glass !rounded-[20px] text-[var(--fg)] w-[290px] p-4 text-[15px]">
-      <p>On LinkedIn (desktop): open your profile → More → Save to PDF. Then drop it here.</p>
+      <p>On LinkedIn: open your profile → More → Save to PDF. Then upload it here (Files, Drive and Downloads all work).</p>
       <p className="text-[var(--mint)] mt-2">On mobile? Just type your job title.</p>
     </PopoverContent>
   </Popover>
@@ -33,6 +33,15 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const on = () => setKb(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    vv.addEventListener("resize", on); vv.addEventListener("scroll", on);
+    return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
+  }, []);
+  const phone = typeof window !== "undefined" && window.innerWidth < 560;
   const fileRef = useRef(null);
   const timers = useRef([]);
   const busyRef = useRef(false);
@@ -47,7 +56,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     desk.setHandlers({ onTap: null, onItem: null, onDesk: () => !busyRef.current && fileRef.current?.click(), onMonitor: () => { sfx.click(); setZoom(true); } });
     later(500, () => say("bot", "Hi. I'm the new hire."));
     later(2600, () => {
-      say("bot", initialMode === "full" ? "Drop your resume on the desk. I'll read it." : "What's your job?");
+      say("bot", initialMode === "full" ? (window.innerWidth < 560 ? "Upload your resume PDF. I'll read it." : "Drop your resume on the desk. I'll read it.") : "What's your job?");
       setAsked(true);
       if (initialMode === "full") { desk.deskGlow(true); later(1800, () => desk.deskGlow(false)); }
     });
@@ -102,13 +111,13 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
       {drag && <div className="fixed inset-x-0 top-[45%] z-20 text-center font-fred font-semibold text-[22px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.8)] pointer-events-none" data-testid="drop-hint">Drop it on the desk</div>}
       <div className="flex-1" />
       {zoom ? (
-        <div className="pointer-events-auto flex justify-center pb-8">
+        <div className="pointer-events-auto flex justify-center pb-[calc(env(safe-area-inset-bottom,0px)+24px)]">
           <button className="pill" onClick={() => { sfx.click(); setZoom(false); }} data-testid="monitor-back-button"><ArrowLeft size={18} /> Back</button>
         </div>
       ) : (
-        <section className={`pointer-events-auto flex flex-col items-center gap-2 px-3 pb-5 ${asked ? "rise" : "invisible"}`} data-testid="reply-area">
+        <section style={{ transform: kb ? `translateY(-${kb}px)` : undefined }} className={`pointer-events-auto flex flex-col items-center gap-1.5 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] transition-transform ${asked ? "rise" : "invisible"}`} data-testid="reply-area">
           {team && <span className="rounded-full bg-[var(--mint)] text-[#0E2A20] px-4 py-1.5 text-[14px] font-extrabold" data-testid="team-join-banner">Team mode: joining {team.name} ({team.code})</span>}
-          <form onSubmit={submit} className="w-[min(94vw,560px)] flex items-center gap-2 rounded-full bg-[rgba(30,24,44,.9)] border border-[rgba(255,244,234,.22)] pl-6 pr-2 py-2 shadow-[0_18px_40px_-16px_rgba(0,0,0,.9)] focus-within:border-[var(--accent)]">
+          <form onSubmit={submit} className="w-full max-w-[560px] flex items-center gap-2 rounded-full bg-[rgba(30,24,44,.9)] border border-[rgba(255,244,234,.22)] pl-6 pr-2 py-2 shadow-[0_18px_40px_-16px_rgba(0,0,0,.9)] focus-within:border-[var(--accent)]">
             <input
               data-testid="quick-play-job-input"
               aria-label="Your job title"
@@ -117,22 +126,31 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
               disabled={busy}
               onChange={(e) => setJob(e.target.value)}
               placeholder="Type your job title…"
-              className="font-extrabold text-[22px] bg-transparent flex-1 min-w-0 outline-none text-[var(--fg)] placeholder:text-[#8f84a3]"
+              enterKeyHint="send"
+              autoComplete="organization-title"
+              className="font-extrabold text-[20px] min-[560px]:text-[22px] min-h-[48px] bg-transparent flex-1 min-w-0 outline-none text-[var(--fg)] placeholder:text-[#8f84a3]"
             />
             <button type="submit" data-testid="quick-play-start-button" disabled={job.trim().length < 2 || busy} aria-label="Send" className="ring-focus w-12 h-12 shrink-0 rounded-full bg-[var(--accent)] text-[var(--ink)] flex items-center justify-center disabled:opacity-40 transition-transform hover:scale-105">
               <SendHorizontal size={20} />
             </button>
           </form>
-          <p className="text-[15px] text-[var(--fg)] text-center drop-shadow-[0_2px_6px_rgba(0,0,0,.8)]">
-            or{" "}
-            <button data-testid="resume-coin-slot-dropzone" onClick={() => fileRef.current?.click()} className="underline underline-offset-4 decoration-[var(--accent)] font-extrabold">drop your resume on the desk</button>{" "}
-            for a personal roast
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 text-[13px] text-[var(--muted)]">
+          {phone ? (
+            <p className="text-[15px] text-[var(--fg)] text-center drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] flex items-center gap-1.5">
+              or
+              <button data-testid="resume-coin-slot-dropzone" onClick={() => fileRef.current?.click()} className="pill !min-h-[48px] !px-4 !text-[13px]">Upload resume PDF</button>
+            </p>
+          ) : (
+            <p className="text-[15px] text-[var(--fg)] text-center drop-shadow-[0_2px_6px_rgba(0,0,0,.8)]">
+              or{" "}
+              <button data-testid="resume-coin-slot-dropzone" onClick={() => fileRef.current?.click()} className="underline underline-offset-4 decoration-[var(--accent)] font-extrabold min-h-[48px]">drop your resume on the desk</button>{" "}
+              for a personal roast
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 text-[14px] text-[var(--muted)]">
             <LinkedInHelp />
-            <span className="flex items-center gap-1.5 text-[var(--mint)]" data-testid="privacy-note"><Lock size={13} /> We read it once. We don't keep it.</span>
+            <span className="flex items-center gap-1.5 text-[var(--mint)]" data-testid="privacy-note"><Lock size={14} /> We read it once. We don't keep it.</span>
           </div>
-          <span className="text-[12px] text-[var(--muted)]" data-testid="title-footer">Tap the monitor for hi-scores · © 2026 Built on Emergent</span>
+          <span className="text-[14px] text-[var(--muted)] text-center" data-testid="title-footer">Tap the monitor for hi-scores · © 2026 Built on Emergent</span>
           <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" data-testid="resume-file-input" onChange={(e) => takeFile(e.target.files?.[0])} />
         </section>
       )}

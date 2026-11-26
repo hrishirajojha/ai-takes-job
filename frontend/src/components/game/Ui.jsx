@@ -7,7 +7,7 @@ import { setSoundOn, soundStore, sfx } from "../../lib/sound";
 export const frame = (shot, lift = 0, liftPortrait = lift) => desk.setShot(shot, window.innerHeight > window.innerWidth ? liftPortrait : lift);
 
 export const Screen = ({ testid, children, fit = false }) => (
-  <main data-testid={testid} className={`relative z-10 ${fit ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"} flex flex-col pointer-events-none`}>{children}</main>
+  <main data-testid={testid} data-fit={fit || undefined} className="lp-screen relative z-10 h-[100dvh] overflow-hidden pt-[env(safe-area-inset-top,0px)] flex flex-col pointer-events-none">{children}</main>
 );
 
 export const SoundButton = () => {
@@ -18,7 +18,7 @@ export const SoundButton = () => {
       aria-label={on ? "Sound on. Turn off" : "Sound off. Turn on"}
       aria-pressed={on}
       onClick={() => { setSoundOn(!on); sfx.click(); }}
-      className="pill !px-0 w-11 sm:w-12"
+      className="pill !px-0 w-12"
     >
       {on ? <Volume2 size={20} /> : <VolumeX size={20} className="text-[var(--muted)]" />}
     </button>
@@ -29,7 +29,8 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
   <header data-testid={testid} className="pointer-events-auto flex items-center justify-between gap-3 px-4 md:px-8 pt-4 md:pt-5">
     <span className="font-fred font-semibold text-[14px] sm:text-[15px] md:text-[17px] flex items-center gap-2 min-w-0">
       <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)] shrink-0" />
-      <span className="truncate wordmark">Days Before AI</span>
+      <span className={`truncate wordmark ${extra ? "hidden min-[440px]:inline lp-hide" : ""}`}>Days Before AI</span>
+      {extra && <span className="sr-only min-[440px]:hidden">Days Before AI</span>}
     </span>
     <div className="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0">{extra}<SoundButton /></div>
   </header>
@@ -37,10 +38,10 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
 
 export const Caption = ({ who, text, testid = "caption", small = false, bottom = false }) =>
   text ? (
-    <div className={`fixed left-1/2 -translate-x-1/2 ${bottom ? "bottom-[calc(env(safe-area-inset-bottom,0px)+84px)]" : "top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px]"} z-20 w-max max-w-[min(88vw,560px)] pointer-events-none`} aria-live="polite">
+    <div className={`cap-wrap fixed left-1/2 -translate-x-1/2 ${bottom ? "bottom-[calc(env(safe-area-inset-bottom,0px)+84px)]" : "top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px]"} z-20 w-max max-w-[min(92vw,560px)] pointer-events-none`} aria-live="polite">
       <div key={text} className={`caption fade${small ? " caption-sm" : ""}`} data-testid={testid}>
         {who && <span className="who" data-testid={`${testid}-speaker`}>{who}</span>}
-        <span data-testid={`${testid}-text`}>{text}</span>
+        <span className="cap-text" data-testid={`${testid}-text`}>{text}</span>
       </div>
     </div>
   ) : null;

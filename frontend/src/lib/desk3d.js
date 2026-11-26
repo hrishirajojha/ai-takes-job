@@ -468,7 +468,7 @@ export function mountDesk(canvas) {
     }
   } catch (e) { composer = null; }
   if (!composer) renderer.outputEncoding = THREE.sRGBEncoding;
-  const lite = () => { composer = null; bokehPass = null; renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = false; };
+  const lite = () => { composer = null; bokehPass = null; renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = false; bokeh.forEach((b, i) => { b.visible = i < 8; }); };
 
   // ---------- state ----------
   const st = { happyT: -9, hover: null, shot: "title", talking: null, speaker: null, mood: "", mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
@@ -488,9 +488,11 @@ export function mountDesk(canvas) {
 
   const placeCamera = () => {
     const portrait = camera.aspect < 1;
-    const fit = st.rect ? Math.min(1.6, Math.max(1, h / Math.max(80, st.rect.bottom - st.rect.top))) : 1;
+    const lp = w > h && h <= 500;
+    const fit = (st.rect ? Math.min(1.6, Math.max(1, h / Math.max(80, st.rect.bottom - st.rect.top))) : 1) * (lp ? 1.2 : 1);
     const extra = (portrait ? 1.5 : 1) * (EXTRA[st.shot] || [1, 1])[portrait ? 1 : 0] * fit;
-    if (st.rect) camera.setViewOffset(w, h, 0, h / 2 - (st.rect.top + st.rect.bottom) / 2, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    const offX = lp ? w * 0.225 : 0, offY = st.rect && !lp ? h / 2 - (st.rect.top + st.rect.bottom) / 2 : 0;
+    if (offX || offY) camera.setViewOffset(w, h, offX, offY, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
     const look = camLook.clone(), dir = camPos.clone().sub(look);
     camera.position.copy(look.clone().add(dir.multiplyScalar(extra)));
     if (portrait) { look.y += 0.3; camera.position.y += 0.3; }

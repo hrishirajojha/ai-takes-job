@@ -12,7 +12,7 @@ const useBot = (mode) => useEffect(() => {
 }, [mode]);
 
 const Card = ({ children }) => (
-  <section className="glass pointer-events-auto rise mx-3 mb-4 md:mx-auto md:w-[480px] p-6 md:p-7 flex flex-col items-center gap-4 text-center">{children}</section>
+  <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] p-6 md:p-7 flex flex-col items-center gap-4 text-center">{children}</section>
 );
 
 export const NotResumeScreen = ({ message, notJob, onRetry }) => {

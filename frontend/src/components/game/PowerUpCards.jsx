@@ -61,7 +61,7 @@ const Peek = ({ p, i, n }) => (
   <div
     role="tooltip"
     data-testid="powerup-why-popover"
-    className="fade absolute bottom-[calc(100%+8px)] z-30 pointer-events-none rounded-[16px] px-3.5 py-2.5 text-[13px] min-[560px]:text-[14px] leading-snug bg-[rgba(26,20,38,.95)] border border-[rgba(255,244,234,.16)] shadow-[0_12px_30px_-12px_rgba(0,0,0,.8)] left-0 right-0 min-[560px]:right-auto min-[560px]:w-[calc((100%-24px)/3)]"
+    className="lp-pop fade absolute bottom-[calc(100%+8px)] z-30 pointer-events-none rounded-[16px] px-3.5 py-2.5 text-[13px] min-[560px]:text-[14px] leading-snug bg-[rgba(26,20,38,.95)] border border-[rgba(255,244,234,.16)] shadow-[0_12px_30px_-12px_rgba(0,0,0,.8)] left-0 right-0 min-[560px]:right-auto min-[560px]:w-[calc((100%-24px)/3)]"
     style={{ left: `calc(${i} * ((100% - 24px) / ${n} + 12px))` }}
   >
     <span className="block" data-testid={`powerup-why-${i}`}>{p.why}</span>
@@ -103,13 +103,13 @@ export const PowerUpCards = ({ powerUps, picked, onTap }) => {
 
   return (
     <div className="relative">
-      {peek !== null && powerUps[peek] && <Peek p={powerUps[peek]} i={min560() ? peek : 0} n={powerUps.length} />}
-      <div ref={wrap} onScroll={onScroll} className="flex items-stretch gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar min-[560px]:grid min-[560px]:grid-cols-3 min-[560px]:overflow-visible" data-testid="powerup-cards">
+      {peek !== null && powerUps[peek] && <Peek p={powerUps[peek]} i={min560() && window.innerHeight > 500 ? peek : 0} n={powerUps.length} />}
+      <div ref={wrap} onScroll={onScroll} className="lp-carousel flex items-stretch gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar min-[560px]:grid min-[560px]:grid-cols-3 min-[560px]:overflow-visible" data-testid="powerup-cards">
         {powerUps.map((p, i) => (
           <PowerCard key={i} p={p} i={i} picked={picked.includes(i)} onTap={onTap} onPeek={onPeek} />
         ))}
       </div>
-      <div className="flex justify-center gap-2 mt-2 min-[560px]:hidden" data-testid="powerup-dots">
+      <div className="flex justify-center gap-2 mt-2 min-[560px]:hidden lp-flex" data-testid="powerup-dots">
         {powerUps.map((_, i) => (
           <button key={i} aria-label={`Show power-up ${i + 1}`} onClick={() => go(i)} className="w-6 h-4 flex items-center justify-center" data-testid={`powerup-dot-${i}`}>
             <span className={`block rounded-full transition-[width,background-color] ${slide === i ? "w-4 bg-[var(--accent)]" : "w-2 bg-[rgba(255,244,234,.35)]"} h-2`} />

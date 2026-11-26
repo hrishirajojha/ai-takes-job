@@ -103,20 +103,20 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   return (
     <>
       <Caption small who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
-      <div ref={area} className="flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
+      <div ref={area} className="lp-hide flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
       <SkillTags skills={result.human_skills || []} area={area} />
-      <section className="glass pointer-events-auto rise shrink-0 w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
+      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
         <div className="flex items-center gap-3 min-h-[44px]">
-          <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block">Pick a power-up</h2>
+          <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block lp-hide">Pick a power-up</h2>
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
           {maxed
             ? <span data-testid="max-level-banner" className="fade font-fred text-[13px] min-[560px]:text-[15px] text-[var(--accent)] whitespace-nowrap">Max level!</span>
-            : result.mode === "quick" && <span className="hidden md:inline-flex"><QuickTag /></span>}
+            : result.mode === "quick" && <span className="hidden md:inline-flex lp-hide"><QuickTag /></span>}
           <div className="ml-auto flex items-center gap-2">
             {result.mode === "quick" && (
-              <button className="pill !min-h-[44px] !px-3.5 !text-[13px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> <span className="hidden min-[400px]:inline">Roast me</span></button>
+              <button className="pill !min-h-[48px] !px-3.5 !text-[13px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> <span className="hidden min-[400px]:inline">Roast me</span></button>
             )}
-            <button className="pill pill-primary !min-h-[44px] !px-4 !text-[13px] min-[560px]:!text-[15px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share <ArrowRight size={17} /></button>
+            <button className="pill pill-primary !min-h-[48px] !px-4 !text-[13px] min-[560px]:!text-[15px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share <ArrowRight size={17} /></button>
           </div>
         </div>
         <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} />

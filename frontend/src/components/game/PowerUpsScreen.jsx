@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { Trophy } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "../ui/sheet";
 import { CountUp, QuickTag, Screen, TopBar } from "./Ui";
 import { PortraitCard, LinkCard } from "./ShareCards";
 import { ScoreTable } from "./Leaderboard";
@@ -20,18 +20,30 @@ const download = (url, name) => {
 };
 
 const HiScores = ({ open, onOpenChange, rows, title }) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent data-testid="hiscores-dialog" className="glass !rounded-[28px] text-[var(--fg)] max-w-[620px] w-[calc(100%-24px)] p-5 md:p-7 [&>button]:text-[var(--fg)]">
-      <DialogTitle className="font-fred font-semibold text-[22px]">{title}</DialogTitle>
-      <DialogDescription className="sr-only">Hi-score table</DialogDescription>
-      <ScoreTable rows={rows} testid="result-leaderboard" />
-    </DialogContent>
-  </Dialog>
+  <Sheet open={open} onOpenChange={onOpenChange}>
+    <SheetContent side="bottom" data-testid="hiscores-dialog" className="glass h-[100dvh] md:h-[min(100dvh,720px)] !rounded-b-none md:!rounded-t-[28px] !border-0 text-[var(--fg)] p-0 flex flex-col [&>button]:text-[var(--fg)] [&>button]:w-12 [&>button]:h-12 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:top-[calc(env(safe-area-inset-top,0px)+10px)] [&>button]:right-3 [&>button]:opacity-100">
+      <div className="px-5 pt-[calc(env(safe-area-inset-top,0px)+18px)] pb-3 pr-16 md:max-w-[680px] md:mx-auto md:w-full">
+        <SheetTitle className="font-fred text-[20px] text-[var(--fg)] truncate">{title}</SheetTitle>
+        <SheetDescription className="sr-only">Hi-score table</SheetDescription>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] md:max-w-[680px] md:mx-auto md:w-full" data-testid="hiscores-list">
+        <ScoreTable rows={rows} testid="result-leaderboard" />
+      </div>
+    </SheetContent>
+  </Sheet>
 );
+
+const canShareFiles = () => {
+  try { return !!navigator.canShare?.({ files: [new File([""], "x.png", { type: "image/png" })] }); } catch { return false; }
+};
+const isPhone = () => window.matchMedia("(max-width: 559px), (pointer: coarse)").matches;
+const toBlob = async (url) => (await fetch(url)).blob();
 
 export default function PowerUpsScreen({ result, team, globalScores, onTeam, onRestart, onFullScan }) {
   const portraitRef = useRef(null);
   const linkRef = useRef(null);
+  const storyRef = useRef(null);
+  const cached = useRef(null);
   const [step, setStep] = useState("A");
   const [busy, setBusy] = useState(false);
   const [scoresOpen, setScoresOpen] = useState(false);
@@ -54,29 +66,59 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
+  const opts = { pixelRatio: 1, cacheBust: true };
+  const mainCard = async () => {
+    if (cached.current?.total === total) return cached.current.url;
+    await document.fonts.ready;
+    const story = isPhone();
+    const url = await toPng(story ? storyRef.current : portraitRef.current, { ...opts, width: 1080, height: story ? 1920 : 1350 });
+    cached.current = { total, url, story };
+    return url;
+  };
+  useEffect(() => {
+    if (step !== "B" || !still) return undefined;
+    const t = setTimeout(() => { mainCard().catch(() => null); }, 700);
+    return () => clearTimeout(t);
+  }, [step, still, total]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const downloadCards = async () => {
     sfx.click();
     setBusy(true);
     try {
       await document.fonts.ready;
-      const opts = { pixelRatio: 1, cacheBust: true };
+      download(await toPng(storyRef.current, { ...opts, width: 1080, height: 1920 }), `game-over-${total}-days-story.png`);
       download(await toPng(portraitRef.current, { ...opts, width: 1080, height: 1350 }), `game-over-${total}-days.png`);
       download(await toPng(linkRef.current, { ...opts, width: 1200, height: 627 }), "office-hi-scores.png");
       sfx.jackpot();
-      toast.success("2 share cards saved");
+      toast.success("3 share cards saved");
     } catch {
       toast.error("Couldn't make the cards. Try again.");
     }
     setBusy(false);
   };
 
+  const nativeShare = async () => {
+    sfx.click();
+    try {
+      setBusy(true);
+      const url = await mainCard();
+      const file = new File([await toBlob(url)], `game-over-${total}-days.png`, { type: "image/png" });
+      setBusy(false);
+      await navigator.share({ files: [file], title: "Days Before AI Takes Your Job", text: msg });
+      return true;
+    } catch (e) {
+      setBusy(false);
+      return e?.name === "AbortError";
+    }
+  };
+
   const extra = (
     <>
-      <span className="pill !min-h-[44px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-1.5" data-testid="powerups-hud-days">
-        Continue? <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline">days</span>
+      <span className="pill !min-h-[48px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-1.5" data-testid="powerups-hud-days">
+        Continue? <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline lp-hide">days</span>
       </span>
-      <button className="pill !min-h-[44px] !px-0 w-11 sm:w-auto sm:!px-4 text-[15px]" onClick={() => { sfx.click(); setScoresOpen(true); }} data-testid="hud-hiscores-button">
-        <Trophy size={16} /> <span className="hidden sm:inline">Hi-scores</span>
+      <button className="pill !min-h-[48px] !px-0 w-12 sm:w-auto sm:!px-4 text-[15px] lp-icon" aria-label="Hi-scores" onClick={() => { sfx.click(); setScoresOpen(true); }} data-testid="hud-hiscores-button">
+        <Trophy size={16} /> <span className="hidden sm:inline lp-hide">Hi-scores</span>
       </button>
     </>
   );
@@ -84,15 +126,16 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   return (
     <Screen testid="powerups-screen" fit={step === "A"}>
       <TopBar testid="powerups-hud" extra={extra} />
-      {result.mode === "quick" && step !== "A" && <div className="pointer-events-auto flex justify-center mt-3"><QuickTag /></div>}
+      {result.mode === "quick" && step !== "A" && <div className="pointer-events-auto hidden md:flex justify-center mt-3 lp-hide"><QuickTag /></div>}
       {step === "A" ? (
         <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
       ) : (
-        <ShareStep result={result} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
+        <ShareStep result={result} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
       )}
       <HiScores open={scoresOpen} onOpenChange={setScoresOpen} rows={rows} title={team ? `Office hi-scores · ${team.name}` : "Longest survivors"} />
       <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
         <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} still={still} />
+        <PortraitCard ref={storyRef} tall r={result} host={host} levelled={levelled} still={still} />
         <LinkCard ref={linkRef} rows={rows} host={host} title={team ? team.name : "days left"} still={still} />
       </div>
     </Screen>

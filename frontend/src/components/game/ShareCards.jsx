@@ -8,12 +8,12 @@ const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");
 
-export const PortraitCard = forwardRef(({ r, host, levelled, still }, ref) => {
+export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false }, ref) => {
   const days = levelled ? levelled.to : r.days;
   const tools = r.tools || [];
   return (
-    <div ref={ref} style={{ width: 1080, height: 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
-      <div style={{ height: 720, position: "relative", background: bgOf(still) }}>
+    <div ref={ref} style={{ width: 1080, height: tall ? 1920 : 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
+      <div style={{ height: tall ? 1080 : 720, position: "relative", background: bgOf(still) }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <span style={{ ...F, fontWeight: 700, fontSize: 58, lineHeight: 1.02 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
@@ -37,7 +37,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still }, ref) => {
           </div>
         )}
       </div>
-      <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", marginTop: -70, position: "relative", gap: 8, textAlign: "center" }}>
+      <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: tall ? "center" : "flex-start", marginTop: -70, position: "relative", gap: tall ? 22 : 8, textAlign: "center" }}>
         <span style={{ ...F, fontSize: 38, color: "#FFB067", lineHeight: 1.15 }}>{tools.length ? `${tools[0].name} takes my job in ${n(r.days)} days` : `Game over, ${tc(r.job_title)}. Continue?`}</span>
         {levelled && <span style={{ fontSize: 30, color: "#7CE0B5" }}>Started at {n(levelled.from)} → levelled up to {n(levelled.to)} days</span>}
         <span style={{ ...F, fontWeight: 700, fontSize: days > 9999 ? 190 : 220, lineHeight: 1 }}>{n(days)}<span style={{ fontSize: 72, color: "#FFB067" }}> days</span></span>
@@ -50,7 +50,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still }, ref) => {
         </div>
         {tools.length > 0 && <span style={{ fontSize: 22, color: "#CFC3DD", fontWeight: 700 }}>{TOOL_DISCLAIMER}</span>}
       </div>
-      <div style={{ margin: "0 44px 44px", height: 170, borderRadius: 40, background: "#2A1F3D", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 48px" }}>
+      <div style={{ margin: tall ? "0 44px 120px" : "0 44px 44px", height: 170, borderRadius: 40, background: "#2A1F3D", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 48px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ ...F, fontSize: 40 }}>Can you last longer?</span>
           <span style={{ fontSize: 26, color: "#CFC3DD" }}>{host.toLowerCase()}</span>
