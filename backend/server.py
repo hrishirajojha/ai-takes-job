@@ -57,7 +57,13 @@ class Score(BaseDocument):
     days: int
     mode: str = "full"
     team_code: Optional[str] = None
+    base_days: Optional[int] = None
+    bonus_cap: Optional[int] = None
     created_at: str
+
+
+class Boost(BaseModel):
+    days: int
 
 
 class Team(BaseDocument):
@@ -329,10 +335,12 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     code = (team_code or "").strip().upper() or None
     if code and not await db.teams.find_one({"code": code}):
         code = None
+    cap = sum(int(p.get("days_bonus") or (120, 180, 240)[i % 3]) for i, p in enumerate(result.get("power_ups", [])))
     score = Score(initials=result["initials"], job_title=result["job_title"], days=result["days"],
-                  mode=result["mode"], team_code=code, created_at=now_iso())
+                  mode=result["mode"], team_code=code, base_days=result["days"], bonus_cap=cap, created_at=now_iso())
     res = await db.scores.insert_one(score.to_mongo())
     result["score_id"] = str(res.inserted_id)
+    result["rank"] = await db.scores.count_documents({"days": {"$gt": result["days"]}}) + 1
     result["team_code"] = code
     return result
 
@@ -345,6 +353,21 @@ async def top_scores(query: dict, limit: int):
 @api.get("/leaderboard")
 async def leaderboard():
     return {"scores": await top_scores({}, 5)}
+
+
+@api.post("/scores/{score_id}/boost")
+async def boost_score(score_id: str, body: Boost):
+    if not ObjectId.is_valid(score_id):
+        raise HTTPException(404, "Score not found")
+    doc = await db.scores.find_one({"_id": ObjectId(score_id)})
+    if not doc:
+        raise HTTPException(404, "Score not found")
+    base = int(doc.get("base_days") or doc["days"])
+    cap = int(doc.get("bonus_cap") or 0)
+    days = max(base, min(base + cap, int(body.days)))
+    await db.scores.update_one({"_id": doc["_id"]}, {"$set": {"days": days}})
+    rank = await db.scores.count_documents({"days": {"$gt": days}}) + 1
+    return {"days": days, "rank": rank}
 
 
 def make_code():
@@ -431,6 +454,7 @@ def render_og(rows, team_name: Optional[str], host: str) -> bytes:
                 if rnd.random() > 0.72:
                     d.rectangle([wx, wy, wx + 8, wy + 10], fill="#FFD27A" if rnd.random() > 0.2 else "#8FE3FF")
     d.text((44, 44), "Days Before AI", font=fr(30), fill="#FFF4EA")
+    d.text((44, 84), "Takes Your Job", font=fr(30), fill="#FFB067")
     d.text((44, 80), "Takes Your Job", font=fr(30), fill="#FFB067")
     y = 300
     for line in ["Who in your", "team goes", "first?"]:

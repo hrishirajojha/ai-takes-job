@@ -36,7 +36,7 @@ const PowerCard = ({ p, i, picked, onTap, onPeek }) => {
       aria-label={`${name} power-up: ${titleCase(p.skill)}, plus ${p.days_bonus} days. ${p.why}`}
       onClick={() => { onTap(i); onPeek(i, true); }}
       onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)} onFocus={() => hover(true)} onBlur={() => hover(false)}
-      className="pcard ring-focus relative snap-center shrink-0 w-full min-[560px]:w-auto max-h-[150px] rounded-[20px] text-left p-[14px] flex flex-col justify-start gap-1.5 overflow-hidden"
+      className="pcard ring-focus relative snap-center shrink-0 w-full min-[560px]:w-auto max-h-[160px] rounded-[20px] text-left p-[14px] flex flex-col justify-start gap-1.5 overflow-hidden"
       style={{ background: picked ? `${col}14` : "rgba(255,244,234,.05)", border: `2px solid ${col}${picked ? "" : "66"}`, boxShadow: picked ? `0 10px 28px -14px ${col}` : "none" }}
     >
       <span className="flex items-center gap-2.5 min-w-0">
@@ -44,13 +44,13 @@ const PowerCard = ({ p, i, picked, onTap, onPeek }) => {
         <span className="font-fred text-[18px] leading-[1.15] line-clamp-2 min-w-0" data-testid={`powerup-skill-${i}`}>{titleCase(p.skill)}</span>
       </span>
       <span className="flex items-center gap-2 text-[13px] min-[560px]:text-[14px]">
-        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} days{picked ? " ✓" : ""}</span>
+        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>+{p.days_bonus} days</span>
         <span className="font-fred text-[13px] rounded-full px-2 py-px" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
         {picked
           ? <span className="ml-auto inline-flex items-center gap-1 text-[var(--mint)]" data-testid={`powerup-equipped-${i}`}>Equipped <Check size={13} /></span>
           : <span className="ml-auto text-[var(--muted)]" data-testid={`powerup-tap-hint-${i}`}>Tap to equip</span>}
       </span>
-      <span className="block truncate text-[13px] min-[560px]:text-[14px] text-[var(--muted)] [@media(max-height:759px)]:hidden" data-testid={`powerup-step-${i}`}>
+      <span className="line-clamp-2 text-[13px] min-[560px]:text-[14px] leading-snug text-[var(--muted)] [@media(max-height:759px)]:hidden" data-testid={`powerup-step-${i}`}>
         <b className="font-extrabold" style={{ color: col }}>This week: </b>{p.first_step}
       </span>
     </button>
@@ -61,7 +61,7 @@ const Peek = ({ p, i, n }) => (
   <div
     role="tooltip"
     data-testid="powerup-why-popover"
-    className="lp-pop fade absolute bottom-[calc(100%+8px)] z-30 pointer-events-none rounded-[16px] px-3.5 py-2.5 text-[13px] min-[560px]:text-[14px] leading-snug bg-[rgba(26,20,38,.95)] border border-[rgba(255,244,234,.16)] shadow-[0_12px_30px_-12px_rgba(0,0,0,.8)] left-0 right-0 min-[560px]:right-auto min-[560px]:w-[calc((100%-24px)/3)]"
+    className="lp-pop fade absolute top-[calc(100%+8px)] z-30 pointer-events-none rounded-[16px] px-3.5 py-2.5 text-[13px] min-[560px]:text-[14px] leading-snug bg-[rgba(26,20,38,.95)] border border-[rgba(255,244,234,.16)] shadow-[0_12px_30px_-12px_rgba(0,0,0,.8)] left-0 right-0 min-[560px]:right-auto min-[560px]:w-[calc((100%-24px)/3)]"
     style={{ left: `calc(${i} * ((100% - 24px) / ${n} + 12px))` }}
   >
     <span className="block" data-testid={`powerup-why-${i}`}>{p.why}</span>

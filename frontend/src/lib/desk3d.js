@@ -1,9 +1,9 @@
 const SHOTS = {
   wide: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
-  you: { pos: [-0.1, 2.1, 3.5], look: [-0.42, 1.82, -0.35], fov: 28 },
+  you: { pos: [-0.1, 2.25, 3.6], look: [-0.42, 1.98, -0.35], fov: 28 },
   bot: { pos: [1.45, 1.9, 3.7], look: [0.72, 1.5, 0.3], fov: 28 },
   tools: { pos: [0.75, 2.45, 5.7], look: [0.8, 2.45, -0.5], fov: 34 },
-  tool: { pos: [0.55, 1.85, 4.1], look: [0.15, 1.5, 0.8], fov: 28 },
+  tool: { pos: [0.55, 1.95, 4.3], look: [0.15, 1.62, 0.8], fov: 28 },
   title: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
   monitor: { pos: [0.65, 1.66, 1.02], look: [1.38, 1.64, -0.17], fov: 34 },
   items: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
@@ -14,10 +14,10 @@ const ITEM_POS_TALL = [[-0.75, 1.25, 1.1], [0.3, 1.55, 1.15], [1.2, 1.25, 1.1]];
 const IS = 1.4;
 export const ITEM_COLORS = ["#8FE3FF", "#FF9EC4", "#FFB067"];
 const BOT_HOME = [0.78, 1.46, 0.32];
-const HOMES = [[-0.2, 3.3, -0.7], [0.8, 3.45, -0.9], [1.8, 3.28, -0.7]];
-const HOMES_TALL = [[0.15, 3.25, -0.7], [0.8, 3.4, -0.9], [1.45, 3.25, -0.7]];
+const HOMES = [[0.3, 3.3, -0.7], [1.1, 3.45, -0.9], [1.9, 3.28, -0.7]];
+const HOMES_TALL = [[0.35, 3.25, -0.7], [0.95, 3.4, -0.9], [1.55, 3.25, -0.7]];
 const TOP_PX = 112;
-const PLATE_X = 0.12;
+const PLATE_X = -0.32;
 
 let api = null;
 const noop = () => {};
@@ -154,7 +154,7 @@ export function mountDesk(canvas) {
     const c = lb.getContext("2d");
     c.fillStyle = "#141A38"; c.fillRect(0, 0, 512, 320);
     c.textBaseline = "top"; c.textAlign = "left";
-    c.fillStyle = "#FFB067"; c.font = '34px "Audiowide", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 26, 22);
+    c.fillStyle = "#FFB067"; c.font = '34px "Audiowide", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 40, 22);
     c.font = '700 25px "Exo 2", system-ui, sans-serif';
     lbRows.slice(0, 5).forEach((r, i) => {
       const y = 84 + i * 46;
@@ -172,7 +172,7 @@ export function mountDesk(canvas) {
   const screen = mesh(new THREE.PlaneGeometry(1.06, 0.66), codeMat, [0, 0.64, 0.04], mon, true);
   mesh(new THREE.BoxGeometry(0.09, 0.32, 0.09), mat("#15131D"), [0, 0.16, -0.05], mon);
   mesh(new THREE.BoxGeometry(0.48, 0.03, 0.32), mat("#15131D"), [0, 0.02, -0.05], mon);
-  [["#FFE27A", -0.42, 0.98, 0.4], ["#FF9EC4", 0.46, 0.96, -0.3]].forEach((n) => { const s = mesh(new THREE.PlaneGeometry(0.14, 0.14), mat(n[0]), [n[1], n[2], 0.045], mon, true); s.rotation.z = n[3] * 0.3; });
+  [["#FFE27A", -0.64, 0.42, 0.4], ["#FF9EC4", 0.64, 0.92, -0.3]].forEach((n) => { const s = mesh(new THREE.PlaneGeometry(0.14, 0.14), mat(n[0]), [n[1], n[2], 0.045], mon, true); s.rotation.z = n[3] * 0.3; });
   const screenGlow = new THREE.PointLight(L("#7FA0FF"), 1.1, 3); screenGlow.position.set(1.05, 1.65, 0.35); scene.add(screenGlow);
 
   // desk lamp
@@ -377,7 +377,7 @@ export function mountDesk(canvas) {
     }
     [-1, 1].forEach((s) => mesh(new THREE.BoxGeometry(0.05, 0.12, 0.02), dark, [s * 0.085, 0.05, front], g, true));
     [-1, 1].forEach((s) => mesh(facet(new THREE.IcosahedronGeometry(0.08, 1), 0.012), bodyM, [s * 0.12, -0.29, 0.03], g));
-    mesh(new THREE.PlaneGeometry(0.2, 0.08), nameBadge(tl.name, col, tl.logoUrl), [0, -0.12, tl.kind === "bubble" ? front + 0.005 : front - 0.02], g, true);
+    mesh(new THREE.PlaneGeometry(0.3, 0.12), nameBadge(tl.name, col, tl.logoUrl), [0, -0.12, tl.kind === "bubble" ? front + 0.005 : front - 0.02], g, true);
     return { g, anim };
   }
   let tokens = [];
@@ -389,6 +389,7 @@ export function mountDesk(canvas) {
       const c = new THREE.Color(tl.colour || tl.col || "#6A3A8E"), hsl = {}; c.getHSL(hsl);
       const near = (u) => (hsl.s < 0.15 && u.s < 0.15 ? Math.abs(hsl.l - u.l) < 0.15 : Math.min(Math.abs(hsl.h - u.h), 1 - Math.abs(hsl.h - u.h)) < 30 / 360);
       if (used.some(near)) { if (hsl.s < 0.15) hsl.l = Math.min(0.8, hsl.l + 0.3); else hsl.h = (hsl.h + 40 / 360) % 1; }
+      if (hsl.l < 0.2) hsl.l = 0.36;
       used.push({ ...hsl });
       const body = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l).getHexString();
       const cr = makeCritter({ ...tl, bodyColour: `#${body}` }); const grp = cr.g;
@@ -540,12 +541,12 @@ export function mountDesk(canvas) {
     const cyc = t % 10;
     botTgt.set(0, 0, 0);
     botRy = red ? 0 : Math.sin(t * 0.9) * 0.18 + (talking === "you" ? -0.18 : 0) + (talking === "tool" ? -0.55 : 0);
-    if (idle) botTgt.set(-0.45, 0, 0.12);
+    if (idle) botTgt.set(-0.3, 0, 0.12);
     if (idle && !talking) {
       if (cyc > 2.5 && cyc < 5) { botTgt.set(0.3, 0.2, -0.05); botRy = 2.5; }
       else if (cyc >= 7.8 && cyc < 9.2) {
         botTgt.set(plate.position.x + 0.36 - BOT_HOME[0], 1.22 - BOT_HOME[1], 0.86 - BOT_HOME[2]); botRy = -0.6;
-        if (cyc > 8.4 && t - lastNudge > 5) { lastNudge = t; plateX = Math.min(0.5, plateX + 0.08); }
+        if (cyc > 8.4 && t - lastNudge > 5) { lastNudge = t; plateX = Math.min(-0.12, plateX + 0.06); }
       }
     }
     if (st.shot === "monitor") { botTgt.set(-0.75, 0.15, 0.1); botRy = 0.5; }
@@ -577,7 +578,7 @@ export function mountDesk(canvas) {
     if ((screen.material === lbMat) !== wantLb) screen.material = wantLb ? lbMat : codeMat;
 
     if (!red) {
-      bokeh.forEach((b) => { b.material.opacity = 0.28 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.8 + b.userData.ph)); });
+      bokeh.forEach((b) => { b.material.opacity = 0.14 + 0.16 * (0.5 + 0.5 * Math.sin(t * 0.8 + b.userData.ph)); });
       ant.material.emissiveIntensity = laughing ? 2.6 : 1 + Math.sin(t * 4) * 0.5;
       steam.forEach((p) => { const u = (t * 0.25 + p.userData.o) % 1; p.position.set(1.3 + Math.sin(u * 6 + p.userData.o * 9) * 0.05, 1.3 + u * 0.55, 0.66); const sc = 0.08 + u * 0.2; p.scale.set(sc, sc, 1); p.material.opacity = Math.sin(u * Math.PI) * 0.22; });
     } else steam.forEach((p) => { p.material.opacity = 0; });

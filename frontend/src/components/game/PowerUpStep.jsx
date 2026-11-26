@@ -105,7 +105,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
       <Caption small who={result.replacement_name} text={maxed ? `Max level. New score: ${total.toLocaleString("en-US")} days.` : "Here. Take these before I change my mind."} testid="powerup-caption" />
       <div ref={area} className="lp-hide flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
       <SkillTags skills={result.human_skills || []} area={area} />
-      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
+      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
         <div className="flex items-center gap-3 min-h-[44px]">
           <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block lp-hide">Pick a power-up</h2>
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />

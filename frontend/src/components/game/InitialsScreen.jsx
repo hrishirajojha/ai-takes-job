@@ -13,16 +13,17 @@ const Arrow = ({ up, onClick, testid }) => (
 );
 
 export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
-  const [l, setL] = useState(initial.split(""));
+  const [l, setL] = useState(initial === "YOU" ? ["", "", ""] : initial.split(""));
   const refs = [useRef(null), useRef(null), useRef(null)];
 
   useEffect(() => {
     desk.setMode("idle"); frame("bot", 0, 0); desk.talk("bot");
+    setTimeout(() => refs[0].current?.focus(), 60);
     const t = setTimeout(() => desk.talk(null), 2000);
     return () => clearTimeout(t);
   }, []);
 
-  const bump = (i, d) => { sfx.tick(); setL((x) => x.map((c, j) => (j === i ? A[(A.indexOf(c) + d + 26) % 26] : c))); };
+  const bump = (i, d) => { sfx.tick(); setL((x) => x.map((c, j) => (j !== i ? c : c ? A[(A.indexOf(c) + d + 26) % 26] : A[d > 0 ? 0 : 25]))); };
   const type = (i, v) => {
     const c = String(v || "").toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
     if (!c) return;
@@ -30,13 +31,18 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
     setL((x) => x.map((ch, j) => (j === i ? c : ch)));
     if (i < 2) refs[i + 1].current?.focus();
   };
-  const done = () => { sfx.coin(); onDone(l.join("")); };
+  const done = () => { sfx.coin(); onDone(l.map((c, i) => c || "YOU"[i]).join("")); };
   const key = (i, e) => {
     if (e.key === "ArrowUp") { e.preventDefault(); bump(i, 1); }
     if (e.key === "ArrowDown") { e.preventDefault(); bump(i, -1); }
     if (e.key === "ArrowRight" && i < 2) refs[i + 1].current?.focus();
     if (e.key === "ArrowLeft" && i > 0) refs[i - 1].current?.focus();
     if (e.key === "Enter") done();
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      if (l[i]) setL((x) => x.map((c, j) => (j === i ? "" : c)));
+      else if (i > 0) { setL((x) => x.map((c, j) => (j === i - 1 ? "" : c))); refs[i - 1].current?.focus(); }
+    }
   };
 
   return (
@@ -55,13 +61,14 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
                 data-testid={`initials-slot-${i}`}
                 aria-label={`Initial ${i + 1}`}
                 value={c}
+                placeholder={"YOU"[i]}
                 onChange={(e) => type(i, e.nativeEvent.data || e.target.value.replace(c, ""))}
                 onClick={(e) => e.target.select()}
                 onKeyDown={(e) => key(i, e)}
                 onFocus={(e) => e.target.select()}
                 inputMode="text"
                 autoCapitalize="characters"
-                className="font-fred font-bold w-[78px] h-[76px] md:w-[88px] md:h-[100px] text-center text-[44px] rounded-[22px] bg-[rgba(255,244,234,.07)] text-[var(--fg)] outline-none border-2 border-transparent focus:border-[var(--accent)] caret-transparent"
+                className="font-fred font-bold w-[78px] h-[76px] md:w-[88px] md:h-[100px] text-center text-[44px] rounded-[22px] bg-[rgba(255,244,234,.07)] text-[var(--fg)] outline-none border-2 border-transparent focus:border-[var(--accent)] caret-transparent placeholder:text-[rgba(255,244,234,.28)]"
               />
               <Arrow onClick={() => bump(i, -1)} testid={`initials-down-${i}`} />
             </div>

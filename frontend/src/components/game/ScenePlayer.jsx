@@ -65,7 +65,8 @@ const ToolTags = ({ tools }) => {
   }, [tools]);
   return tools.map((t, i) => (
     <div key={t.name} ref={(el) => { refs.current[i] = el; }} className="tag tag-2l" data-testid={`tool-pill-${i}`}>
-      <b>{t.name} · {t.days.toLocaleString("en-US")} days</b>
+      <b className="nm">{t.name}</b>
+      <b className="dd">{t.days.toLocaleString("en-US")}{"\u00A0"}days</b>
       <span className="eats">eats {t.eats}</span>
     </div>
   ));
@@ -109,10 +110,10 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
   if (idx >= script.length) return null;
   return (
     <>
-      {line && <Caption who={line.name} text={line.text} testid="dialogue-caption" bottom={line.shot === "tools"} />}
+      {line && <Caption who={line.name} text={line.text} testid="dialogue-caption" />}
       {line?.coins && !reduced && <WordCoins key={idx} words={line.coins} />}
       <ToolTags tools={tools} />
-      <span className="fixed left-4 bottom-[calc(env(safe-area-inset-bottom,0px)+28px)] z-20 text-[15px] text-[var(--muted)] pointer-events-none hidden sm:inline" data-testid="tap-hint">Tap to continue</span>
+      <span className="fixed left-4 bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] z-20 text-[15px] text-[var(--fg)] bg-[rgba(26,20,38,.82)] rounded-full px-4 py-2 pointer-events-none hidden sm:inline" data-testid="tap-hint">Tap to continue</span>
       <div className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+16px)] z-20 flex gap-2 pointer-events-auto" data-testid="dialogue-controls">
         <button className="pill" onClick={() => { sfx.click(); desk.setHandlers({ onTap: null }); setIdx(script.length); }} data-testid="dialogue-skip-button"><SkipForward size={16} /> Skip</button>
         <button className="pill" onClick={() => { sfx.click(); next(); }} data-testid="dialogue-next-button">Next</button>

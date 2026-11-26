@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, SendHorizontal } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, SendHorizontal } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { ScoreTable } from "./Leaderboard";
@@ -97,7 +97,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     e.preventDefault();
     const j = job.trim();
     if (j.length < 2 || busy) return;
-    sfx.coin(); setBusy(true);
+    sfx.coin(); setBusy(true); setJob("");
     say("you", `I'm ${article(j)} ${j.toLowerCase()}.`, 1400);
     desk.setNameplate(j);
     later(1600, () => say("bot", "Oh. I've been reading about you.", 1500));
@@ -125,13 +125,13 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
               maxLength={60}
               disabled={busy}
               onChange={(e) => setJob(e.target.value)}
-              placeholder="Type your job title…"
+              placeholder={busy ? "Thinking…" : "Type your job title…"}
               enterKeyHint="send"
               autoComplete="organization-title"
               className="font-extrabold text-[20px] min-[560px]:text-[22px] min-h-[48px] bg-transparent flex-1 min-w-0 outline-none text-[var(--fg)] placeholder:text-[#8f84a3]"
             />
-            <button type="submit" data-testid="quick-play-start-button" disabled={job.trim().length < 2 || busy} aria-label="Send" className="ring-focus w-12 h-12 shrink-0 rounded-full bg-[var(--accent)] text-[var(--ink)] flex items-center justify-center disabled:opacity-40 transition-transform hover:scale-105">
-              <SendHorizontal size={20} />
+            <button type="submit" data-testid="quick-play-start-button" disabled={job.trim().length < 2 || busy} aria-label={busy ? "Thinking" : "Send"} className="ring-focus w-12 h-12 shrink-0 rounded-full bg-[var(--accent)] text-[var(--ink)] flex items-center justify-center disabled:opacity-40 transition-transform hover:scale-105">
+              {busy ? <Loader2 size={20} className="animate-spin" data-testid="quick-play-loading" /> : <SendHorizontal size={20} />}
             </button>
           </form>
           {phone ? (

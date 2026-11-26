@@ -14,6 +14,7 @@ export const analyze = async ({ file, text, jobTitle, initials, teamCode }) => {
   return data;
 };
 
+export const boostScore = async (id, days) => (await axios.post(`${API}/scores/${id}/boost`, { days })).data;
 export const getLeaderboard = async () => (await axios.get(`${API}/leaderboard`)).data.scores;
 export const createTeam = async (name) => (await axios.post(`${API}/teams`, { name })).data;
 export const getTeam = async (code) => (await axios.get(`${API}/teams/${code}`)).data;
@@ -42,12 +43,11 @@ export const padScores = (scores, n = 5) => {
 };
 
 export const buildRows = (scores, me, limit = 5) => {
-  let list = scores.map((s) => ({ ...s, me: !!me && s.id === me.score_id }));
-  if (me && !list.some((r) => r.me)) list.push({ initials: me.initials, job_title: me.job_title, days: me.days, me: true });
+  const list = scores.filter((s) => !me || s.id !== me.score_id).map((s) => ({ ...s, me: false }));
+  if (me) list.push({ id: me.score_id, initials: me.initials, job_title: me.job_title, days: me.days, me: true });
   list.sort((a, b) => b.days - a.days);
-  const meIdx = list.findIndex((r) => r.me);
   const shown = list.slice(0, limit).map((r, i) => ({ ...r, rank: i }));
-  if (meIdx >= limit) shown[limit - 1] = { ...list[meIdx], rank: meIdx };
+  if (me && !shown.some((r) => r.me)) shown.push({ initials: me.initials, job_title: me.job_title, days: me.days, me: true, sep: true, rank: Math.max(limit, (me.rank || limit + 1) - 1) });
   return shown;
 };
 

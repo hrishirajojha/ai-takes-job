@@ -8,7 +8,7 @@ const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");
 
-export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false }, ref) => {
+export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false, hearts = 0 }, ref) => {
   const days = levelled ? levelled.to : r.days;
   const tools = r.tools || [];
   return (
@@ -16,7 +16,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
       <div style={{ height: tall ? 1080 : 720, position: "relative", background: bgOf(still) }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-          <span style={{ ...F, fontWeight: 700, fontSize: 58, lineHeight: 1.02 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
+          <span style={{ ...F, fontWeight: 400, fontSize: 52, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
           <span style={{ ...F, fontSize: 34, background: "rgba(30,24,44,.8)", padding: "12px 28px", borderRadius: 999 }}>{r.initials}</span>
         </div>
         {tools.length ? (
@@ -38,13 +38,13 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
         )}
       </div>
       <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: tall ? "center" : "flex-start", marginTop: -70, position: "relative", gap: tall ? 22 : 8, textAlign: "center" }}>
-        <span style={{ ...F, fontSize: 38, color: "#FFB067", lineHeight: 1.15 }}>{tools.length ? `${tools[0].name} takes my job in ${n(r.days)} days` : `Game over, ${tc(r.job_title)}. Continue?`}</span>
+        <span style={{ ...F, fontSize: 38, color: "#FFB067", lineHeight: 1.15, textWrap: "balance" }}>{tools.length ? `${tools[0].name} takes my job in ${n(days)}\u00A0days` : `Game over, ${tc(r.job_title)}. Continue?`}</span>
         {levelled && <span style={{ fontSize: 30, color: "#7CE0B5" }}>Started at {n(levelled.from)} → levelled up to {n(levelled.to)} days</span>}
         <span style={{ ...F, fontWeight: 700, fontSize: days > 9999 ? 190 : 220, lineHeight: 1 }}>{n(days)}<span style={{ fontSize: 72, color: "#FFB067" }}> days</span></span>
         <div style={{ display: "flex", gap: 48, alignItems: "center", fontSize: 32, color: "#CFC3DD" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            Skills
-            {[0, 1, 2].map((i) => <Heart key={i} size={40} strokeWidth={2.4} color={i < Math.min(3, r.human_skills.length) ? "#FF7FB0" : "#5A4E6E"} fill={i < Math.min(3, r.human_skills.length) ? "#FF7FB0" : "none"} />)}
+            Power-ups
+            {[0, 1, 2].map((i) => <Heart key={i} size={40} strokeWidth={2.4} color={i < hearts ? "#FF7FB0" : "#5A4E6E"} fill={i < hearts ? "#FF7FB0" : "none"} />)}
           </span>
           <span>Tasks lost <span style={{ color: "#FFB067" }}>{r.automation_score}%</span></span>
         </div>
@@ -53,7 +53,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
       <div style={{ margin: tall ? "0 44px 120px" : "0 44px 44px", height: 170, borderRadius: 40, background: "#2A1F3D", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 48px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ ...F, fontSize: 40 }}>Can you last longer?</span>
-          <span style={{ fontSize: 26, color: "#CFC3DD" }}>{host.toLowerCase()}</span>
+          <span style={{ fontSize: 26, color: "#CFC3DD" }}>Free to play. Takes 30 seconds.</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <div style={{ width: 70, height: 70, borderRadius: "50%", background: "#FFB067", boxShadow: "inset 0 -8px 0 rgba(0,0,0,.18)" }} />
@@ -75,7 +75,7 @@ export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
         <span style={{ ...F, fontSize: 28, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
         <div>
           <span style={{ ...F, fontWeight: 700, display: "block", fontSize: 54, lineHeight: 1.02 }}>Who in your team goes first?</span>
-          <span style={{ display: "block", marginTop: 14, fontSize: 22, color: "#CFC3DD" }}>{host.toLowerCase()}</span>
+          <span style={{ display: "block", marginTop: 14, fontSize: 22, color: "#CFC3DD" }}>Built on Emergent</span>
         </div>
       </div>
     </div>

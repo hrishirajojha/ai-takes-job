@@ -12,11 +12,12 @@ export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = tru
       return (
         <div
           key={`${r.initials}-${i}`}
+          data-sep={r.sep || undefined}
           data-testid={`${testid}-row-${i}`}
-          className={`${GRID} px-2 py-1.5 rounded-xl`}
+          className={`${GRID} px-2 py-1.5 rounded-xl ${r.sep ? "mt-2" : ""}`}
           style={{ background: me ? "var(--accent)" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: me ? "var(--ink)" : "var(--fg)" }}
         >
-          <span className="font-fred" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{ordinal(r.rank ?? i)}</span>
+          <span className="font-fred" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{r.sep ? `#${r.rank + 1}` : ordinal(r.rank ?? i)}</span>
           <span className="font-fred font-semibold">{r.initials}</span>
           <span className="truncate">{tc(r.job_title)}</span>
           <span className="text-right font-fred font-semibold">{Number(r.days).toLocaleString("en-US")}</span>

@@ -5,7 +5,7 @@ import { desk } from "../../lib/desk3d";
 const MAIN = ["Scanning resume…", "14 uses of “synergy” detected.", "Asking HR what you actually do…", "HR is also unsure.", "Comparing you to a $20/month plan…", "Calculating days remaining…"];
 const QUICK = ["Looking up your job title…", "1,204 job ads say “fast-paced”.", ...MAIN.slice(2)];
 const FILLER = ["Circling back…", "Taking this offline…", "Scheduling a meeting about the meeting…", "Waiting for sign-off from legal…", "Still calculating. Per my last email."];
-const FINAL = "Rounding down. Sorry.";
+const FINAL = "Done. Brace yourself.";
 
 export default function ScanningScreen({ ready, onFinish, quick }) {
   const LINES = quick ? QUICK : MAIN;
@@ -44,7 +44,7 @@ export default function ScanningScreen({ ready, onFinish, quick }) {
       <TopBar testid="scan-hud" />
       <Caption who="The AI" text={current} testid="scan-current-line" />
       <div className="flex-1" />
-      <section className="glass lp-full pointer-events-auto mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] px-5 py-4 flex flex-col gap-2" data-testid="scan-log" aria-hidden="true">
+      <section className="glass lp-full pointer-events-auto h-[132px] overflow-hidden shrink-0 mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] px-5 py-4 flex flex-col gap-2" data-testid="scan-log" aria-hidden="true">
         <div className="flex items-center justify-between text-[14px] text-[var(--muted)]">
           <span className="font-fred font-semibold text-[var(--cyan)]" data-testid="scan-target-area">Scanning…</span>
           <span>{quick ? "Quick play" : "Full scan"}</span>

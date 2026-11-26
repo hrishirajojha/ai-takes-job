@@ -9,7 +9,7 @@ import { ScoreTable } from "./Leaderboard";
 import { PowerUpStep } from "./PowerUpStep";
 import { ShareStep } from "./ShareStep";
 import { desk } from "../../lib/desk3d";
-import { appHost, buildRows, padScores, shareUrl } from "../../lib/api";
+import { appHost, boostScore, buildRows, padScores, shareUrl } from "../../lib/api";
 import { sfx } from "../../lib/sound";
 
 const download = (url, name) => {
@@ -20,8 +20,8 @@ const download = (url, name) => {
 };
 
 const HiScores = ({ open, onOpenChange, rows, title }) => (
-  <Sheet open={open} onOpenChange={onOpenChange}>
-    <SheetContent side="bottom" data-testid="hiscores-dialog" className="glass h-[100dvh] md:h-[min(100dvh,720px)] !rounded-b-none md:!rounded-t-[28px] !border-0 text-[var(--fg)] p-0 flex flex-col [&>button]:text-[var(--fg)] [&>button]:w-12 [&>button]:h-12 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:top-[calc(env(safe-area-inset-top,0px)+10px)] [&>button]:right-3 [&>button]:opacity-100">
+  <Sheet open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setTimeout(() => { document.body.style.pointerEvents = ""; }, 0); }}>
+    <SheetContent side="bottom" data-testid="hiscores-dialog" onCloseAutoFocus={(e) => e.preventDefault()} className="glass h-[100dvh] md:h-[min(100dvh,720px)] !rounded-b-none md:!rounded-t-[28px] !border-0 text-[var(--fg)] p-0 flex flex-col [&>button]:text-[var(--fg)] [&>button]:w-12 [&>button]:h-12 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:top-[calc(env(safe-area-inset-top,0px)+10px)] [&>button]:right-3 [&>button]:opacity-100">
       <div className="px-5 pt-[calc(env(safe-area-inset-top,0px)+18px)] pb-3 pr-16 md:max-w-[680px] md:mx-auto md:w-full">
         <SheetTitle className="font-fred text-[20px] text-[var(--fg)] truncate">{title}</SheetTitle>
         <SheetDescription className="sr-only">Hi-score table</SheetDescription>
@@ -53,9 +53,10 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
     .map((p, i) => ({ ...p, days_bonus: p.days_bonus || [120, 180, 240][i] }))
     .sort((a, b) => a.days_bonus - b.days_bonus), [result.power_ups]);
   const total = Math.min(99999, result.days + picked.reduce((t, i) => t + powerUps[i].days_bonus, 0));
-  const levelled = picked.length === powerUps.length ? { from: result.days, to: total } : null;
+  const levelled = picked.length ? { from: result.days, to: total } : null;
+  const [rank, setRank] = useState(result.rank);
   const host = appHost();
-  const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: result.days };
+  const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: total, rank };
   const rows = team ? buildRows(team.scores, me) : buildRows(padScores(globalScores, 4), me);
   const link = shareUrl(team?.code);
   const msg = `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${result.job_title}. Can you last longer? ${link}`;
@@ -65,6 +66,10 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
     return () => clearTimeout(t);
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  useEffect(() => {
+    if (!picked.length || !result.score_id) return;
+    boostScore(result.score_id, total).then((r) => setRank(r.rank)).catch(() => null);
+  }, [total]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const opts = { pixelRatio: 1, cacheBust: true };
   const mainCard = async () => {
@@ -126,16 +131,16 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   return (
     <Screen testid="powerups-screen" fit={step === "A"}>
       <TopBar testid="powerups-hud" extra={extra} />
-      {result.mode === "quick" && step !== "A" && <div className="pointer-events-auto hidden md:flex justify-center mt-3 lp-hide"><QuickTag /></div>}
+      
       {step === "A" ? (
         <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
       ) : (
-        <ShareStep result={result} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
+        <ShareStep result={result} hearts={picked.length} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
       )}
       <HiScores open={scoresOpen} onOpenChange={setScoresOpen} rows={rows} title={team ? `Office hi-scores · ${team.name}` : "Longest survivors"} />
       <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
-        <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} still={still} />
-        <PortraitCard ref={storyRef} tall r={result} host={host} levelled={levelled} still={still} />
+        <PortraitCard ref={portraitRef} r={result} host={host} levelled={levelled} still={still} hearts={picked.length} />
+        <PortraitCard ref={storyRef} tall r={result} host={host} levelled={levelled} still={still} hearts={picked.length} />
         <LinkCard ref={linkRef} rows={rows} host={host} title={team ? team.name : "days left"} still={still} />
       </div>
     </Screen>

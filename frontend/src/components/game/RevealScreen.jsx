@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, RotateCcw, ScanLine } from "lucide-react";
-import { QuickTag, Screen, TopBar } from "./Ui";
+import { Caption, QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { tc } from "../../lib/api";
 import { TOOL_DISCLAIMER } from "./TokenCoin";
@@ -51,8 +51,8 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan }) => {
     <section data-testid="game-over-block" className="endcard endcard-pop lp-full lp-card pointer-events-auto w-full max-h-[55dvh] overflow-hidden !rounded-b-none min-[560px]:!rounded-b-[28px] min-[560px]:mx-auto min-[560px]:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] min-[560px]:w-[min(92vw,470px)] px-4 min-[560px]:px-6 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] min-[560px]:pb-5 text-center">
       {result.mode === "quick" && <div className="mb-1 lp-hide"><QuickTag /></div>}
       <p className="font-fred text-[15px] min-[560px]:text-[17px] text-[var(--fg)] m-0" data-testid="tool-headline"><span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your job in</p>
-      <div className="font-fred font-bold leading-none my-1.5 lp-num" style={{ fontSize: "clamp(64px, 14vw, 96px)" }}>
-        <span data-testid="days-number">{result.days.toLocaleString("en-US")}</span> <small className="text-[0.34em] font-semibold text-[var(--accent)]">days</small>
+      <div className="font-fred font-bold leading-none my-1.5 lp-num flex items-baseline justify-center gap-[0.12em]" style={{ fontSize: "clamp(64px, 14vw, 96px)" }}>
+        <span data-testid="days-number">{result.days.toLocaleString("en-US")}</span><small className="text-[0.34em] font-semibold text-[var(--accent)]">days</small>
       </div>
       <p className="text-[15px] min-[560px]:text-[17px] text-[var(--muted)] m-0 line-clamp-2" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {result.tasks_eaten?.[0] || "you"}.</p>
       {t.length > 1 && (
@@ -65,8 +65,7 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan }) => {
         <button className="pill max-[559px]:!px-3.5 max-[559px]:!text-[13px] lp-tight" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={16} /> <span className="hidden min-[560px]:inline lp-hide">Scan my resume</span><span className="min-[560px]:hidden lp-show">Resume</span></button>
         <button className="pill !px-0 w-12 min-[560px]:w-auto min-[560px]:!px-5 lp-icon" onClick={onReplay} aria-label="Watch again" data-testid="watch-again-button"><RotateCcw size={16} /> <span className="hidden min-[560px]:inline lp-hide">Watch again</span></button>
       </div>
-      {t.length > 0 && <p className="text-[12px] text-[var(--muted)] opacity-80 mt-3.5 mb-0" data-testid="tools-disclaimer">{TOOL_DISCLAIMER}</p>}
-      <p className="text-[12px] text-[var(--muted)] opacity-80 mt-1 mb-0" data-testid="entertainment-disclaimer">For entertainment. Not career advice.</p>
+      <p className="text-[14px] text-[var(--muted)] mt-3 mb-0" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">For fun. Not career advice. Not affiliated with the tools shown.</span></p>
     </section>
   );
 };
@@ -95,6 +94,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
     <Screen testid="reveal-screen">
       <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
       <div className="flex-1" />
+      {done && <Caption who="The AI" text="Rounding down. Sorry." testid="result-caption" />}
       {done && <ResultCard result={result} onContinue={onContinue} onReplay={replay} onFullScan={onFullScan} />}
     </Screen>
   );
