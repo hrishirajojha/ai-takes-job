@@ -98,3 +98,19 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - On the error screen, "Try again" re-runs only analyze. Initials are never saved as YOU: friendly random initials are used, existing rows were migrated, and "(you)" is shown via localStorage `dbai-mine`.
 - The neon sign now sits at the top centre. The desktop HUD wordmark is hidden on the title screen, and the sign is hidden on lit portrait phones.
 - Title case now handles Unicode (Café Owner).
+
+## 2026-11-26 — Unemployed mode, favicon, security hardening
+- Unemployed mode: multilingual regex detects titles such as unemployed, jobless, between jobs, open to work, desempleado, arbeitslos, chômeur and 失业 (for resumes, only the first 1200 characters are checked). These skip the roast LLM. The result shows ∞ / "AI can't take your job." with a custom reveal: the critters pop up, shrug and hop away.
+- Unemployed power-ups: job-search skills, tailored by a small LLM call for Full Scan and generic for Quick Play, each showing "+1 Hireability ★". A HUD level bar goes Lv1–4 (Lurking on LinkedIn → Interview-ready). The Build with AI banner is highlighted and shows "MAX LEVEL: Builder".
+- Unemployed share card and leaderboard: the card reads "AI CAN'T TAKE MY JOB ∞ (I don't have one.)" with "Hireability: Lv X". These results are not saved to the leaderboard.
+- Favicon: robot face (svg, png, ico and apple-touch icon).
+- Typed job titles are kept exactly as entered; only acronyms are fixed (fix_acronyms). tc() keeps the casing unless the title is all caps.
+- The desktop wordmark is hidden whenever the neon sign is on screen (projected visibility check). Outside the landing screen the neon is dimmed to 30%.
+- Retry scans use rotating witty lines (5 of them, never the same twice in a row).
+- Scan rate limit: 5/min and 30/day per IP (SCAN_LIMIT_MINUTE/DAY). The IP comes from cf-connecting-ip, otherwise XFF minus TRUSTED_PROXY_HOPS=2, so spoofed XFF no longer bypasses it.
+- Share HTML: escapes its values and validates the host. /api/debug/logos and the DebugLogos page were removed. Request bodies use extra=forbid. /api/leaderboard exposes only public fields.
+- Fixed a music scheduler catch-up loop that could freeze the page.
+- Layout: the HUD fits at 360 and 390 wide and in landscape (header padding in lp, shorter labels). Long reveal titles are truncated. ordinal() now gives 21st/22nd/23rd.
+- Scanned (image-only) PDFs get a polite message. The 8MB limit gets a toast, and the server returns 413 with a friendly message.
+- Test data cleaned up. Fixtures are in /app/test_fixtures.
+- Open items: the share caption overlaps the panel in landscape; the share Back icon is tiny in landscape; scan timing for unemployed is long-ish in headless runs; unverified whether production has the same proxy hop count (cf-connecting-ip is used first).

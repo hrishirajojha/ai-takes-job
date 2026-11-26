@@ -45,7 +45,7 @@ const PowerCard = ({ p, i, picked, onTap, onPeek, un }) => {
         <span className="pc-name font-fred text-[18px] leading-[1.15] line-clamp-2 min-w-0" data-testid={`powerup-skill-${i}`}>{titleCase(p.skill)}</span>
       </span>
       <span className="pc-days flex items-center gap-2 text-[14px]">
-        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>{bonus}</span>
+        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>{un ? <><span className="pc-long">{bonus}</span><span className="pc-short">+1 ★</span></> : bonus}</span>
         <span className="font-fred text-[13px] rounded-full px-2 py-px" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
         {picked
           ? <span className="ml-auto inline-flex items-center gap-1 text-[var(--mint)]" data-testid={`powerup-equipped-${i}`}><span className="pc-eqtxt">Equipped</span> <Check size={15} /></span>
@@ -66,7 +66,7 @@ const Peek = ({ p, i, n }) => (
     style={{ left: `calc(${i} * ((100% - 24px) / ${n} + 12px))` }}
   >
     <span className="block" data-testid={`powerup-why-${i}`}>{p.why}</span>
-    <span className="pc-week hidden [@media(max-height:759px)]:block mt-1 text-[var(--muted)]"><b className="text-[var(--accent)]">This week: </b>{p.first_step}</span>
+    <span className="pc-week hidden [@media(max-height:759px)]:block max-[559px]:block mt-1 text-[var(--muted)]"><b className="text-[var(--accent)]">This week: </b>{p.first_step}</span>
   </div>
 );
 

@@ -38,7 +38,7 @@ const HiScores = ({ open, onOpenChange, rows, title }) => (
 const LevelBar = ({ level }) => (
   <span className="pill !min-h-[48px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-2 min-w-0" data-testid="hud-level-bar" aria-label={`Hireability level ${level}: ${UNEMP_LEVELS[level - 1]}`}>
     <b className="text-[var(--accent)] whitespace-nowrap" data-testid="hud-level">Lv {level}</b>
-    <span className="flex gap-0.5" aria-hidden="true">{[1, 2, 3, 4].map((i) => <span key={i} className="w-2.5 sm:w-4 h-2 rounded-full transition-colors duration-300" style={{ background: i <= level ? "var(--accent)" : "rgba(255,244,234,.15)" }} />)}</span>
+    <span className="flex gap-0.5 lp-hide" aria-hidden="true">{[1, 2, 3, 4].map((i) => <span key={i} className="w-2.5 sm:w-4 h-2 rounded-full transition-colors duration-300" style={{ background: i <= level ? "var(--accent)" : "rgba(255,244,234,.15)" }} />)}</span>
     <span className="hidden md:inline truncate max-w-[180px] lp-hide" data-testid="hud-level-name">{UNEMP_LEVELS[level - 1]}</span>
   </span>
 );
@@ -134,7 +134,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
     <>
       {un ? <LevelBar level={level} /> : (
       <span className="pill !min-h-[48px] !px-3 sm:!px-4 !cursor-default hover:!transform-none text-[13px] sm:text-[15px] !gap-1.5 whitespace-nowrap" data-testid="powerups-hud-days">
-        <span className="hidden min-[400px]:inline">Continue?</span> <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline lp-hide">days</span>
+        <span className="hidden min-[400px]:inline lp-hide">Continue?</span> <b className="text-[var(--accent)]"><CountUp value={total} testid="hud-days-counter" /></b> <span className="hidden sm:inline lp-hide">days</span>
       </span>)}
       <button className="pill !min-h-[48px] !px-0 w-12 sm:w-auto sm:!px-4 text-[15px] lp-icon" aria-label="Hi-scores" onClick={() => { sfx.click(); setScoresOpen(true); dialogue.react("hiscores"); }} data-testid="hud-hiscores-button">
         <Trophy size={16} /> <span className="hidden sm:inline lp-hide">Hi-scores</span>

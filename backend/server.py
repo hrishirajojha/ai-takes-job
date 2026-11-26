@@ -1,4 +1,5 @@
 import io
+import html
 import asyncio
 import hashlib
 import os
@@ -46,6 +47,7 @@ for _n in ("LiteLLM", "litellm", "httpx", "openai"):
     logging.getLogger(_n).setLevel(logging.WARNING)
 SCAN_LIMIT_MINUTE = int(os.environ["SCAN_LIMIT_MINUTE"])
 SCAN_LIMIT_DAY = int(os.environ["SCAN_LIMIT_DAY"])
+TRUSTED_PROXY_HOPS = int(os.environ["TRUSTED_PROXY_HOPS"])
 _scan_usage = {}
 
 PyObjectId = Annotated[str, BeforeValidator(lambda v: str(v) if isinstance(v, ObjectId) else v)]
@@ -334,7 +336,13 @@ async def unemployed_result(content: str, quick: bool, typed: str, initials: Opt
 def client_ip(request) -> str:
     if request is None:
         return "?"
-    return (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    cf = (request.headers.get("cf-connecting-ip") or "").strip()
+    if cf:
+        return cf
+    parts = [p.strip() for p in (request.headers.get("x-forwarded-for") or "").split(",") if p.strip()]
+    if len(parts) > TRUSTED_PROXY_HOPS:
+        return parts[-(TRUSTED_PROXY_HOPS + 1)]
+    return parts[0] if parts else (request.client.host if request.client else "?")
 
 
 def scan_allowed(ip: str) -> bool:
@@ -586,7 +594,7 @@ async def voice_clip(who: str, text: str, ip: str):
 
 @api.post("/voice/batch")
 async def voice_batch(body: VoiceBatch, request: Request):
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    ip = client_ip(request)
 
     async def one(line):
         return await voice_clip(line.who, line.text, ip) if line.text.strip() else None
@@ -748,7 +756,8 @@ def render_og(rows, team_name: Optional[str], host: str) -> bytes:
 
 
 def req_host(request: Request) -> str:
-    return request.headers.get("x-forwarded-host") or request.url.netloc
+    h = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
+    return h if re.fullmatch(r"[A-Za-z0-9.-]{1,253}(:\d{1,5})?", h) else request.url.netloc
 
 
 @api.get("/og/default.png")
@@ -766,6 +775,8 @@ async def og_team(code: str, request: Request):
 
 
 def share_html(target: str, image: str, title: str, desc: str) -> str:
+    js_target = json.dumps(target).replace("<", "\\u003c")
+    target, image, title, desc = (html.escape(x, quote=True) for x in (target, image, title, desc))
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>{title}</title>
 <meta property="og:type" content="website"><meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}"><meta property="og:image" content="{image}">
@@ -773,7 +784,7 @@ def share_html(target: str, image: str, title: str, desc: str) -> str:
 <meta property="og:url" content="{target}"><meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{image}"><meta http-equiv="refresh" content="0;url={target}">
 </head><body style="background:#120E1C;color:#FFF4EA;font-family:sans-serif">
-<a href="{target}" style="color:#FFEC27">INSERT RESUME TO START</a><script>location.replace({json.dumps(target)})</script></body></html>"""
+<a href="{target}" style="color:#FFEC27">INSERT RESUME TO START</a><script>location.replace({js_target})</script></body></html>"""
 
 
 @api.get("/share", response_class=HTMLResponse)

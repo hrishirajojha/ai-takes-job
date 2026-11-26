@@ -62,7 +62,7 @@ const BuildBanner = ({ un = false }) => (
       <span className="lp-hide text-[13px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Don't wait for a job. Build one. Make your first app on Emergent." : "Make your first app on Emergent"}</span>
     </span>
     <span className="flex items-center gap-1.5 font-fred text-[15px] min-[560px]:text-[17px] shrink-0">
-      <span data-testid="build-with-ai-stat">{un ? <>MAX LEVEL<span className="hidden min-[400px]:inline">: Builder</span></> : "+∞ days"}</span><ArrowRight size={18} />
+      <span data-testid="build-with-ai-stat">{un ? <>MAX<span className="hidden min-[400px]:inline lp-hide"> LEVEL: Builder</span></> : "+∞ days"}</span><ArrowRight size={18} />
     </span>
   </a>
 );
@@ -124,11 +124,11 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
           <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block lp-hide">Pick a power-up</h2>
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
           {maxed
-            ? <span data-testid="max-level-banner" className="fade font-fred text-[13px] min-[560px]:text-[15px] text-[var(--accent)] whitespace-nowrap">{un ? "Interview-ready!" : "Max level!"}</span>
+            ? <span data-testid="max-level-banner" className="fade font-fred text-[13px] min-[560px]:text-[15px] text-[var(--accent)] whitespace-nowrap max-[439px]:hidden lp-hide">{un ? "Interview-ready!" : "Max level!"}</span>
             : result.mode === "quick" && <span className="hidden md:inline-flex lp-hide"><QuickTag /></span>}
           <div className="ml-auto flex items-center gap-2">
             {result.mode === "quick" && (
-              <button className="pill !min-h-[48px] !px-3.5 !text-[13px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> <span className="hidden min-[400px]:inline">{un ? "Scan resume" : "Roast me"}</span></button>
+              <button className="pill !min-h-[48px] !px-3.5 !text-[13px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> <span className="hidden min-[400px]:inline lp-hide">{un ? "Scan resume" : "Roast me"}</span></button>
             )}
             <button className="pill pill-primary !min-h-[48px] !px-4 !text-[13px] min-[560px]:!text-[15px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share <ArrowRight size={17} /></button>
           </div>
