@@ -1,0 +1,47 @@
+{
+  "summary": "Tested backend and frontend. I made 2 real /api/analyze calls: 1 in pytest and 1 in the desktop UI run. All other runs replayed /tmp/analyze_it9.json through page.route. Backend: 7/7 pytest pass. analyze returns score_id and rank. Boost to base+100 returns base+100 and a rank. Boost above the cap is clamped to base+sum(days_bonus), and boost below base is clamped to base. Bad or unknown ids return 404 and a bad body returns 422. Leaderboard returns at most 5 scores, sorted by days desc, with no TST/ZOU. Frontend passes: landing input clears with a 'Thinking…' placeholder and the quick-play-loading spinner. Initials: slot-0 is focused, slots start empty with Y/O/U placeholders, typing fills and advances, Backspace clears and steps back, Enter submits, and OK with empty slots posts 'YOU'. The scanning screen never shows 'Rounding down'. The dialogue caption stays at top 9-11% of the viewport for every line, including 'Meet your replacements.'. Tool pills show the name, then 'N\u00a0days', then eats (eats on desktop only). result-caption shows 'Rounding down. Sorry.' after the card. days-number and 'days' share the exact same baseline (measured with an inline marker). There is exactly 1 disclaimer. Power-up bonus text has no ✓ and the steps wrap to 2 lines. The why-popover sits below the cards. The banner gap is 21px. Equipping saves the boosted total: DB days 734 with base 584. The share card shows 1 of 3 hearts filled and 734 days, with no preview URL. The share sheet opens on the FIRST click after closing hi-scores. Wordmark: 1 line on desktop with orange 'TAKES YOUR JOB', 2 lines at 390/360. No horizontal scroll at 1920, 390 or 360. FAILED: (1) the hi-scores sheet still forces the player into 5th place (the customer bug); (2) the result card button row overflows and clips 'GET POWER-UPS' and 'WATCH AGAIN' at every width >= 560px.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/scores/{id}/boost", "issue": "Has no auth or ownership check, so anyone with a score_id can set it anywhere between base and base+cap. Acceptable for a game, but worth noting."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PowerUpsScreen hi-scores (result-leaderboard)", "issue": "The player is still forced into the top 5. With DB top scores 2994, 1391, 1172, 958, 958, 958, 858, 826... and the player boosted to 734 (server rank 10), the sheet shows '5th | THR | 734' and drops the real 5th place (958). The same happens with mocked rank=8. Root cause: PowerUpsScreen.jsx line 60 calls buildRows(padScores(globalScores, 4), me). padScores(...,4) cuts the global list to 4 entries before buildRows, so 'me' always fills slot 5 and the separate '#N' row never appears. Fix: buildRows(padScores(globalScores.filter(s => s.id !== result.score_id), 5), me). Also note that padScores pads with fake SAMPLE_SCORES (Plumber 9999 etc.) that the server's rank does not count, so '#N' can disagree with the rows shown when the DB has fewer than 5 scores.", "selector": "[data-testid^='result-leaderboard-row-']", "priority": "HIGH"},
+      {"component": "RevealScreen result card buttons (reveal-details)", "issue": "On all viewports >= 560px (tested 1920, 1366, 1024, 768) the row is flex-nowrap with scrollWidth 552 vs clientWidth 422 inside a 470px card with overflow-hidden. The primary CTA 'GET POWER-UPS' is cut off on the left ('ER-UPS ->') and 'WATCH AGAIN' on the right ('WATC'). Fix ideas: shorter labels on desktop, smaller padding, flex-wrap, or a wider card (about 560px).", "selector": "[data-testid='reveal-details']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Unequip all power-ups", "issue": "In the PowerUpsScreen.jsx useEffect, 'if (!picked.length ...) return;' skips the boost call when the user unequips everything. The DB keeps the last boosted total while the UI shows the base days. Call boostScore with result.days when picked becomes empty, or drop the length guard after the first change.", "affected_selectors": ["[data-testid='powerup-card-0']", "[data-testid='hud-days-counter']"]}
+    ],
+    "design_issues": [
+      {"screen": "Landing (desktop 1920)", "issues": ["The robot's head covers the LONGEST SURVIVORS monitor rows 2-5 (initials and job names hidden); only the days column is visible."]},
+      {"screen": "Power-ups", "issues": ["powerup-why-popover (below the cards) overlaps the top of build-with-ai-banner at 1920 (pop 991-1051, banner top 995) and at 390 (pop 761-819, banner top 759)."]},
+      {"screen": "Result card 360x740", "issues": ["game-over-block scrollHeight 412 > clientHeight 407, so 5px of bottom padding is clipped. Content is still visible."]},
+      {"screen": "Hi-scores", "issues": ["Job 'UGC CREATOR' is rendered 'Ugc Creator'. Add UGC to the ACRO set in lib/api.js."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_boost_leaderboard.py", "/app/test_reports/pytest/pytest_it9.xml", "/app/tests/it9_walk.py", "/app/tests/it9_extra.py", "/app/tests/it9_reveal.py"],
+  "action_items": [
+    "HIGH: PowerUpsScreen.jsx line 60: replace padScores(globalScores, 4) with padScores(globalScores excluding me, 5) so a player outside the top 5 shows as a separate '#rank' row (this is the customer bug and it is not fixed)",
+    "HIGH: Fix the result card button row overflow at >=560px ('GET POWER-UPS' and 'WATCH AGAIN' are clipped by the 470px card)",
+    "Call boostScore(result.score_id, result.days) when all power-ups are unequipped",
+    "Move the robot or the monitor so the robot does not cover the leaderboard rows on the desktop landing",
+    "Keep powerup-why-popover from overlapping build-with-ai-banner",
+    "Optional: add UGC to the ACRO set"
+  ],
+  "critical_code_review_comments": [
+    "buildRows/padScores: padScores mixes fake SAMPLE_SCORES into the real ranking. The server rank ignores them, so '#N' and the rows can disagree.",
+    "The boost useEffect depends only on [total]. Unequipping to zero skips the request, and with rapid toggles the responses can arrive out of order. Ignore stale responses.",
+    "CountUp is driven by rAF. In headless runs with a heavy WebGL load it lagged (584 still shown 2.5s after equipping; it reached 734 later). This is likely a headless-only effect; check on real low-end phones.",
+    "In 1 of 4 runs (the real-API desktop run), typing right after the initials screen opened did not fill the slots (activeElement was not slot-0 at +400ms). The other 3 runs focused slot-0 within 150ms. The 60ms focus timer races the screen mount, so consider autoFocus on slot-0."
+  ],
+  "updated_files": ["/app/backend/tests/test_boost_leaderboard.py", "/app/tests/it9_walk.py", "/app/tests/it9_extra.py", "/app/tests/it9_reveal.py"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "about 85% (2 high-priority failures out of about 14 checks)"},
+  "seed_data_creation": "Pytest created 1 THR score and deleted it by id. The UI run created THR score 6b0829a1d0c7d4ea097a2e5d (boosted to 734), which I deleted by id. There is another THR 'GRAPHIC DESIGNER' 584 entry (_id 6b0822434cdb4be6cef1f78b, created 12:12, before my runs). I did not create it and did not touch it; the main agent may want to delete it. A 'ZZZ UGC CREATOR 1391' entry also appeared during my runs (not mine).",
+  "flaky_tests": ["Initials auto-focus: typing right after mount was lost in 1 of 4 runs"],
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Mocked replay: /tmp/analyze_it9.json (score_id of a deleted doc, so boost is mocked in it9_extra). Scripts: /app/tests/it9_extra.py run(page,w,h) covers initials, reveal, baseline, why-popover, hi-scores and share. /app/tests/it9_reveal.py run(page,w,h) samples captions without clicking. Set os.environ['APP_URL'] first. Run pytest with '-c /dev/null' because pytest.ini adds xdist args. To verify the hi-scores fix: the player's 734 must not appear in rows 1-5 when 5+ DB scores are higher, and a 6th row '#N' must show.",
+  "rca of the issue": "Customer case (player forced into 5th place): reproduced. PowerUpsScreen passes padScores(globalScores, 4) to buildRows. padScores sorts and slices to 4, so only 4 real rows remain, buildRows appends 'me', and 'me' is always in the top 5. Boost save, hearts and share-on-first-click are fixed and verified."
+}

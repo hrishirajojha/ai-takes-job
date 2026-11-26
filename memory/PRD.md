@@ -59,3 +59,16 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Mobile carousel with dots; short screens hide This week + 18px caption
 - Backend: skill ≤4 words, first_step ≤9, human_skills ≤3
 - Tested iteration_7 (all pass)
+
+## 2026-06 — Phone-first pass + bug fixes
+- Every screen 100dvh/no scroll, safe areas, 48px targets, landscape split (scene left 55%, panels right 45% via .lp-* classes + camera view offset)
+- Native share (navigator.share PNG; story 1080x1920 default on phones) + Download image fallback; 3 cards downloaded
+- Hi-scores full-screen sheet, true top 5 + separate #rank row; POST /api/scores/{id}/boost saves boosted days (clamped base..base+sum bonuses); analyze returns rank
+- Share-card hearts = equipped count; no preview URL on cards; wordmark "DAYS BEFORE AI TAKES YOUR JOB"
+- Initials autofocus/backspace/enter; test scores (TST/ZOU/YOU) removed from DB
+- Tested iteration_8, iteration_9
+## Backlog
+- P0: Character voice-over (TTS per character, cached, synced captions, analyser-driven mouths, ?sound=on) — requested, NOT built yet
+- Share card: real 3D critter snapshot instead of flat coin
+- Floating power-up item labels can sit behind caption; robot covers part of monitor leaderboard on desktop landing
+- Power-up cards stacked vertically on phones (user mention) vs current carousel — confirm

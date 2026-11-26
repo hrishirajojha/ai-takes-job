@@ -57,7 +57,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const [rank, setRank] = useState(result.rank);
   const host = appHost();
   const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: total, rank };
-  const rows = team ? buildRows(team.scores, me) : buildRows(padScores(globalScores, 4), me);
+  const rows = team ? buildRows(team.scores, me) : buildRows(padScores(globalScores.filter((x) => x.id !== result.score_id), 5), me);
   const link = shareUrl(team?.code);
   const msg = `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${result.job_title}. Can you last longer? ${link}`;
 

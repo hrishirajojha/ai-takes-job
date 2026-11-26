@@ -48,7 +48,7 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan }) => {
   const t = result.tools || [];
   const who = t[0]?.name || result.replacement_name;
   return (
-    <section data-testid="game-over-block" className="endcard endcard-pop lp-full lp-card pointer-events-auto w-full max-h-[55dvh] overflow-hidden !rounded-b-none min-[560px]:!rounded-b-[28px] min-[560px]:mx-auto min-[560px]:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] min-[560px]:w-[min(92vw,470px)] px-4 min-[560px]:px-6 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] min-[560px]:pb-5 text-center">
+    <section data-testid="game-over-block" className="endcard endcard-pop lp-full lp-card pointer-events-auto w-full max-h-[55dvh] overflow-hidden !rounded-b-none min-[560px]:!rounded-b-[28px] min-[560px]:mx-auto min-[560px]:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] min-[560px]:w-[min(92vw,580px)] px-4 min-[560px]:px-6 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] min-[560px]:pb-5 text-center">
       {result.mode === "quick" && <div className="mb-1 lp-hide"><QuickTag /></div>}
       <p className="font-fred text-[15px] min-[560px]:text-[17px] text-[var(--fg)] m-0" data-testid="tool-headline"><span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your job in</p>
       <div className="font-fred font-bold leading-none my-1.5 lp-num flex items-baseline justify-center gap-[0.12em]" style={{ fontSize: "clamp(64px, 14vw, 96px)" }}>
@@ -60,7 +60,7 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan }) => {
           {t.slice(1, 3).map((x) => <span key={x.name} className="text-[14px] text-[var(--muted)] border border-[rgba(255,244,234,.42)] rounded-full px-2.5 py-1">{x.name}: {x.days.toLocaleString("en-US")} days</span>)}
         </div>
       )}
-      <div className="flex gap-2 justify-center flex-nowrap mt-3" data-testid="reveal-details">
+      <div className="flex gap-2 justify-center flex-nowrap min-[560px]:flex-wrap mt-3" data-testid="reveal-details">
         <button className="pill pill-primary max-[559px]:!px-3.5 max-[559px]:!text-[13px] lp-tight" onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button"><span className="hidden min-[560px]:inline lp-hide">Get power-ups</span><span className="min-[560px]:hidden lp-show">Power-ups</span> <ArrowRight size={18} /></button>
         <button className="pill max-[559px]:!px-3.5 max-[559px]:!text-[13px] lp-tight" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={16} /> <span className="hidden min-[560px]:inline lp-hide">Scan my resume</span><span className="min-[560px]:hidden lp-show">Resume</span></button>
         <button className="pill !px-0 w-12 min-[560px]:w-auto min-[560px]:!px-5 lp-icon" onClick={onReplay} aria-label="Watch again" data-testid="watch-again-button"><RotateCcw size={16} /> <span className="hidden min-[560px]:inline lp-hide">Watch again</span></button>
