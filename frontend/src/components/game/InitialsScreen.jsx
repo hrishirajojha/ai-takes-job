@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
+import { dialogue, useLine } from "../../lib/dialogue";
+import { INITIALS } from "../../lib/lines";
 
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -15,12 +17,13 @@ const Arrow = ({ up, onClick, testid }) => (
 export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
   const [l, setL] = useState(initial === "YOU" ? ["", "", ""] : initial.split(""));
   const refs = [useRef(null), useRef(null), useRef(null)];
+  const line = useLine();
 
   useEffect(() => {
-    desk.setMode("idle"); frame("bot", 0, 0); desk.talk("bot");
+    desk.setMode("idle"); frame("bot", 0, 0);
     setTimeout(() => refs[0].current?.focus(), 60);
-    const t = setTimeout(() => desk.talk(null), 2000);
-    return () => clearTimeout(t);
+    dialogue.screen("initials", { intro: [["bot", "What should I call you? Three letters, for the hi-score table."]], idle: INITIALS });
+    return () => dialogue.stop();
   }, []);
 
   const bump = (i, d) => { sfx.tick(); setL((x) => x.map((c, j) => (j !== i ? c : c ? A[(A.indexOf(c) + d + 26) % 26] : A[d > 0 ? 0 : 25]))); };
@@ -48,7 +51,7 @@ export default function InitialsScreen({ initial = "YOU", onDone, onBack }) {
   return (
     <Screen testid="initials-screen">
       <TopBar testid="initials-hud" />
-      <Caption who="The AI" text="What should I call you? Three letters, for the hi-score table." testid="initials-caption" />
+      <Caption who={line?.name || "The AI"} text={line?.text || "What should I call you? Three letters, for the hi-score table."} testid="initials-caption" />
       <div className="flex-1 min-h-0" />
       <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] p-4 md:p-7 flex flex-col items-center gap-3">
         <h1 className="font-fred font-semibold text-[20px] md:text-[24px] lp-hide">Enter your initials</h1>

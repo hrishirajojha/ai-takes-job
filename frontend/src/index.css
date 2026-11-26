@@ -183,3 +183,7 @@ body {
   .pu-pop { top: auto !important; bottom: calc(100% + 8px) !important; left: 0 !important; right: 0 !important; width: auto !important; }
   .pu-pop .pc-week { display: block !important; }
 }
+
+@keyframes tapHear { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: .82; } }
+.tap-hear { animation: tapHear 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tap-hear { animation: none; } }

@@ -385,7 +385,7 @@ class VoiceBatch(BaseModel):
     lines: List[VoiceLine] = Field(max_length=16)
 
 
-VOICE_LIMIT, VOICE_WINDOW = 40, 3600
+VOICE_LIMIT, VOICE_WINDOW = 200, 3600
 _voice_usage = {}
 
 

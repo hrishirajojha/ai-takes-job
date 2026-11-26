@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getCtx, setDuck, soundStore } from "./sound";
+import { getCtx, setDuck, soundStore, unlockStore } from "./sound";
 import { desk } from "./desk3d";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -11,15 +11,21 @@ let token = 0;
 const fetchClip = (id) => (id ? fetch(`${API}/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)) : Promise.resolve(null));
 
 let pending = [];
-soundStore.subscribe(() => { if (soundStore.get() && pending.length) { const p = pending; pending = []; prepareVoices(p); } });
+soundStore.subscribe(() => {
+  if (!soundStore.get()) stopVoice();
+  else if (pending.length) { const p = pending; pending = []; prepareVoices(p); }
+});
 
 export const prepareVoices = (lines) => {
   if (!soundStore.get()) { pending = [...pending, ...lines].slice(-40); return; }
   const need = lines.filter((l) => l?.text?.trim() && !clips.has(key(l)));
   if (!need.length) return;
-  const req = axios.post(`${API}/voice/batch`, { lines: need.slice(0, 16).map(({ who, text }) => ({ who: who === "tool" ? "tool" : who, text })) })
-    .then((r) => r.data.clips).catch(() => []);
-  need.slice(0, 16).forEach((l, i) => clips.set(key(l), req.then((c) => fetchClip(c[i])).catch(() => null)));
+  const uniq = [...new Map(need.map((l) => [key(l), l])).values()];
+  for (let s = 0; s < uniq.length; s += 16) {
+    const part = uniq.slice(s, s + 16);
+    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ who, text }) => ({ who, text })) }).then((r) => r.data.clips).catch(() => []);
+    part.forEach((l, i) => clips.set(key(l), req.then((c) => fetchClip(c[i])).catch(() => null)));
+  }
 };
 
 export const stopVoice = () => {
@@ -35,7 +41,7 @@ export const playVoice = async (line, { rate = 1, robot = false, noInterrupt = f
   if (noInterrupt && cur) return 0;
   stopVoice();
   const my = token;
-  if (!soundStore.get() || !line?.text) return 0;
+  if (!soundStore.get() || !unlockStore.get() || !line?.text) return 0;
   if (!clips.has(key(line))) prepareVoices([line]);
   const [buf] = await Promise.all([Promise.race([clips.get(key(line)), wait(4000)]), line.who === "you" ? wait(200) : null]);
   const ctx = getCtx();

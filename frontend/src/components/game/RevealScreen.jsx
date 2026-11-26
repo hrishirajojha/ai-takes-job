@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, RotateCcw, ScanLine } from "lucide-react";
-import { QuickTag, Screen, TopBar } from "./Ui";
+import { QuickTag, Screen, TapToHear, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { spokenJob, tc } from "../../lib/api";
 import { logoSrc, TOOL_DISCLAIMER } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
-import { playVoice } from "../../lib/voice";
+import { dialogue, useLine } from "../../lib/dialogue";
+import { RESULT } from "../../lib/lines";
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const REACT = ["That's… weirdly specific.", "Wait — did I… train you on my own files?", "Can I at least, um, keep my parking spot?"];
@@ -21,6 +22,8 @@ const eatsLine = (rest) => {
   return both.length < 80 ? both : all[0];
 };
 const article = (s) => (/^[A-Z]{2}/.test(s) ? (/^[AEFHILMNORSX]/.test(s) ? "an" : "a") : /^[aeiou]/i.test(s) ? "an" : "a");
+
+export const resultIntro = (r) => [["bot", "Rounding down. Sorry."], ["you", `${r.days.toLocaleString("en-US")} days. Okay. Okay. That's fine.`], ["bot", "Want some power-ups?"], ["you", "Yes. Obviously."]];
 
 export const buildScript = (r) => {
   const bl = r.boss_lines || [];
@@ -93,6 +96,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
   const [done, setDone] = useState(false);
   const [playKey, setPlayKey] = useState(0);
   const capRef = useRef(null), cardRef = useRef(null);
+  const line = useLine();
 
   useEffect(() => {
     desk.hideItems(); desk.clearPaper(); desk.slump(false);
@@ -102,10 +106,11 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
 
   useEffect(() => {
     setScene((s) => ({ ...s, phase: "reveal", script: done ? null : script, playKey, onDone: () => setDone(true) }));
-    if (done) { desk.setShot("result", 0); desk.talk("bot"); playVoice({ who: "bot", text: "Rounding down. Sorry." }, { robot: true }).then(() => desk.talk(null)); }
-  }, [done, playKey, script, setScene]);
+    if (done) { desk.setShot("result", 0); dialogue.screen("result", { intro: resultIntro(result), idle: RESULT, toolName: result.tools?.[0]?.name || result.replacement_name }); }
+    else dialogue.stop();
+  }, [done, playKey, script, setScene]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => setScene((s) => ({ ...s, script: null })), [setScene]);
+  useEffect(() => () => { dialogue.stop(); setScene((s) => ({ ...s, script: null })); }, [setScene]);
 
   useEffect(() => {
     if (!done) { desk.setFrameRect(null); return; }
@@ -128,7 +133,8 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
       <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
       {done && (
         <div ref={capRef} className="lp-capfix mt-6 self-center max-w-[92vw] pointer-events-none">
-          <div className="caption caption-sm fade whitespace-nowrap overflow-hidden text-ellipsis" data-testid="result-caption"><span className="who" data-testid="result-caption-speaker">The AI</span><span className="cap-text" data-testid="result-caption-text">Rounding down. Sorry.</span></div>
+          <div key={line?.text} className="caption caption-sm fade whitespace-nowrap overflow-hidden text-ellipsis" data-testid="result-caption"><span className="who" data-testid="result-caption-speaker">{line?.name || "The AI"}</span><span className="cap-text" data-testid="result-caption-text">{line?.text || "Rounding down. Sorry."}</span></div>
+          <div className="flex justify-center mt-2"><TapToHear /></div>
         </div>
       )}
       <div className="flex-1" />

@@ -5,20 +5,24 @@ import { PortraitCard } from "./ShareCards";
 import { Caption, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
+import { dialogue, useLine } from "../../lib/dialogue";
+import { HISCORES, SHARE, SHARED } from "../../lib/lines";
 
 export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still, host, link, msg, busy, onDownload, canNative, onNativeShare, onTeam, onBack, onRestart }) => {
   const [open, setOpen] = useState(false);
+  const line = useLine();
+  const shared = () => dialogue.react("shared");
   useEffect(() => {
     desk.hideItems(true); desk.setHandlers({ onTap: null, onItem: null });
-    frame("wide", 0.35, 0.62); desk.talk("bot");
-    const t = setTimeout(() => desk.talk(null), 1500);
-    return () => clearTimeout(t);
-  }, []);
+    frame("wide", 0.35, 0.62);
+    dialogue.screen("share", { intro: [["tool", "Go on. Tell the office."]], idle: SHARE, toolName: result.tools?.[0]?.name || result.replacement_name, reactions: { shared: SHARED, hiscores: HISCORES } });
+    return () => dialogue.stop();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const opt = "pill w-full min-h-[56px] justify-start";
   const pw = window.innerWidth < 560 || window.innerHeight < 500 ? 96 : 216;
   return (
     <>
-      <Caption who={result.replacement_name} text="Go on. Tell the office." testid="share-caption" />
+      <Caption who={line?.name || result.replacement_name} text={line?.text || "Go on. Tell the office."} testid="share-caption" />
       <div className="flex-1 min-h-[30%] lp-hide" />
       <section className="glass lp-full pointer-events-auto rise mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[720px] p-4 md:p-7 flex flex-row items-center gap-4 md:gap-6" data-testid="share-step">
         <div className="overflow-hidden rounded-[18px] shrink-0 shadow-[0_18px_40px_-16px_rgba(0,0,0,.8)]" style={{ width: pw, height: pw * 1.25 }} data-testid="portrait-card-preview">
@@ -27,7 +31,7 @@ export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still,
         <div className="flex flex-col gap-3 flex-1 min-w-0">
           <h2 className="font-fred text-[18px] md:text-[26px] whitespace-nowrap lp-small">Show the office</h2>
           <p className="text-[14px] md:text-[16px] text-[var(--muted)] hidden min-[400px]:block lp-hide">Your card is ready. Who in your team goes first?</p>
-          <button className="pill pill-primary min-h-[52px] !whitespace-normal leading-tight !px-4 !text-[13px] min-[400px]:!text-[14px] md:!text-[17px]" onClick={async () => { document.body.style.pointerEvents = ""; if (canNative && (await onNativeShare())) return; sfx.click(); setOpen(true); }} data-testid="share-my-game-over-button">
+          <button className="pill pill-primary min-h-[52px] !whitespace-normal leading-tight !px-4 !text-[13px] min-[400px]:!text-[14px] md:!text-[17px]" onClick={async () => { document.body.style.pointerEvents = ""; if (canNative) { shared(); if (await onNativeShare()) return; } sfx.click(); setOpen(true); }} data-testid="share-my-game-over-button">
             <Share2 size={20} /> {busy ? "Preparing…" : "Share my game over"}
           </button>
           <div className="flex gap-2">
@@ -43,9 +47,9 @@ export const ShareStep = ({ result, hearts = 0, critter = null, levelled, still,
           <SheetTitle className="font-fred font-semibold text-[22px] text-[var(--fg)]">Share my game over</SheetTitle>
           <SheetDescription className="text-[15px] text-[var(--muted)]">Pick where it goes.</SheetDescription>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 max-w-[720px] mx-auto">
-            <a className={opt} target="_blank" rel="noreferrer" data-testid="share-linkedin-button" onClick={sfx.click} href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`}><Linkedin size={18} /> LinkedIn</a>
-            <a className={opt} target="_blank" rel="noreferrer" data-testid="share-whatsapp-button" onClick={sfx.click} href={`https://wa.me/?text=${encodeURIComponent(msg)}`}><MessageCircle size={18} /> WhatsApp</a>
-            <button className={`${opt} pill-primary`} onClick={onDownload} disabled={busy} data-testid="share-download-button"><Download size={18} /> {busy ? "Saving…" : "Download image"}</button>
+            <a className={opt} target="_blank" rel="noreferrer" data-testid="share-linkedin-button" onClick={() => { sfx.click(); shared(); }} href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`}><Linkedin size={18} /> LinkedIn</a>
+            <a className={opt} target="_blank" rel="noreferrer" data-testid="share-whatsapp-button" onClick={() => { sfx.click(); shared(); }} href={`https://wa.me/?text=${encodeURIComponent(msg)}`}><MessageCircle size={18} /> WhatsApp</a>
+            <button className={`${opt} pill-primary`} onClick={() => { shared(); onDownload(); }} disabled={busy} data-testid="share-download-button"><Download size={18} /> {busy ? "Saving…" : "Download image"}</button>
             <button className={`${opt} pill-mint`} onClick={() => { sfx.click(); setOpen(false); onTeam(); }} data-testid="share-challenge-team-button"><Users size={18} /> Challenge your team</button>
           </div>
         </SheetContent>

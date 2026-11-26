@@ -5,12 +5,14 @@ import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { ScoreTable } from "./Leaderboard";
 import { desk } from "../../lib/desk3d";
-import { padScores, tc } from "../../lib/api";
+import { padScores, spokenJob, tc } from "../../lib/api";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
+import { dialogue, useLine } from "../../lib/dialogue";
+import { HISCORES, LANDING, LANDING_INTRO, PAPER, TYPING } from "../../lib/lines";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
-const article = (j) => (/^[aeiou]/i.test(j) ? "an" : "a");
+const article = (j) => (/^[A-Z]{2}/.test(j) ? (/^[AEFHILMNORSX]/.test(j) ? "an" : "a") : /^[aeiou]/i.test(j) ? "an" : "a");
 const shortJob = (j) => tc(j).replace(/^(Senior|Junior|Lead|Principal|Head Of|Chief)\s+/i, "");
 
 const LinkedInHelp = () => (
@@ -27,7 +29,8 @@ const LinkedInHelp = () => (
 
 export default function TitleScreen({ scores, team, onStart, onOverload, initialMode }) {
   const reduced = useReducedMotion();
-  const [line, setLine] = useState(null);
+  const line = useLine();
+  const typingT = useRef(null);
   const [asked, setAsked] = useState(reduced);
   const [job, setJob] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,15 +51,14 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
   busyRef.current = busy;
 
   const later = (ms, fn) => timers.current.push(setTimeout(fn, reduced ? Math.min(ms, 300) : ms));
-  const say = (who, text, ms = 1800) => { setLine({ who, text }); desk.talk(who); later(ms, () => desk.talk(null)); };
 
   useEffect(() => {
     desk.setMode("title"); desk.talk(null); desk.slump(false); desk.hideItems(); desk.clearTools(); desk.clearPaper();
     desk.setNameplate("YOUR JOB HERE"); frame("title");
     desk.setHandlers({ onTap: null, onItem: null, onDesk: () => !busyRef.current && fileRef.current?.click(), onMonitor: () => { sfx.click(); setZoom(true); } });
-    later(500, () => say("bot", "Hi. I'm the new hire."));
+    const ask = initialMode === "full" ? (window.innerWidth < 560 ? "Upload your resume PDF. I'll read it." : "Drop your resume on the desk. I'll read it.") : "What's your job?";
+    dialogue.screen("title", { botName: "The new hire", intro: [...LANDING_INTRO, ["bot", ask]], idle: LANDING, reactions: { typing: TYPING, paper: PAPER, hiscores: HISCORES } });
     later(2600, () => {
-      say("bot", initialMode === "full" ? (window.innerWidth < 560 ? "Upload your resume PDF. I'll read it." : "Drop your resume on the desk. I'll read it.") : "What's your job?");
       setAsked(true);
       if (initialMode === "full") { desk.deskGlow(true); later(1800, () => desk.deskGlow(false)); }
     });
@@ -64,7 +66,8 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     const k = (e) => { keys.push(e.key); keys.splice(0, keys.length - 10); if (KONAMI.every((x, i) => keys[i] === x)) onOverload(); };
     window.addEventListener("keydown", k);
     return () => {
-      timers.current.forEach(clearTimeout);
+      timers.current.forEach(clearTimeout); clearTimeout(typingT.current);
+      dialogue.stop();
       window.removeEventListener("keydown", k);
       desk.setHandlers({ onDesk: null, onMonitor: null }); desk.deskGlow(false);
     };
@@ -72,14 +75,14 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
   }, []);
 
   useEffect(() => { desk.setScores(padScores(scores).map((r) => ({ initials: r.initials, job: shortJob(r.job_title), days: Number(r.days).toLocaleString("en-US") }))); }, [scores]);
-  useEffect(() => { frame(zoom ? "monitor" : "title"); }, [zoom]);
+  useEffect(() => { frame(zoom ? "monitor" : "title"); if (zoom) dialogue.react("hiscores"); }, [zoom]);
 
   const takeFile = async (f) => {
     if (!f || busyRef.current) return;
     if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) return toast.error("PDF only, please.");
     if (f.size > 8 * 1024 * 1024) return toast.error("That file is over 8MB.");
     sfx.coin(); setBusy(true); setZoom(false); desk.deskGlow(false);
-    say("bot", "Ooh. Paperwork.", 1400);
+    dialogue.react("paper");
     await desk.dropPaper();
     onStart({ file: f });
   };
@@ -97,17 +100,19 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     e.preventDefault();
     const j = job.trim();
     if (j.length < 2 || busy) return;
-    sfx.coin(); setBusy(true); setJob("");
-    say("you", `I'm ${article(j)} ${j.toLowerCase()}.`, 1400);
+    sfx.coin(); setBusy(true); setJob(""); clearTimeout(typingT.current);
+    const sj = spokenJob(j);
     desk.setNameplate(j);
-    later(1600, () => say("bot", "Oh. I've been reading about you.", 1500));
-    later(3200, () => onStart({ jobTitle: j }));
+    let go = false;
+    const start = () => { if (!go) { go = true; onStart({ jobTitle: j }); } };
+    dialogue.say([["you", `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've been reading about you."]]).then(start);
+    timers.current.push(setTimeout(start, 7000));
   };
 
   return (
     <Screen testid="title-screen">
       <TopBar testid="title-hud" />
-      {line && !zoom && <Caption who={line.who === "bot" ? "The new hire" : "You"} text={line.text} testid="title-caption" />}
+      {line && !zoom && <Caption who={line.name} text={line.text} testid="title-caption" />}
       {drag && <div className="fixed inset-x-0 top-[45%] z-20 text-center font-fred font-semibold text-[22px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.8)] pointer-events-none" data-testid="drop-hint">Drop it on the desk</div>}
       <div className="flex-1" />
       {zoom ? (
@@ -124,7 +129,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
               value={job}
               maxLength={60}
               disabled={busy}
-              onChange={(e) => setJob(e.target.value)}
+              onChange={(e) => { setJob(e.target.value); clearTimeout(typingT.current); if (e.target.value.trim().length > 1) typingT.current = setTimeout(() => dialogue.react("typing", { ifQuiet: true }), 1000); }}
               placeholder={busy ? "Thinking…" : "Type your job title…"}
               enterKeyHint="send"
               autoComplete="organization-title"

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Heart, Volume2, VolumeX } from "lucide-react";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
-import { setSoundOn, soundStore, sfx } from "../../lib/sound";
+import { setSoundOn, soundStore, sfx, unlockStore } from "../../lib/sound";
 
 export const frame = (shot, lift = 0, liftPortrait = lift) => desk.setShot(shot, window.innerHeight > window.innerWidth ? liftPortrait : lift);
 
@@ -39,6 +39,16 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
   </header>
 );
 
+export const TapToHear = ({ className = "" }) => {
+  const on = useSyncExternalStore(soundStore.subscribe, soundStore.get);
+  const ready = useSyncExternalStore(unlockStore.subscribe, unlockStore.get);
+  return on && !ready ? (
+    <span data-testid="tap-to-hear-pill" className={`tap-hear inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-[#2A1608] px-3 py-1 text-[13px] font-extrabold shadow-[0_6px_18px_-6px_rgba(0,0,0,.7)] ${className}`}>
+      <Volume2 size={14} /> Tap to hear them
+    </span>
+  ) : null;
+};
+
 export const Caption = ({ who, text, testid = "caption", small = false, bottom = false }) =>
   text ? (
     <div className={`cap-wrap fixed left-1/2 -translate-x-1/2 ${bottom ? "bottom-[calc(env(safe-area-inset-bottom,0px)+84px)]" : "top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px]"} z-20 w-max max-w-[min(92vw,560px)] pointer-events-none`} aria-live="polite">
@@ -46,6 +56,7 @@ export const Caption = ({ who, text, testid = "caption", small = false, bottom =
         {who && <span className="who" data-testid={`${testid}-speaker`}>{who}</span>}
         <span className="cap-text" data-testid={`${testid}-text`}>{text}</span>
       </div>
+      <div className="flex justify-center mt-2"><TapToHear /></div>
     </div>
   ) : null;
 

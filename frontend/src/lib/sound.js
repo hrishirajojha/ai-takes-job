@@ -1,5 +1,6 @@
 let ctx = null;
-let on = false;
+let on = (() => { try { return sessionStorage.getItem("dbai-sound") !== "off"; } catch { return true; } })();
+let unlocked = false;
 let duck = 1;
 export const setDuck = (v) => { duck = v; };
 export const getCtx = () => ctx;
@@ -10,13 +11,42 @@ export const soundStore = {
   subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
 };
 
+export const unlockStore = {
+  get: () => unlocked,
+  subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+};
+
 export const setSoundOn = (v) => {
   on = v;
   try { sessionStorage.setItem("dbai-sound", v ? "on" : "off"); } catch { /* private mode */ }
   subs.forEach((f) => f());
-  if (v && !ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx && ctx.state === "suspended") ctx.resume();
 };
+
+// Half a second of silence; looping it keeps iOS in "playback" mode so the silent switch doesn't mute Web Audio.
+const silentWav = () => {
+  const n = 4000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+};
+
+const EVENTS = ["pointerdown", "keydown", "touchstart", "click"];
+const unlock = () => {
+  EVENTS.forEach((e) => window.removeEventListener(e, unlock, true));
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* unsupported */ }
+  try {
+    const el = new Audio(silentWav()); el.loop = true; el.setAttribute("playsinline", ""); el.play().catch(() => {});
+  } catch { /* no audio element */ }
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+  src.buffer = b; src.connect(ctx.destination); src.start(0);
+  const done = () => { unlocked = true; subs.forEach((f) => f()); if (on) window.dispatchEvent(new Event("voice:replay")); };
+  ctx.state === "running" ? done() : ctx.resume().then(done).catch(done);
+};
+EVENTS.forEach((e) => window.addEventListener(e, unlock, true));
 
 const tone = (f, start, dur, vol = 0.05, f2 = null, type = "triangle") => {
   const t = ctx.currentTime + start;
@@ -32,7 +62,7 @@ const tone = (f, start, dur, vol = 0.05, f2 = null, type = "triangle") => {
   o.stop(t + dur + 0.02);
 };
 
-const play = (fn) => () => { if (on && ctx) fn(); };
+const play = (fn) => () => { if (on && unlocked && ctx) fn(); };
 
 export const sfx = {
   coin: play(() => { tone(988, 0, 0.08); tone(1319, 0.08, 0.35); }),
@@ -47,9 +77,3 @@ export const sfx = {
   tick: play(() => tone(1900, 0, 0.015, 0.015)),
 };
 
-// Session memory + ?sound=on: audio unlocks on the first tap anywhere.
-const wants = (() => { try { return new URLSearchParams(window.location.search).get("sound") === "on" || sessionStorage.getItem("dbai-sound") === "on"; } catch { return false; } })();
-if (wants) {
-  const unlock = () => { window.removeEventListener("pointerdown", unlock, true); if (!on) { setSoundOn(true); window.dispatchEvent(new Event("voice:replay")); } };
-  window.addEventListener("pointerdown", unlock, true);
-}
