@@ -35,3 +35,9 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Tested: iteration_4 (backend 11/11, frontend flows pass)
 ## Backlog
 - Tighten broad profession aliases; mobile monitor framing; share-step caption overlap; small coin name wrapping; drop hint position; live nameplate while typing; leaderboard cleanup of test scores; actual tool logo files
+
+## 2026-06 — Power-ups screen redesign
+- Cards: rarity pill (+Equipped), 48px icon, 24px title-case skill name always visible; before equip +days/Tap to equip; after equip +days ✓, why (≤12 words), This week (≤14 words); equal heights, no flip
+- Bottom sheet (≤45% desktop / ≤55% mobile, scrollable, sticky CTA on mobile) with compact chips + Build with AI; camera reframed; small caption (22px, 560px max)
+- 3D items (chip/book/wrench) thrown by robot with rarity glow + short-name labels; card hover pulses item; tap item equips; fly-in sparkle burst, worker bounce, then orbit worker; reduced motion fade + badge; 1.2s equip fallback
+- Tested: iteration_5 (all pass; design notes remain)

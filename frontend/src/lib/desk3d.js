@@ -7,7 +7,7 @@ const SHOTS = {
   items: { pos: [0.1, 2.25, 4.3], look: [0.15, 1.5, 0.2], fov: 36 },
 };
 const ITEM_POS = [[-1.6, 1.5, 0.5], [0.3, 2.0, 0.6], [2.15, 1.5, 0.2]];
-const ITEM_POS_TALL = [[-0.95, 1.22, 1.1], [0.35, 1.22, 1.15], [1.3, 1.22, 1.1]];
+const ITEM_POS_TALL = [[-0.75, 1.2, 1.1], [0.3, 1.52, 1.15], [1.2, 1.2, 1.1]];
 const IS = 1.4;
 export const ITEM_COLORS = ["#8FE3FF", "#FF9EC4", "#FFB067"];
 const BOT_HOME = [0.72, 1.42, 0.35];
@@ -450,6 +450,7 @@ export function mountDesk(canvas) {
     });
     items.forEach((it, i) => {
       const target = tmp.set(...(h > w ? ITEM_POS_TALL : ITEM_POS)[i]);
+      if (h > w) it.label.scale.set(0.6, 0.134, 1); else it.label.scale.set(0.9, 0.2, 1);
       const hov = st.hover === i && it.phase === "show";
       it.label.visible = it.phase === "show" && !!it.text;
       if (it.phase === "in") {

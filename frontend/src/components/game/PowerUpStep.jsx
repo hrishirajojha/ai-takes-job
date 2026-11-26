@@ -60,7 +60,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   const equip = (i) => {
     if (pickedRef.current.includes(i) || flying.current.has(i)) return;
     flying.current.add(i);
-    Promise.resolve(desk.equip(i)).then(() => { flying.current.delete(i); land(i); });
+    Promise.race([desk.equip(i), new Promise((r) => setTimeout(r, 1200))]).then(() => { flying.current.delete(i); land(i); });
   };
   const tap = (i) => { sfx.click(); equip(i); };
   const tapItem = tap;
@@ -85,7 +85,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
           <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
           {result.mode === "quick" && <QuickTag />}
         </div>
-          <div className="order-last md:order-none md:absolute md:top-3 md:right-6 flex items-center gap-2 flex-wrap">
+          <div className="order-last sticky bottom-0 -mx-4 px-4 py-2 -mb-2 bg-[#1A1428] md:bg-transparent md:mx-0 md:px-0 md:py-0 md:mb-0 md:order-none md:absolute md:top-3 md:right-6 flex items-center gap-2 flex-wrap z-10">
             {result.mode === "quick" && (
               <button className="pill !min-h-[44px] !px-4 text-[14px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> Personal roast</button>
             )}
