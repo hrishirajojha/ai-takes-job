@@ -14,7 +14,9 @@ const ITEM_POS_TALL = [[-0.75, 1.25, 1.1], [0.3, 1.55, 1.15], [1.2, 1.25, 1.1]];
 const IS = 1.4;
 export const ITEM_COLORS = ["#8FE3FF", "#FF9EC4", "#FFB067"];
 const BOT_HOME = [0.78, 1.46, 0.32];
-const HOMES = [[0, 3.0, -0.7], [0.95, 3.22, -0.9], [1.9, 2.98, -0.7]];
+const HOMES = [[-0.2, 3.3, -0.7], [0.8, 3.45, -0.9], [1.8, 3.28, -0.7]];
+const HOMES_TALL = [[0.15, 3.25, -0.7], [0.8, 3.4, -0.9], [1.45, 3.25, -0.7]];
+const TOP_PX = 112;
 const PLATE_X = 0.12;
 
 let api = null;
@@ -90,6 +92,7 @@ export function mountDesk(canvas) {
     }
   });
   mesh(new THREE.PlaneGeometry(11, 6.6), new THREE.MeshBasicMaterial({ map: skyTex, fog: false, toneMapped: false }), [0, 2.5, -3.4], null, true);
+  mesh(new THREE.PlaneGeometry(11, 4), new THREE.MeshBasicMaterial({ color: L("#1B1240"), fog: false, toneMapped: false }), [0, 7.79, -3.41], null, true);
   const frameM = mat("#2A1C36");
   [-2.7, 0, 2.7].forEach((x) => mesh(new THREE.BoxGeometry(0.16, 6.6, 0.16), frameM, [x, 2.5, -3.25]));
   mesh(new THREE.BoxGeometry(11, 0.16, 0.16), frameM, [0, 3.25, -3.25]);
@@ -310,7 +313,7 @@ export function mountDesk(canvas) {
   function makeCritter(tl) {
     const g = new THREE.Group(); let anim = () => {};
     const col = tl.colour || tl.col || "#6A3A8E";
-    const bodyM = mat(col, { roughness: 0.55 }), dark = mat("#141018", { roughness: 0.4 }), white = mat("#FFFFFF");
+    const bodyM = mat(tl.bodyColour || col, { roughness: 0.55 }), dark = mat("#141018", { roughness: 0.4 }), white = mat("#FFFFFF");
     let front = 0.255;
     if (tl.kind === "bubble") {
       mesh(facet(new THREE.BoxGeometry(0.56, 0.42, 0.34, 3, 3, 2), 0.02), bodyM, [0, 0.03, 0], g);
@@ -380,10 +383,16 @@ export function mountDesk(canvas) {
   const dropTokens = () => tokens.forEach((k) => scene.remove(k.grp));
   const buildTokens = (list) => {
     dropTokens();
+    const used = [];
     tokens = list.slice(0, 3).map((tl, i) => {
-      const cr = makeCritter(tl); const grp = cr.g;
+      const c = new THREE.Color(tl.colour || tl.col || "#6A3A8E"), hsl = {}; c.getHSL(hsl);
+      const near = (u) => (hsl.s < 0.15 && u.s < 0.15 ? Math.abs(hsl.l - u.l) < 0.15 : Math.min(Math.abs(hsl.h - u.h), 1 - Math.abs(hsl.h - u.h)) < 30 / 360);
+      if (used.some(near)) { if (hsl.s < 0.15) hsl.l = Math.min(0.8, hsl.l + 0.3); else hsl.h = (hsl.h + 40 / 360) % 1; }
+      used.push({ ...hsl });
+      const body = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l).getHexString();
+      const cr = makeCritter({ ...tl, bodyColour: `#${body}` }); const grp = cr.g;
       grp.position.copy(critterStart); grp.scale.setScalar(0.001); scene.add(grp);
-      return { grp, anim: cr.anim, name: tl.name, home: new THREE.Vector3(...HOMES[i]), state: "hidden", t0: 0, i, chimed: false };
+      return { grp, anim: cr.anim, name: tl.name, home: new THREE.Vector3(...HOMES[i]), dy: 0, state: "hidden", t0: 0, i, chimed: false };
     });
   };
   // power-up items
@@ -505,6 +514,11 @@ export function mountDesk(canvas) {
   };
   canvas.addEventListener("click", pick);
 
+  const toScreen = (v) => {
+    v.project(camera);
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, z: v.z };
+  };
   const tick = () => {
     const red = reduced();
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; frames++;
@@ -633,20 +647,26 @@ export function mountDesk(canvas) {
       } else it.g.visible = false;
     });
 
+    const tall = camera.aspect < 1, cs = tall ? 0.85 : 1;
     tokens.forEach((k) => {
+      k.home.set(...(tall ? HOMES_TALL : HOMES)[k.i]); k.home.y += k.dy;
       if (k.state === "hidden") return;
+      if (k.state === "float" || k.state === "pop") {
+        const top = toScreen(tmp.copy(k.grp.position).setY(k.grp.position.y + 0.5 * k.grp.scale.x)).y;
+        if (top < TOP_PX) k.dy -= 0.015; else if (top > TOP_PX + 30 && k.dy < 0) k.dy = Math.min(0, k.dy + 0.005);
+      }
       const talk = talking === "tool" && st.speaker === k.name;
       k.anim(red ? 0 : t, talk && !red);
       if (k.state === "pop") {
         const p = t - k.t0; if (p < 0) return;
         if (!k.chimed) { k.chimed = true; st.onChime?.(); }
         const e = red ? 1 : Math.min(1, p / 0.6);
-        k.grp.scale.setScalar(Math.max(0.001, easeBack(e)));
+        k.grp.scale.setScalar(Math.max(0.001, easeBack(e) * cs));
         k.grp.position.lerpVectors(critterStart, k.home, 1 - Math.pow(1 - e, 3));
         k.grp.position.y += red ? 0 : Math.sin(e * Math.PI) * 0.35;
         if (e >= 1) k.state = "float";
       } else if (k.state === "float") {
-        k.grp.scale.setScalar(1);
+        k.grp.scale.setScalar(cs);
         k.grp.position.set(k.home.x, k.home.y + (red ? 0 : Math.abs(Math.sin(t * 2.4 + k.i)) * 0.07), k.home.z);
         k.grp.rotation.y = red ? 0 : Math.sin(t * 0.8 + k.i) * 0.35;
         k.grp.rotation.z = red ? 0 : Math.sin(t * 2.4 + k.i) * 0.06;
@@ -671,11 +691,6 @@ export function mountDesk(canvas) {
   fontsReady().then(() => { drawPlate(); drawScores(); drawBadge(); });
   tick();
 
-  const toScreen = (v) => {
-    v.project(camera);
-    const r = canvas.getBoundingClientRect();
-    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, z: v.z };
-  };
 
   api = {
     setShot: (shot, lift = st.lift) => {
@@ -699,8 +714,8 @@ export function mountDesk(canvas) {
     },
     tokenScreen: (i) => {
       const k = tokens[i];
-      if (!k || st.shot !== "tools" || !["float", "pop"].includes(k.state) || k.grp.scale.x < 0.8) return null;
-      const v = k.grp.position.clone(); v.y -= 0.42 * k.grp.scale.x;
+      if (!k || st.shot !== "tools" || !["float", "pop"].includes(k.state) || k.grp.scale.x < 0.7) return null;
+      const v = k.grp.position.clone(); v.y -= 0.38 * k.grp.scale.x;
       const p = toScreen(v);
       return p.z < 1 ? p : null;
     },

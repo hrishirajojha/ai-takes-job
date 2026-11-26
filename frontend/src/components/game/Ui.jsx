@@ -35,9 +35,9 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
   </header>
 );
 
-export const Caption = ({ who, text, testid = "caption", small = false }) =>
+export const Caption = ({ who, text, testid = "caption", small = false, bottom = false }) =>
   text ? (
-    <div className="fixed left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px] z-20 w-max max-w-[min(88vw,560px)] pointer-events-none" aria-live="polite">
+    <div className={`fixed left-1/2 -translate-x-1/2 ${bottom ? "bottom-[calc(env(safe-area-inset-bottom,0px)+84px)]" : "top-[calc(env(safe-area-inset-top,0px)+76px)] md:top-[92px]"} z-20 w-max max-w-[min(88vw,560px)] pointer-events-none`} aria-live="polite">
       <div key={text} className={`caption fade${small ? " caption-sm" : ""}`} data-testid={testid}>
         {who && <span className="who" data-testid={`${testid}-speaker`}>{who}</span>}
         <span data-testid={`${testid}-text`}>{text}</span>

@@ -89,7 +89,7 @@ Return exactly this shape:
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
   "human_skills": ["2-3 things in their profile AI can't do well, MAX 4 WORDS each, e.g. 'Client wishes'"],
   "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
-  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "task of this role the tool does, MAX 6 WORDS", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
@@ -115,7 +115,7 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
   "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
   "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 4 WORDS each"],
   "power_ups": [{"skill": "skill name, MAX 5 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 14 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
-  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "task of this role the tool does, MAX 6 WORDS", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "one funny deadpan line about the TASK, max 80 chars, never insulting the tool or the person"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
@@ -172,6 +172,22 @@ def bonus(v):
         return 150
 
 
+VERBISH = {"cut", "make", "write", "edit", "generate", "create", "remove", "draft", "build", "design", "turn", "clean", "fix", "run", "handle", "answer", "manage", "translate", "summarise", "summarize", "automate", "analyse", "analyze", "track", "plan", "schedule", "find", "review", "code", "test", "debug", "grade", "send", "book", "resize", "reframe", "animate", "transcribe", "dub", "clip"}
+
+
+def noun_task(text: str) -> str:
+    w = re.sub(r"[^\w&'+\- ]", " ", str(text)).split()
+    while len(w) > 1 and (w[0].lower().endswith("ing") or w[0].lower() in VERBISH):
+        w = w[1:]
+    w = [x for x in w if x.lower() not in {"the", "your", "all", "every"}] or w
+    for i, x in enumerate(w):
+        if i and x.lower() in {"from", "for", "in", "on", "with", "to", "into", "across", "by", "and"}:
+            w = w[:i]
+            break
+    w = [x.lower() if re.fullmatch(r"[A-Z][a-z'\-]+", x) else x for x in w[:3]]
+    return " ".join(w) if w else "busywork"
+
+
 def sanitize_tools(raw_list, candidates) -> list:
     by_name = {c["name"].lower(): c for c in candidates}
     out, seen = [], set()
@@ -191,7 +207,7 @@ def sanitize_tools(raw_list, candidates) -> list:
                     "brand_colour": c["brand_colour"],
                     "kind": c["kind"],
                     "logo_url": f"/api/logos/{logo}" if logo and (LOGO_DIR / logo).is_file() else "",
-                    "task_it_eats": words(r.get("task_it_eats") or c["tasks"][0], 6),
+                    "task_it_eats": noun_task(r.get("task_it_eats") or c["tasks"][0]),
                     "threat_score": threat, "days": compute_days(threat), "line": clip(r.get("line") or "", 80)})
         if len(out) == 3:
             break

@@ -1,0 +1,40 @@
+{
+  "summary": "Tested the 3D DeskScene port, the data-driven reveal script and the Nasalization font change. Backend: 5/5 pytest pass. Tools carry a valid 'kind': Video Editor gives Descript=bubble, OpusClip=snip, Runway=snip; Software Engineer tools are all 'brackets'; Plumber returns no tools. Frontend: 1 real Quick Play 'Video Editor' run, with the other runs replaying the captured /api/analyze responses (4 analyze calls in total). Landing: THREE r128 with EffectComposer and UnrealBloomPass present, no console errors, the @font-face Nasalization rule exists, the wordmark computes to text-transform uppercase with font-family starting 'Nasalization', and .pill is uppercase with letter-spacing 0.02em. The reveal script order is exact: You 'I'm a video editor.' -> AI roast -> 'So who's coming for my job?' -> 'Meet your replacements.' -> 'OpusClip eats your … Runway eats your …' -> Descript 'Hi. I'm Descript. I'll take it from here in 826 days.' -> You reaction -> Descript final roast. Full Scan opens with 'Okay. Scan my resume. Be nice.' and resume-word coins fly. Lines auto-advance (~3.4s), and Next, canvas tap and Skip all advance. The result card shows the headline, days-number equal to result days, other-tools pills, the exact disclaimers and all 3 buttons. Watch again replays from line 1; Scan my resume returns to the title screen. Plumber: 'Me. In 2,888 days.' then replacement-name PIPEGPT PRO V3.1 and no tools disclaimer. Power-ups: the canvas stays visible behind the sheet and equipping raises days 826 -> 966. Share: the download produced 2 PNGs (game-over-826-days.png 1.0MB, office-hi-scores.png 566KB). Reduced motion: instant pops, all 3 tags at opacity 1 during the tools lines, and the card appears. Mobile 390x844: caption, Skip/Next and the result card (16..374 x 263..820) all fit with no horizontal scroll. Only design and polish issues were found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "TokenCoin (share card PNG and preview)", "issue": "Tool names without a logo break in the middle of the word inside the octagon coin: 'Descrip/t', 'OpusCli/p', 'Runwa/y'. The fontSize heuristic (size / name.length*0.62) underestimates the glyph width, and wordBreak:break-word then splits the word. Fix: fit the font size to the measured text width, or use word-break: keep-all with a smaller font, or use the first letter or initials.", "selector": "[data-testid=portrait-card-preview]", "priority": "MEDIUM"},
+      {"component": "ScenePlayer / desk3d timing", "issue": "Scene time is clamped (dt<=0.05 per frame) while caption timers use wall-clock time. On low-FPS devices the critter pop and land animations fall behind the captions. In headless (~1.5fps), with motion on, only tool-pill-0 ever reached opacity 1 during the tools lines, and the main critter was still mid-flight when the 'Hi. I'm Descript' line started. Suggest snapping tokens to their end state on line change, or driving pops with performance.now().", "selector": "[data-testid^=tool-pill-]", "priority": "LOW"},
+      {"component": "ScenePlayer skip", "issue": "If you press Skip before the 'land' line, landMain() never runs. The main critter keeps floating at its home position behind or above the result card instead of sitting on the desk.", "selector": "[data-testid=dialogue-skip-button]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reveal tools shot, mobile 390x844", "issues": ["Tool tags overlap: tool-pill-0 [66-189 x 446-471] overlaps tool-pill-1 [139-275 x 428-453]", "In portrait the top ~220px of the scene is an empty black band above the window"]},
+      {"screen": "Result card (wide shot)", "issues": ["Runner-up critters float cropped at the top edge of the frame (top-right on desktop, top on mobile)", "On desktop the landed main critter is mostly hidden behind the result card"]},
+      {"screen": "No-tool script", "issues": ["The AI says 'Me. In N days.' but the card says 'PIPEGPT PRO V3.1 takes your job in'. The speaker and the replacement don't match. Consider naming the replacement in that line, e.g. 'Me. Well, PipeGPT Pro. In N days.'"]},
+      {"screen": "Share step", "issues": ["A faint 'Quick play · based on job title only' text shows behind the share caption at the top for a moment (possible overlap of the tag with the Caption)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_tool_kinds.py", "/app/test_reports/pytest/pytest_kinds.xml"],
+  "action_items": [
+    "Fix the TokenCoin text fitting so tool names don't break mid-word on the share card and preview",
+    "Spread or clamp the tool-tag screen positions on narrow screens so tags don't overlap, and frame the portrait camera so there is no black band",
+    "On Skip or line change, snap critters to their end state (call landMain when skipping past the land line) so the end card shows the main critter on the desk",
+    "Optional: decouple critter pop/land timing from the clamped scene dt, or snap them at line boundaries, so tags show on slow devices",
+    "Optional: make the no-tool 'Me. In N days.' line match replacement_name"
+  ],
+  "critical_code_review_comments": [
+    "desk3d.js is 757 lines. Consider splitting it into its parts: critters, items, camera shots, renderer setup",
+    "ScenePlayer ToolTags runs a requestAnimationFrame loop for the whole script, even when shot != tools. That is cheap, but it could run only during tools lines",
+    "ShareCards uses r.days in the headline even after power-ups. The levelled number only shows when all cards are equipped. This looks intentional, so just confirming"
+  ],
+  "updated_files": ["/app/backend/tests/test_tool_kinds.py"],
+  "success_rate": {"backend": "100% (5/5)", "frontend": "100% of requested flows pass; 3 low/medium polish bugs"},
+  "seed_data_creation": "4 /api/analyze calls (3 from pytest: Video Editor, Software Engineer, Plumber with initials TST; 1 UI Quick Play Video Editor with initials TST) created leaderboard Score rows (TST entries). There is no delete endpoint, so they were not removed. Captured responses are in /tmp/analyze_cache/*.json.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Headless WebGL runs at ~1.5fps. Playwright visibility and actionability waits time out on this page, so poll with page.evaluate(querySelector) and click with el.click() via evaluate. Don't use page.goto(networkidle) because the page never idles. Mock /api/analyze with page.route using saved responses to avoid the LLM. Caption parts: dialogue-caption-speaker and dialogue-caption-text. Use reduced motion (emulate_media) to check tool-pill opacity reliably. Full Scan can be triggered with set_input_files on resume-file-input using any small .pdf when analyze is mocked. Download clicks: share-my-game-over-button -> share-download-button (2 downloads)."
+}

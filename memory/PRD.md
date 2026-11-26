@@ -41,3 +41,15 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Bottom sheet (≤45% desktop / ≤55% mobile, scrollable, sticky CTA on mobile) with compact chips + Build with AI; camera reframed; small caption (22px, 560px max)
 - 3D items (chip/book/wrench) thrown by robot with rarity glow + short-name labels; card hover pulses item; tap item equips; fly-in sparkle burst, worker bounce, then orbit worker; reduced motion fade + badge; 1.2s equip fallback
 - Tested: iteration_5 (all pass; design notes remain)
+
+## 2026-06 — Prototype port, Nasalization font, replacements line-up
+- Scene ported 1:1 from user prototype (proto2 in /app/memory/ref): beanie video editor, lilac robot, sky/city, bokeh, lamp, post-processing (Bokeh, Bloom, Vignette, Gamma), slow-device fallback, portrait framing
+- <DeskScene script tools days phase/> + ScenePlayer (captions, tags, Next/Skip, auto-advance); data-driven reveal script; endcard result (Get power-ups / Scan my resume / Watch again)
+- Tool critters by kind (clapper, snip, bubble, brush, brackets, headset, chart); kind in tools_data; similar colours hue-shifted on body only
+- task_it_eats = short noun phrase (prompt + noun_task sanitiser); line 5 < 80 chars
+- Two-line tool labels (max 200px) with collision push-down + edge clamp; caption moves to bottom in tools shot; critters kept 24px below top bar
+- Display font Nasalization via @font-face in public/index.html (/fonts/nasalization.*) — FONT FILE NOT YET PROVIDED (falls back to Nunito)
+## Backlog
+- Upload Nasalization font files to /app/frontend/public/fonts
+- Slow devices: critters lag behind caption timing; Skip before landing leaves main critter floating
+- Result card hides main critter on desktop; runner-ups cut at top in wide shot

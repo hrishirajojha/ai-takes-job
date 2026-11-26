@@ -55,6 +55,9 @@ body {
 }
 .tag { position: fixed; left: 0; top: 0; z-index: 20; background: rgba(26, 20, 38, 0.78); color: #fff; font-weight: 700; font-size: clamp(12px, 3.2vw, 15px); line-height: 1.2; padding: 0.4em 0.75em; border-radius: 999px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .tag b { font-family: "Nasalization", Nunito, system-ui, sans-serif; letter-spacing: 0.02em; font-weight: 600; color: var(--accent); }
+.tag-2l { max-width: 200px; white-space: normal; text-align: center; border-radius: 16px; padding: 0.45em 0.8em; display: flex; flex-direction: column; gap: 2px; }
+.tag-2l b { font-size: 1em; line-height: 1.15; }
+.tag-2l .eats { font-size: 0.85em; font-weight: 600; color: var(--muted); line-height: 1.2; }
 @media (max-width: 560px) { .tag .eats { display: none; } }
 .endcard { background: rgba(22, 16, 32, 0.86); border-radius: 28px; backdrop-filter: blur(8px); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
 .endcard-pop { animation: endpop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }

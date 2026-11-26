@@ -12,7 +12,7 @@ export const TokenCoin = ({ tool, size = 64, testid }) => {
           <img src={src} alt={tool.name} crossOrigin="anonymous" style={{ width: "62%", height: "62%", objectFit: "contain" }} />
         </span>
       ) : (
-        <span style={{ fontFamily: "'Nasalization', Nunito, system-ui, sans-serif", fontWeight: 700, letterSpacing: "0.02em", color: "#fff", fontSize: Math.max(10, size / Math.max(4.2, tool.name.length * 0.62)), lineHeight: 1.02, textAlign: "center", padding: size * 0.1, wordBreak: "break-word", ...(size < 48 ? { fontSize: size * 0.5 } : {}) }}>{size < 48 ? tool.name[0] : tool.name}</span>
+        <span style={{ fontFamily: "'Nasalization', Nunito, system-ui, sans-serif", fontWeight: 700, letterSpacing: "0.02em", color: "#fff", fontSize: Math.max(9, size / Math.max(4.4, tool.name.length * 0.82)), lineHeight: 1.02, textAlign: "center", padding: size * 0.1, wordBreak: "normal", overflowWrap: "normal", ...(size < 48 ? { fontSize: size * 0.5 } : {}) }}>{size < 48 ? tool.name[0] : tool.name}</span>
       )}
     </span>
   );

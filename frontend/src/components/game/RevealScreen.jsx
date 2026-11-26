@@ -14,6 +14,11 @@ export const sceneTools = (r) => (r?.tools || []).map((t) => ({
 }));
 
 const lc = (s = "") => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const eatsLine = (rest) => {
+  const all = rest.map((x) => `${x.name} eats your ${lc(x.task_it_eats)}.`);
+  const both = all.join(" ");
+  return both.length < 80 ? both : all[0];
+};
 const article = (s) => (/^[aeiou]/i.test(s) ? "an" : "a");
 
 export const buildScript = (r) => {
@@ -32,7 +37,7 @@ export const buildScript = (r) => {
   return [
     opener, roast, ask,
     ai(t.length > 1 ? "Meet your replacements." : "Meet your replacement.", { act: "pop", shot: "tools", dur: 4.4 }),
-    rest.length ? ai(rest.map((x) => `${x.name} eats your ${lc(x.task_it_eats)}.`).join(" "), { shot: "tools", dur: 3.8 }) : null,
+    rest.length ? ai(eatsLine(rest), { shot: "tools", dur: 3.8 }) : null,
     { who: "tool", name: main.name, text: `Hi. I'm ${main.name}. I'll take it from here in ${days} days.`, act: "land", dur: 4.2 },
     react,
     { who: "tool", name: main.name, text: main.line || bl[2] || "I rounded down. You're welcome." },

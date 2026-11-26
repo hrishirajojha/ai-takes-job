@@ -42,12 +42,21 @@ const ToolTags = ({ tools }) => {
   useEffect(() => {
     let raf;
     const loop = () => {
+      const W = window.innerWidth, H = window.innerHeight, placed = [];
       tools.forEach((_, i) => {
         const el = refs.current[i];
         if (!el) return;
         const p = desk.tokenScreen(i);
         el.style.opacity = p ? "1" : "0";
-        if (p) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, 10px)`;
+        if (!p) return;
+        const w = el.offsetWidth, h = el.offsetHeight;
+        let x = Math.min(Math.max(p.x - w / 2, 12), W - 12 - w);
+        let y = p.y + 10;
+        const hit = () => placed.find((r) => x < r.x + r.w + 8 && x + w + 8 > r.x && y < r.y + r.h + 8 && y + h + 8 > r.y);
+        for (let r = hit(), n = 0; r && n < 6; r = hit(), n++) y = r.y + r.h + 8;
+        y = Math.min(Math.max(y, 12), H - 12 - h);
+        placed.push({ x, y, w, h });
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
       });
       raf = requestAnimationFrame(loop);
     };
@@ -55,8 +64,9 @@ const ToolTags = ({ tools }) => {
     return () => cancelAnimationFrame(raf);
   }, [tools]);
   return tools.map((t, i) => (
-    <div key={t.name} ref={(el) => { refs.current[i] = el; }} className="tag" data-testid={`tool-pill-${i}`}>
-      <b>{t.name}</b> {t.days.toLocaleString("en-US")} days<span className="eats"> · eats {t.eats}</span>
+    <div key={t.name} ref={(el) => { refs.current[i] = el; }} className="tag tag-2l" data-testid={`tool-pill-${i}`}>
+      <b>{t.name} · {t.days.toLocaleString("en-US")} days</b>
+      <span className="eats">eats {t.eats}</span>
     </div>
   ));
 };
@@ -99,7 +109,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
   if (idx >= script.length) return null;
   return (
     <>
-      {line && <Caption who={line.name} text={line.text} testid="dialogue-caption" />}
+      {line && <Caption who={line.name} text={line.text} testid="dialogue-caption" bottom={line.shot === "tools"} />}
       {line?.coins && !reduced && <WordCoins key={idx} words={line.coins} />}
       <ToolTags tools={tools} />
       <span className="fixed left-4 bottom-[calc(env(safe-area-inset-bottom,0px)+28px)] z-20 text-[15px] text-[var(--muted)] pointer-events-none hidden sm:inline" data-testid="tap-hint">Tap to continue</span>
