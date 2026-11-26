@@ -8,6 +8,7 @@ import uuid
 import random
 import time
 import string
+import unicodedata
 import logging
 from pathlib import Path
 from datetime import datetime, timezone
@@ -35,6 +36,7 @@ load_dotenv(ROOT_DIR / '.env')
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
 EMERGENT_LLM_KEY = os.environ['EMERGENT_LLM_KEY']
+LLM_TIMEOUT = 25
 
 app = FastAPI()
 api = APIRouter(prefix="/api")
@@ -158,8 +160,8 @@ def clip(s, n):
 
 
 def extract_json(text: str) -> dict:
-    t = text.strip()
-    t = re.sub(r"^```(?:json)?|```$", "", t, flags=re.M).strip()
+    t = (text or "").strip()
+    t = re.sub(r"```(?:json|JSON)?", "", t).strip()
     a, b = t.find("{"), t.rfind("}")
     if a == -1 or b == -1:
         raise ValueError("no json")
@@ -232,15 +234,18 @@ def sanitize_tools(raw_list, candidates) -> list:
     return sorted(out, key=lambda t: t["days"])
 
 
-def sanitize(raw: dict) -> dict:
+def sanitize(raw: dict, fallback_title: str = "") -> dict:
     if raw.get("is_real_job") is False:
         return {"is_resume": True, "is_real_job": False}
     if not raw.get("is_resume"):
         return {"is_resume": False}
     initials = re.sub(r"[^A-Z]", "", str(raw.get("initials", "")).upper())[:3]
-    if len(initials) != 3:
-        initials = "YOU"
-    score = max(0, min(100, int(float(raw.get("automation_score", 50)))))
+    if len(initials) != 3 or initials == "YOU":
+        initials = friendly_initials()
+    try:
+        score = max(0, min(100, int(float(raw.get("automation_score", 50)))))
+    except (TypeError, ValueError):
+        score = 50
     pups = []
     for p in (raw.get("power_ups") or [])[:3]:
         if isinstance(p, dict):
@@ -258,7 +263,7 @@ def sanitize(raw: dict) -> dict:
     return {
         "is_resume": True,
         "initials": initials,
-        "job_title": clip(raw.get("job_title") or "Professional", 30).upper(),
+        "job_title": clip(clean_title(raw.get("job_title")) or fallback_title or "Professional", 30).upper(),
         "automation_score": score,
         "replacement_name": clip(raw.get("replacement_name") or "JobGPT Pro v7.2", 24).upper(),
         "resume_words": rwords,
@@ -270,19 +275,69 @@ def sanitize(raw: dict) -> dict:
     }
 
 
-async def ask_boss(text: str, quick: bool = False, candidates=None) -> dict:
+class StepError(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+FRIENDLY_INITIALS = ["KIT", "ACE", "MOO", "ZIP", "BOB", "JAM", "SKY", "FOX", "OWL", "PIP", "DOT", "RAY", "BEE", "GUS", "LOU", "MAX", "SAM", "TIX", "YAK", "ZED"]
+
+
+def friendly_initials() -> str:
+    return random.choice(FRIENDLY_INITIALS)
+
+
+def clean_title(s: str) -> str:
+    s = unicodedata.normalize("NFC", str(s or ""))
+    s = re.sub(r"[^\w\s&/'+#().,-]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+async def llm_once(system: str, msg: str) -> str:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()),
-                   system_message=QUICK_PROMPT if quick else SYSTEM_PROMPT).with_model("anthropic", "claude-opus-5-5")
+                   system_message=system).with_model("anthropic", "claude-opus-5-5")
+
+    async def run():
+        out = []
+        async for ev in chat.stream_message(UserMessage(text=msg)):
+            if isinstance(ev, TextDelta):
+                out.append(ev.content)
+            elif isinstance(ev, StreamDone):
+                break
+        return "".join(out)
+    try:
+        return await asyncio.wait_for(run(), LLM_TIMEOUT)
+    except asyncio.TimeoutError:
+        raise StepError("LLM_TIMEOUT")
+    except StepError:
+        raise
+    except Exception as e:
+        logger.error("LLM_ERROR %s", type(e).__name__)
+        raise StepError("LLM_ERROR")
+
+
+async def ask_boss(text: str, quick: bool = False, candidates=None) -> dict:
+    system = QUICK_PROMPT if quick else SYSTEM_PROMPT
     label = "JOB TITLE TYPED" if quick else "RESUME TEXT"
-    out = []
     cands = "\n".join(f"- {c['name']}: {', '.join(c['tasks'])}" for c in candidates or []) or "(none)"
     msg = f"{label}:\n\"\"\"\n{text}\n\"\"\"\n\nCANDIDATE AI TOOLS:\n{cands}\n\nRespond with JSON only."
-    async for ev in chat.stream_message(UserMessage(text=msg)):
-        if isinstance(ev, TextDelta):
-            out.append(ev.content)
-        elif isinstance(ev, StreamDone):
-            break
-    return extract_json("".join(out))
+    try:
+        raw_text = await llm_once(system, msg)
+    except StepError as e:
+        logger.warning("%s on first try, retrying", e.code)
+        raw_text = await llm_once(system, msg)
+    try:
+        data = extract_json(raw_text)
+    except (ValueError, json.JSONDecodeError):
+        logger.warning("JSON_PARSE on first try, retrying")
+        try:
+            data = extract_json(await llm_once(system, msg + "\n\nReturn ONLY valid JSON matching the schema."))
+        except (ValueError, json.JSONDecodeError):
+            raise StepError("JSON_PARSE")
+    if not isinstance(data, dict):
+        raise StepError("JSON_PARSE")
+    return data
 
 
 @api.get("/logos/{name}")
@@ -330,36 +385,54 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         return {"is_resume": False}
     try:
         candidates = candidate_tools(content)
-        raw = await ask_boss(content, quick, candidates)
-        if quick and raw.get("is_real_job") is not False:
-            raw["is_resume"] = True
-        result = sanitize(raw)
-        if result.get("is_resume") and result.get("is_real_job") is not False:
-            result["tools"] = sanitize_tools(raw.get("replacements"), candidates)
-            if result["tools"]:
-                result["days"] = result["tools"][0]["days"]
-                result["replacement_name"] = result["tools"][0]["name"]
     except Exception as e:
-        logger.error("boss failed: %s", type(e).__name__)
-        raise HTTPException(502, "THE BOSS IS IN A MEETING. TRY AGAIN.")
+        logger.error("TOOL_MATCH %s", type(e).__name__)
+        candidates = []
+    try:
+        raw = await ask_boss(content, quick, candidates)
+    except StepError as e:
+        logger.error("analyze failed: %s", e.code)
+        raise HTTPException(502, {"code": e.code})
+    except Exception as e:
+        logger.error("analyze failed: LLM_ERROR %s", type(e).__name__)
+        raise HTTPException(502, {"code": "LLM_ERROR"})
     finally:
         content = None
+    if quick and raw.get("is_real_job") is not False:
+        raw["is_resume"] = True
+    try:
+        result = sanitize(raw, clean_title(job_title) if quick else "")
+    except Exception as e:
+        logger.error("analyze failed: SANITIZE %s", type(e).__name__)
+        raise HTTPException(502, {"code": "SANITIZE"})
+    if result.get("is_resume") and result.get("is_real_job") is not False:
+        try:
+            result["tools"] = sanitize_tools(raw.get("replacements"), candidates)
+        except Exception as e:
+            logger.error("TOOL_MATCH %s", type(e).__name__)
+            result["tools"] = []
+        if result["tools"]:
+            result["days"] = result["tools"][0]["days"]
+            result["replacement_name"] = result["tools"][0]["name"]
     result["mode"] = "quick" if quick else "full"
     if not result["is_resume"] or result.get("is_real_job") is False:
         return result
     picked = re.sub(r"[^A-Z]", "", (initials or "").upper())[:3]
-    if len(picked) == 3:
-        result["initials"] = picked
-    code = (team_code or "").strip().upper() or None
-    if code and not await db.teams.find_one({"code": code}):
-        code = None
-    cap = sum(int(p.get("days_bonus") or (120, 180, 240)[i % 3]) for i, p in enumerate(result.get("power_ups", [])))
-    score = Score(initials=result["initials"], job_title=result["job_title"], days=result["days"],
-                  mode=result["mode"], team_code=code, base_days=result["days"], bonus_cap=cap, created_at=now_iso())
-    res = await db.scores.insert_one(score.to_mongo())
-    result["score_id"] = str(res.inserted_id)
-    result["rank"] = await db.scores.count_documents({"days": {"$gt": result["days"]}}) + 1
-    result["team_code"] = code
+    result["initials"] = picked if len(picked) == 3 and picked != "YOU" else friendly_initials()
+    result["score_id"], result["rank"], result["team_code"] = None, None, None
+    try:
+        code = (team_code or "").strip().upper() or None
+        if code and not await db.teams.find_one({"code": code}):
+            code = None
+        cap = sum(int(p.get("days_bonus") or (120, 180, 240)[i % 3]) for i, p in enumerate(result.get("power_ups", [])))
+        score = Score(initials=result["initials"], job_title=result["job_title"], days=result["days"],
+                      mode=result["mode"], team_code=code, base_days=result["days"], bonus_cap=cap, created_at=now_iso())
+        res = await db.scores.insert_one(score.to_mongo())
+        result["score_id"] = str(res.inserted_id)
+        result["rank"] = await db.scores.count_documents({"days": {"$gt": result["days"]}}) + 1
+        result["team_code"] = code
+    except Exception as e:
+        logger.error("DB_SAVE %s", type(e).__name__)
     return result
 
 
@@ -650,6 +723,8 @@ async def startup():
     await db.scores.create_index([("days", -1)])
     await db.scores.create_index("team_code")
     await db.teams.create_index("code", unique=True)
+    async for d in db.scores.find({"initials": "YOU"}, {"_id": 1}):
+        await db.scores.update_one({"_id": d["_id"]}, {"$set": {"initials": friendly_initials()}})
 
 
 @app.on_event("shutdown")

@@ -5,7 +5,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { ScoreTable } from "./Leaderboard";
 import { desk } from "../../lib/desk3d";
-import { padScores, spokenJob, tc } from "../../lib/api";
+import { isMine, padScores, spokenJob, tc } from "../../lib/api";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
@@ -74,7 +74,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { desk.setScores(padScores(scores).map((r) => ({ initials: r.initials, job: shortJob(r.job_title), days: Number(r.days).toLocaleString("en-US") }))); }, [scores]);
+  useEffect(() => { desk.setScores(padScores(scores).map((r) => ({ initials: r.initials, mine: isMine(r), job: shortJob(r.job_title), days: Number(r.days).toLocaleString("en-US") }))); }, [scores]);
   useEffect(() => { frame(zoom ? "monitor" : "title"); if (zoom) dialogue.react("hiscores"); }, [zoom]);
 
   const takeFile = async (f) => {

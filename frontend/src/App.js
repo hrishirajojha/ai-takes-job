@@ -15,7 +15,7 @@ import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
 import { DeskScene } from "./components/game/DeskScene";
-import { analyze, getLeaderboard, getTeam, joinTeam } from "./lib/api";
+import { analyze, errorCode, getLeaderboard, getTeam, joinTeam, rememberScore } from "./lib/api";
 
 const teamParam = () => new URLSearchParams(window.location.search).get("team");
 
@@ -34,6 +34,7 @@ export default function App() {
   const [scene, setScene] = useState({});
   const [clocked, setClocked] = useState(clockedIn);
   useEffect(() => { music.setMode(MUSIC_FOR[phase] || "calm"); }, [phase]);
+  useEffect(() => { document.body.classList.toggle("neon-on", phase === "title"); }, [phase]);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
@@ -46,24 +47,30 @@ export default function App() {
 
   const insert = (payload) => { setPending(payload); setTitleMode(payload.jobTitle ? "quick" : "full"); setPhase("initials"); };
 
+  const soft = (code, fn) => { try { const p = fn(); if (p?.catch) p.catch((e) => console.warn(`[dbai] ${code}`, e)); } catch (e) { console.warn(`[dbai] ${code}`, e); } };
   const start = async (ini) => {
     const payload = { ...pending, initials: ini };
+    setPending(payload);
     setInitials(ini);
     setResult(null);
     setErrMsg(null);
     setPhase("scanning");
+    let r;
     try {
-      const r = await analyze({ ...payload, teamCode: team?.code });
-      if (r.is_resume && r.team_code) setTeam(await getTeam(r.team_code));
-      setResult(r);
-      setScene({ tools: sceneTools(r), days: r.days });
-      prepareVoices(buildScript(r));
-      if (r.days) dialogue.prepare(resultIntro(r));
+      r = await analyze({ ...payload, teamCode: team?.code });
     } catch (e) {
-      const d = e.response?.data?.detail;
-      setErrMsg(typeof d === "string" && d.length < 60 ? d : "The AI is in a meeting. Try again.");
+      const code = errorCode(e);
+      console.error(`[dbai] analyze failed: ${code}`);
+      setErrMsg(code);
       setPhase("error");
+      return;
     }
+    if (r.score_id) soft("SCORE_REMEMBER", () => rememberScore(r.score_id));
+    setResult(r);
+    soft("SCENE", () => setScene({ tools: sceneTools(r), days: r.days }));
+    soft("VOICE", () => prepareVoices(buildScript(r)));
+    if (r.days) soft("DIALOGUE", () => dialogue.prepare(resultIntro(r)));
+    if (r.is_resume && r.team_code) soft("TEAM", () => getTeam(r.team_code).then(setTeam));
   };
 
   const finishScan = useCallback(() => {
@@ -92,7 +99,7 @@ export default function App() {
       {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
       {phase === "notresume" && <NotResumeScreen onRetry={restart} />}
       {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
-      {phase === "error" && <NotResumeScreen message={errMsg} onRetry={restart} />}
+      {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending?.initials || initials)} onBack={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />
       <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, fontSize: 15, background: "rgba(30,24,44,.92)", color: "#FFF4EA", border: "1px solid rgba(255,244,234,.2)", borderRadius: 18 } }} />

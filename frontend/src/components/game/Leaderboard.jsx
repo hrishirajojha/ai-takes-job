@@ -1,4 +1,4 @@
-import { ordinal, tc } from "../../lib/api";
+import { isMine, ordinal, tc } from "../../lib/api";
 
 const GRID = "grid grid-cols-[44px_52px_minmax(0,1fr)_64px] md:grid-cols-[52px_60px_minmax(0,1fr)_72px] gap-2 items-center";
 
@@ -18,7 +18,7 @@ export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = tru
           style={{ background: me ? "var(--accent)" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: me ? "var(--ink)" : "var(--fg)" }}
         >
           <span className="font-fred" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{r.sep ? `#${r.rank + 1}` : ordinal(r.rank ?? i)}</span>
-          <span className="font-fred font-semibold">{r.initials}</span>
+          <span className="font-fred font-semibold whitespace-nowrap">{r.initials}{(r.me || isMine(r)) && <span className="text-[11px] font-normal opacity-80 ml-0.5" data-testid={`${testid}-you-tag-${i}`}>(you)</span>}</span>
           <span className="truncate">{tc(r.job_title)}</span>
           <span className="text-right font-fred font-semibold">{Number(r.days).toLocaleString("en-US")}</span>
         </div>

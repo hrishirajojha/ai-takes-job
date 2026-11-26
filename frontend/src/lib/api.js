@@ -53,4 +53,10 @@ export const buildRows = (scores, me, limit = 5) => {
   return shown;
 };
 
+const MINE = "dbai-mine";
+export const myScoreIds = () => { try { return JSON.parse(localStorage.getItem(MINE) || "[]"); } catch { return []; } };
+export const rememberScore = (id) => { try { localStorage.setItem(MINE, JSON.stringify([id, ...myScoreIds()].slice(0, 50))); } catch { /* private mode */ } };
+export const isMine = (r) => !!r?.id && myScoreIds().includes(r.id);
+export const errorCode = (e) => e?.response?.data?.detail?.code || (e?.code === "ECONNABORTED" ? "NET_TIMEOUT" : e?.response ? `HTTP_${e.response.status}` : "NETWORK");
+
 export const ROW_COLORS = ["#FFEC27", "#FFA300", "#FF77A8", "#29ADFF", "#00E436", "#FFF1E8"];

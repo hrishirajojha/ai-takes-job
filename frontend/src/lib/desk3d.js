@@ -189,6 +189,7 @@ export function mountDesk(canvas) {
       if (i % 2 === 0) { c.fillStyle = "rgba(255,244,234,.07)"; c.fillRect(16, y - 9, 480, 42); }
       c.fillStyle = i === 0 ? "#FFB067" : "#CFC3DD"; c.fillText(String(i + 1), 28, y);
       c.fillStyle = "#FFF4EA"; c.fillText(r.initials, 62, y);
+      if (r.mine) { c.font = '600 14px "Exo 2", system-ui, sans-serif'; c.fillStyle = "#FFB067"; c.fillText("(you)", 64, y + 25); c.font = '700 25px "Exo 2", system-ui, sans-serif'; }
       let job = r.job;
       while (c.measureText(job).width > 250 && job.length > 3) job = job.slice(0, -1);
       c.fillText(job === r.job ? job : `${job.trimEnd()}…`, 136, y);
@@ -226,7 +227,7 @@ export function mountDesk(canvas) {
   };
   drawNeon();
   const neonMat = new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, toneMapped: false, depthWrite: false });
-  const neon = mesh(new THREE.PlaneGeometry(2.2, 0.645), neonMat, [0.55, 3.05, -1.7], null, true);
+  const neon = mesh(new THREE.PlaneGeometry(2.2, 0.645), neonMat, [0.6, 3.2, -1.7], null, true); neon.scale.setScalar(0.78);
   // sleep Zs
   const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
   const zs = [0, 1, 2].map((i) => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); z.userData.o = i / 3; scene.add(z); return z; });
@@ -797,6 +798,7 @@ export function mountDesk(canvas) {
       lampLight.intensity = 2.2 * lampOn; bulb.material.emissiveIntensity = 0.05 + 1.55 * lampOn;
       hemi.intensity = 1.1 * lit; key.intensity = 1.25 * lit; rim.intensity = 1.3 * (0.5 + 0.5 * lit);
       bead.material.emissiveIntensity = asleep ? 1.2 + Math.sin(t * 3.5) * 1.0 : 0.3;
+      neon.visible = !(camera.aspect < 1 && !asleep);
       neonMat.opacity = red ? 1 : (Math.sin(t * 37) > 0.97 || Math.sin(t * 11.3) > 0.995 ? 0.55 : 0.95 + Math.sin(t * 2) * 0.05);
       if (asleep) {
         head.rotation.x = 0.85; head.rotation.y = 0.1; you.rotation.x = 0.3;

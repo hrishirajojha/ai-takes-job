@@ -205,3 +205,4 @@ body {
 .lamp-hint { animation: hintBob 2s ease-in-out infinite; box-shadow: 0 0 22px rgba(255,196,107,.35); }
 @media (prefers-reduced-motion: reduce) { .lamp-hint { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .clock-glow { animation: none; } }
+@media (min-width: 768px) { body.neon-on [data-testid="wordmark"] { visibility: hidden; } }
