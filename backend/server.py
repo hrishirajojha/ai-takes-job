@@ -23,10 +23,13 @@ from bson import ObjectId
 from pypdf import PdfReader
 from PIL import Image, ImageDraw, ImageFont
 from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
-from tools_data import candidate_tools
+from tools_data import AI_TOOLS, candidate_tools
 
 ROOT_DIR = Path(__file__).parent
 LOGO_DIR = ROOT_DIR / "static" / "logos"
+for _t in AI_TOOLS:
+    if not (LOGO_DIR / _t["logo_file"]).is_file():
+        logging.warning("logo missing for %s (%s)", _t["name"], _t["logo_file"])
 load_dotenv(ROOT_DIR / '.env')
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
@@ -278,9 +281,15 @@ async def ask_boss(text: str, quick: bool = False, candidates=None) -> dict:
 
 @api.get("/logos/{name}")
 async def logo(name: str):
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+\.(svg|png)", name) or not (LOGO_DIR / name).is_file():
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+\.png", name) or not (LOGO_DIR / name).is_file():
         raise HTTPException(404, "Not found")
     return FileResponse(LOGO_DIR / name, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@api.get("/debug/logos")
+async def debug_logos():
+    return [{"name": t["name"], "brand_colour": t["brand_colour"], "kind": t["kind"], "logo_file": t["logo_file"],
+             "logo_url": f"/api/logos/{t['logo_file']}" if (LOGO_DIR / t["logo_file"]).is_file() else ""} for t in AI_TOOLS]
 
 
 @api.get("/")
@@ -360,7 +369,10 @@ async def leaderboard():
 
 VOICE_DIR = ROOT_DIR / "voice_cache"
 VOICE_DIR.mkdir(exist_ok=True)
-VOICES = {"you": ("ash", 1.0), "bot": ("sage", 0.92), "tool": ("fable", 0.88)}
+WORKER_STYLE = ("Casual, warm, conversational guy in his late twenties talking to a coworker at his desk. Natural and expressive, "
+                "slightly faster than normal pace, relaxed with real emotion and light nervous humour. Not an announcer, not a narrator. "
+                "Treat ellipses as short hesitations and dashes as quick breaks.")
+VOICES = {"you": ("ash", 1.0, "gpt-4o-mini-tts", WORKER_STYLE), "bot": ("sage", 0.92, "tts-1", None), "tool": ("fable", 0.88, "tts-1", None)}
 _voice_jobs = {}
 
 
@@ -378,9 +390,10 @@ _voice_usage = {}
 
 
 def voice_key(who: str, text: str):
-    voice, speed = VOICES.get(who, VOICES["bot"])
+    voice, speed, model, style = VOICES.get(who, VOICES["bot"])
     text = re.sub(r"\s+", " ", text).strip()[:300]
-    return hashlib.sha1(f"{voice}|{speed}|{text}".encode()).hexdigest()[:24], voice, speed, text
+    tag = f"{voice}|{speed}|{text}" if model == "tts-1" else f"{model}|{voice}|{style}|{text}"
+    return hashlib.sha1(tag.encode()).hexdigest()[:24], voice, speed, model, style, text
 
 
 def voice_allowed(ip: str) -> bool:
@@ -395,7 +408,7 @@ def voice_allowed(ip: str) -> bool:
 
 async def voice_clip(who: str, text: str, ip: str):
     from emergentintegrations.llm.openai import OpenAITextToSpeech
-    key, voice, speed, text = voice_key(who, text)
+    key, voice, speed, model, style, text = voice_key(who, text)
     path = VOICE_DIR / f"{key}.mp3"
     if path.exists():
         return key
@@ -404,7 +417,8 @@ async def voice_clip(who: str, text: str, ip: str):
     if key not in _voice_jobs:
         async def gen():
             tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
-            audio = await asyncio.wait_for(tts.generate_speech(text=text, model="tts-1", voice=voice, speed=speed), 12)
+            opts = {"instructions": style} if style else {"speed": speed}
+            audio = await asyncio.wait_for(tts.generate_speech(text=text, model=model, voice=voice, **opts), 15)
             path.write_bytes(audio)
         _voice_jobs[key] = asyncio.ensure_future(gen())
     try:

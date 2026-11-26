@@ -78,3 +78,11 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Tested iteration_10
 ## Backlog
 - critterShot hides desk props + tighter framing; landscape 844x390 banner clipped ~11px; robot still covers part of monitor leaderboard; rate-limit /api/voice/batch
+
+## 2026-06 update (result card, voices, logos, tools)
+- Result card redesign (2-col desktop, stacked phones, fits landscape & short desktop), acronym-aware job titles (tc / title_case).
+- Worker voice: gpt-4o-mini-tts "ash" with conversational style instructions, no effects; robot keeps filter, critters pitch. Worker lines rewritten conversationally, 200ms pre-pause. Voice cache cleared & regenerated. New uncached clips limited to 40/IP/hour.
+- Logos: backend/scripts/fetch_logos.py fetched each tool's icon from its own site, rasterised to 512x512 PNG in backend/static/logos (192/192). Badge drawing via drawBadge/loadLogo (onload + fallback + console warning). Logos shown in floating labels, result headline, share headline. Temporary /debug/logos page (REMOVE BEFORE LAUNCH) + /api/debug/logos.
+- Tool list expanded 98 -> 192 incl. new professions: healthcare, driver/logistics, chef, real estate, architect, retail, manufacturing.
+## Backlog
+- Remove /debug/logos before launch; rate limiter uses first X-Forwarded-For entry (spoofable); DevOps/iOS casing; critters overlapping caption in tools shot at short heights; some low-res icons (Toast IQ).

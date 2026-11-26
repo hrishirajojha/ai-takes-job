@@ -27,7 +27,8 @@ const ORD = ["1st", "2nd", "3rd"];
 export const ordinal = (i) => ORD[i] || `${i + 1}th`;
 const ACRO = new Set(["AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "SEO", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "SDR", "BDR", "II", "III", "IV", "R&D", "B2B", "SAAS", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"]);
 const word = (w) => { const u = w.toUpperCase(); return u === "SAAS" ? "SaaS" : ACRO.has(u) ? u : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
-export const tc = (s = "") => String(s).replace(/[A-Za-z][A-Za-z&]*/g, word);
+export const tc = (s = "") => String(s).replace(/[A-Za-z][A-Za-z&0-9]*/g, word);
+export const spokenJob = (s = "") => tc(s).replace(/[A-Za-z][A-Za-z&0-9]*/g, (w) => (/[A-Z].*[A-Z]|^SaaS$/.test(w) ? w : w.toLowerCase()));
 
 export const SAMPLE_SCORES = [
   { initials: "PLM", job_title: "PLUMBER", days: 9999, sample: true },

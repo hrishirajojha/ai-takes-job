@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import { Heart } from "lucide-react";
 import { ordinal, tc } from "../../lib/api";
-import { TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
+import { logoSrc, TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
 const F = { fontFamily: "'Audiowide', system-ui, sans-serif", fontWeight: 400, letterSpacing: "0.04em" };
 const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
@@ -38,7 +38,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
         )}
       </div>
       <div style={{ flexGrow: 1, padding: "0 64px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: tall ? "center" : "flex-start", marginTop: -70, position: "relative", gap: tall ? 22 : 8, textAlign: "center" }}>
-        <span style={{ ...F, fontSize: 38, color: "#FFB067", lineHeight: 1.15, textWrap: "balance" }}>{tools.length ? `${tools[0].name} takes my job in ${n(days)}\u00A0days` : `Game over, ${tc(r.job_title)}. Continue?`}</span>
+        <span style={{ ...F, fontSize: 38, color: "#FFB067", lineHeight: 1.15, textWrap: "balance" }}>{tools.length ? <>{tools[0].logo_url && <img src={logoSrc(tools[0])} alt="" crossOrigin="anonymous" style={{ height: 44, width: 44, objectFit: "contain", background: "#fff", borderRadius: 10, marginRight: 14, verticalAlign: -6, display: "inline-block" }} />}{`${tools[0].name} takes my job in ${n(days)}\u00A0days`}</> : `Game over, ${tc(r.job_title)}. Continue?`}</span>
         {levelled && <span style={{ fontSize: 30, color: "#7CE0B5" }}>Started at {n(levelled.from)} → levelled up to {n(levelled.to)} days</span>}
         <span style={{ ...F, fontWeight: 700, fontSize: days > 9999 ? 190 : 220, lineHeight: 1 }}>{n(days)}<span style={{ fontSize: 72, color: "#FFB067" }}> days</span></span>
         <div style={{ display: "flex", gap: 48, alignItems: "center", fontSize: 32, color: "#CFC3DD" }}>

@@ -69,7 +69,7 @@ const ToolTags = ({ tools }) => {
   }, [tools]);
   return tools.map((t, i) => (
     <div key={t.name} ref={(el) => { refs.current[i] = el; }} className="tag tag-2l" data-testid={`tool-pill-${i}`}>
-      <b className="nm">{t.name}</b>
+      <b className="nm inline-flex items-center justify-center gap-1.5">{t.logoUrl && <img src={t.logoUrl} alt="" crossOrigin="anonymous" className="h-5 w-5 object-contain rounded-[4px] bg-white" onError={(e) => { e.currentTarget.style.display = "none"; }} />}{t.name}</b>
       <b className="dd">{t.days.toLocaleString("en-US")}{"\u00A0"}days</b>
       <span className="eats">eats {t.eats}</span>
     </div>

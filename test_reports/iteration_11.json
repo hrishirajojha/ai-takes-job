@@ -1,0 +1,55 @@
+{
+  "summary": "Iteration 11: tested the result-card redesign at 1440x900, 768x1024, 1280x650, 390x844, 360x740, 844x390 and 667x375, plus acronym casing, the share critter render, the landscape Build-with-AI banner, landing robot placement, the voice batch and rate limiter, and the result buttons. /api/analyze was replayed from mocks (/tmp/analyze_it9.json and /tmp/analyze_it11_ugc.json), so no real LLM calls were made and no new TTS clips were generated. Portrait phones, tablet and desktop pass. The result card is broken on landscape phones: at 844x390 and 667x375 it overflows to the right of the screen and its buttons are hidden.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/voice/batch", "issue": "The rate-limit key is the FIRST entry of the client-supplied X-Forwarded-For header. A client can send a random X-Forwarded-For on each request to get a fresh 40-clip allowance, so the limit can be bypassed. Use the last (ingress-appended) entry or request.client.host instead."},
+      {"endpoint": "title_case / tc", "issue": "'DEVOPS' is in the acronym set, so 'DevOps Engineer' becomes 'DEVOPS Engineer'. It should map to 'DevOps', the way SAAS maps to 'SaaS'. Also 'iOS' becomes 'Ios' and 'of' becomes 'Of' ('Head Of IT'). Same behaviour in backend title_case and frontend tc."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "RevealScreen ResultCard (landscape phones)", "issue": "At 844x390 the result card sits inside .lp-screen (45% wide, left edge at x=464) but keeps sm:w-[min(92vw,760px)], so it is 760px wide and runs 380px past the right edge of the screen. sm:max-h-[48dvh] makes it 187px tall while its content needs 327px (scrollHeight 327 > clientHeight 187). POWER-UPS, SCAN MY RESUME, WATCH AGAIN and the disclaimer are all off-screen; only the days number is visible. The same happens at 667x375. The caption is also centred in the right panel (offset 232px) rather than over the scene. The card needs the landscape classes (lp-card / lp-full width, a stacked compact layout, lp-num 56px) as in earlier iterations.", "selector": "[data-testid='game-over-block']", "priority": "CRITICAL"},
+      {"component": "ResultCard (short desktop heights)", "issue": "At 1280x650 the card is capped at 48dvh = 312px but its content needs 327px, so it scrolls 15px and the disclaimer touches the bottom edge. Any desktop or tablet viewport shorter than about 682px overflows. Reduce padding or gaps at short heights, or let max-height grow when needed.", "selector": "[data-testid='game-over-block']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Result card 390x844", "issues": ["'SCAN MY RESUME' is shrunk to 13px with normal letter-spacing while 'WATCH AGAIN' next to it stays at 15px with 0.6px spacing. The labels do not truncate (scrollWidth <= clientWidth), but the icon and text sit right against the pill border and the mismatched sizes look inconsistent. Consider applying the same fitted size to both secondary buttons."]},
+      {"screen": "Reveal dialogue", "issues": ["The opener line is still lowercased ('I'm a ugc creator.'), so the acronym is not uppercased in the dialogue caption, unlike the HUD, card and leaderboard."]},
+      {"screen": "Power-ups 844x390", "issues": ["Power-up name 'Brand Strategy Thinking' is cut to 'Brand Strateg…' (2-line clamp). Minor."]},
+      {"screen": "Share step desktop 1440", "issues": ["The camera is very close on the worker; the hat runs behind the HUD wordmark 'TAKES YOUR JOB' (possibly pre-existing)."]}
+    ]
+  },
+  "passed_checks": [
+    "1440x900: card 760px wide, centred, 24px from the bottom, 36% of the height, no scroll; two columns (days number 96px with 'days' under it, text on the right left-aligned); Quick play pill; headline 'Canva Magic Studio takes your job' with no 'in'; job sentence 16px; disclaimer 12px on one line; all buttons in view and not truncated; the two secondary buttons are equal width (348px) in one row",
+    "768x1024: card fits, desktop layout",
+    "390x844: card 374px wide (8px each side), 46% of the height, fits (scrollHeight 392 = clientHeight 392); stacked and centred; days number 64px; secondary buttons share one row at equal width (167/167); nothing truncated",
+    "360x740: card fits exactly (scrollHeight 426 = clientHeight 426, 57.6% of the height); all three buttons stacked (under 380px); nothing truncated; disclaimer bottom at y=722, inside the 740px viewport",
+    "Caption 'Rounding down. Sorry.' is centred, exactly 24px below the HUD, one line, no overflow, and in screenshots it does not overlap the worker's face at 1440, 390 or 360",
+    "Acronyms: the UGC CREATOR mock shows 'UGC Creator' in the HUD, the result card and the leaderboard sheet; the monitor leaderboard shows 'UGC Creator', 'HR Business Partner' and 'Mobile QA Engineer'; the OG image shows 'HR'; node tc() and backend title_case() pass for UGC/HR/SEO/QA/UX/UI/CEO/CFO/CTO/PR/ML/AI/B2B/SaaS",
+    "Share critter render: the 480x480 PNG shows the critter body tightly framed, with no stick or brush, and the 'Canva Magic Studio' label is readable",
+    "844x390 power-ups: build-with-ai-banner is 44px tall at y=337, bottom at 381 (inside 390); cards fully visible",
+    "Desktop landing 1440 and 1920: the robot no longer covers the monitor leaderboard; all 5 rows are readable",
+    "Voice: cached fixed lines return 24-char ids and the mp3 loads; an empty line returns null at the same index; 17 lines returns 422; voice_allowed allows 40 calls per IP then blocks, other IPs are unaffected, and the window expires",
+    "Regression: Watch again hides the card and replays the dialogue, and Skip brings the card back; Scan my resume goes to the title screen with the resume dropzone and upload; Power-ups opens the power-ups step; Share renders the portrait card"
+  ],
+  "test_report_links": ["/app/backend/tests/test_it11_voice_titlecase.py", "/app/tests/it11_result.py", "/app/test_reports/pytest/it11.xml"],
+  "action_items": [
+    "CRITICAL: fix the ResultCard in landscape phones (orientation: landscape, max-height 500px). Add lp-card / lp-full (width 100% of .lp-screen), a stacked compact layout (lp-num 56px, smaller gaps) and a larger max-height (e.g. calc(100dvh - 72px)) so the buttons and disclaimer fit at 844x390 and 667x375. Consider centring the result caption over the scene (like .cap-wrap) instead of the right panel.",
+    "Make the result card fit at short desktop heights (e.g. 1280x650): reduce the vertical padding and gaps when max-height is reached, or relax the 48% cap.",
+    "voice_batch: do not trust the first X-Forwarded-For entry for rate limiting; use the last (proxy-appended) entry or request.client.host.",
+    "Acronym map: map DEVOPS to 'DevOps' (like SaaS); optionally add IOS to 'iOS' and keep small words like 'of' lowercase.",
+    "Optional: give both secondary buttons the same fitted font size on narrow phones; uppercase acronyms in the dialogue opener line."
+  ],
+  "critical_code_review_comments": [
+    "RevealScreen.jsx ResultCard uses only sm: breakpoints. Landscape phones match sm (width >= 640) and get the desktop 760px card inside the 45%-wide .lp-screen. No lp-* classes are applied.",
+    "voice_clip counts a rate-limit hit even when the same key is already being generated by another request (_voice_jobs), so concurrent duplicate lines use up extra allowance. Minor.",
+    "_voice_usage is in-memory and per process, so it resets on restart and is not shared across workers. Acceptable for an MVP."
+  ],
+  "updated_files": ["/app/backend/tests/test_it11_voice_titlecase.py", "/app/tests/it11_result.py"],
+  "success_rate": {"backend": "100% (18/18 pytest)", "frontend": "~80% (all portrait, tablet and desktop checks pass; landscape result card broken; short-desktop overflow)"},
+  "seed_data_creation": "None. The /api/analyze mock reuses an existing score_id (THR, 584). The ZZZ 'UGC Creator' 1,391 leaderboard entry was not created by me. No new TTS clips were generated (only cached lines were requested).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use /app/tests/it11_result.py: to_result(page, w, h, mock, job) goes to the result card with a mocked analyze, and measure(tag) prints card fit, buttons, caption gap and casing. The UGC mock is /tmp/analyze_it11_ugc.json. Retest 844x390 and 667x375 result card first, then 1280x650. Backend tests: cd /app/backend && python -m pytest -c /dev/null tests/test_it11_voice_titlecase.py."
+}

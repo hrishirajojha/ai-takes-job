@@ -17,6 +17,13 @@ PROFESSION_ALIASES = {
     "musician": ["music", "musician", "composer", "audio", "sound designer", "podcast", "voiceover", "voice-over", "music producer"],
     "translator": ["translator", "translation", "localization", "localisation", "interpreter", "subtitles"],
     "teacher": ["teacher", "teaching", "tutor", "lecturer", "professor", "instructional", "education", "trainer", "curriculum"],
+    "healthcare": ["doctor", "nurse", "nursing", "medical", "clinician", "physician", "gp", "radiologist", "pharmacist", "dentist", "therapist", "medical scribe", "healthcare", "surgeon", "paramedic"],
+    "driver": ["driver", "trucker", "truck", "delivery", "courier", "taxi", "uber", "chauffeur", "logistics", "warehouse", "forklift", "dispatcher", "pilot"],
+    "chef": ["chef", "cook", "kitchen", "barista", "line cook", "restaurant", "baker", "waiter", "waitress", "server", "bartender"],
+    "real estate": ["realtor", "real estate", "estate agent", "property", "broker", "mortgage", "letting agent", "property manager"],
+    "architect": ["architect", "architecture", "interior designer", "urban planner", "cad", "drafter", "draftsman", "civil engineer"],
+    "retail": ["cashier", "retail", "store", "shop assistant", "sales associate", "merchandiser", "receptionist", "front desk", "concierge"],
+    "manufacturing": ["factory", "assembly", "machinist", "manufacturing", "welder", "technician", "quality inspector", "qa inspector", "production line"],
     "project manager": ["project manager", "product manager", "program manager", "programme manager", "scrum", "operations", "office manager", "executive assistant", "administrator", "coordinator", "pmo"],
 }
 
@@ -29,12 +36,18 @@ KIND_BY_PROFESSION = {
     "video editor": "snip", "content creator": "snip", "designer": "brush", "photographer": "brush",
     "software engineer": "brackets", "customer support": "headset", "musician": "headset", "hr": "headset",
     "sales": "chart", "finance": "chart", "data analyst": "chart", "project manager": "chart",
+    "healthcare": "headset", "driver": "chart", "chef": "snip", "real estate": "chart", "architect": "brush", "retail": "headset", "manufacturing": "brackets",
     "marketer": "chart", "writer": "bubble", "translator": "bubble", "legal": "bubble", "teacher": "bubble",
 }
 TOOL_KINDS = ("clapper", "snip", "bubble", "brush", "brackets", "headset", "chart")
 
 
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
 def T(name, desc, profs, tasks, colour, site, logo_file="", kind=""):
+    logo_file = logo_file or f"{slug(name)}.png"
     kind = kind or KIND_BY_NAME.get(name) or KIND_BY_PROFESSION.get(profs[0], "bubble")
     return {"name": name, "short_description": desc, "professions": profs, "tasks": tasks,
             "brand_colour": colour, "website": site, "logo_file": logo_file, "kind": kind}
@@ -140,6 +153,116 @@ AI_TOOLS = [
     T("ClickUp Brain", "AI in ClickUp", ["project manager"], ["standup summaries", "task writing", "progress updates"], "#7B68EE", "https://clickup.com"),
     T("Gemini for Workspace", "AI in Gmail, Docs and Sheets", ["project manager", "writer", "data analyst"], ["email drafts", "doc summaries", "sheet formulas"], "#4285F4", "https://workspace.google.com"),
 ]
+
+AI_TOOLS += [
+    # Assistants and chat
+    T("Perplexity", "AI answer engine with sources", ["writer", "data analyst", "marketer"], ["desk research", "fact checking", "competitor research"], "#20808D", "https://www.perplexity.ai"),
+    T("Gemini", "Google's AI assistant", ["writer", "project manager", "teacher"], ["first drafts", "summaries", "research notes"], "#4285F4", "https://gemini.google.com"),
+    T("Microsoft Copilot", "Microsoft's AI assistant", ["project manager", "writer", "finance"], ["email drafts", "meeting recaps", "spreadsheet formulas"], "#0078D4", "https://copilot.microsoft.com"),
+    T("Grok", "xAI's assistant", ["writer", "marketer"], ["hot takes", "trend summaries", "social posts"], "#000000", "https://grok.com"),
+    T("DeepSeek", "Open-weight AI assistant", ["software engineer", "data analyst"], ["code snippets", "maths homework", "analysis"], "#4D6BFE", "https://www.deepseek.com"),
+    T("Le Chat", "Mistral's AI assistant", ["writer", "translator"], ["quick drafts", "translations", "summaries"], "#FA520F", "https://chat.mistral.ai"),
+    T("Meta AI", "Meta's AI assistant", ["marketer", "writer"], ["captions", "image ideas", "quick answers"], "#0866FF", "https://www.meta.ai"),
+    # Images and design
+    T("Leonardo.Ai", "AI image and asset generation", ["designer", "marketer"], ["game assets", "product renders", "concept art"], "#7B61FF", "https://leonardo.ai"),
+    T("Stable Diffusion", "Stability AI image models", ["designer", "photographer"], ["image generation", "inpainting", "style transfer"], "#8B5CF6", "https://stability.ai"),
+    T("Krea", "Real-time AI image generation", ["designer"], ["live sketches", "upscaling", "style exploration"], "#111111", "https://www.krea.ai"),
+    T("Freepik AI", "AI image suite", ["designer", "marketer"], ["stock visuals", "mockups", "icon sets"], "#1273EB", "https://www.freepik.com"),
+    T("Looka", "AI logo and brand maker", ["designer", "marketer"], ["logo drafts", "brand kits", "business cards"], "#5340FF", "https://looka.com"),
+    T("Framer AI", "AI website builder", ["designer", "software engineer", "marketer"], ["landing pages", "site layouts", "web copy"], "#0055FF", "https://www.framer.com"),
+    T("Gamma", "AI presentations and docs", ["project manager", "marketer", "teacher"], ["slide decks", "pitch decks", "one-pagers"], "#7A33FF", "https://gamma.app"),
+    T("Beautiful.ai", "Smart slide design", ["project manager", "sales"], ["slide layouts", "sales decks", "board updates"], "#FF4F00", "https://www.beautiful.ai"),
+    T("Photoroom", "AI product photos", ["photographer", "marketer", "retail"], ["background removal", "product shots", "listing photos"], "#6C5CE7", "https://www.photoroom.com"),
+    T("remove.bg", "Instant background removal", ["photographer", "designer"], ["cutting out", "background removal", "headshots"], "#55B9F3", "https://www.remove.bg"),
+    T("Luminar Neo", "AI photo editor", ["photographer"], ["sky replacement", "portrait retouching", "photo enhancement"], "#2D6BFF", "https://skylum.com"),
+    T("Picsart", "AI photo and video editor", ["photographer", "designer", "marketer"], ["photo edits", "stickers", "social visuals"], "#C209C1", "https://picsart.com"),
+    # Video and voice
+    T("Luma Dream Machine", "AI video generation", ["video editor", "designer"], ["text-to-video", "camera moves", "product shots"], "#111111", "https://lumalabs.ai", kind="clapper"),
+    T("Veo", "Google's AI video model", ["video editor", "marketer"], ["ad clips", "b-roll", "video concepts"], "#4285F4", "https://deepmind.google/models/veo", kind="clapper"),
+    T("InVideo AI", "Prompt-to-video maker", ["video editor", "marketer"], ["explainer videos", "social ads", "stock footage"], "#5F2EEA", "https://invideo.io", kind="clapper"),
+    T("Pictory", "Turns text into video", ["video editor", "marketer", "teacher"], ["blog-to-video", "highlight reels", "captions"], "#1A73E8", "https://pictory.ai"),
+    T("Colossyan", "AI training videos", ["teacher", "hr"], ["training modules", "onboarding videos", "quizzes"], "#7C3AED", "https://www.colossyan.com"),
+    T("D-ID", "Talking avatar videos", ["video editor", "marketer"], ["talking photos", "avatar videos", "presenters"], "#6A5AE0", "https://www.d-id.com", kind="clapper"),
+    T("Riverside", "AI recording studio", ["musician", "video editor"], ["podcast recording", "transcripts", "clip making"], "#7A5CFA", "https://riverside.fm"),
+    T("Murf AI", "AI voiceovers", ["musician", "video editor", "teacher"], ["voiceovers", "narration", "e-learning audio"], "#5A3FFF", "https://murf.ai"),
+    T("Speechify", "Text to speech reader", ["teacher", "writer"], ["audiobooks", "narration", "reading aloud"], "#2F43FA", "https://speechify.com"),
+    T("WellSaid", "Studio AI voices", ["musician", "teacher"], ["corporate narration", "ad reads", "voiceovers"], "#0B1F3A", "https://wellsaidlabs.com"),
+    T("Podcastle", "AI podcast studio", ["musician"], ["audio cleanup", "podcast edits", "voice cloning"], "#4C2BD3", "https://podcastle.ai"),
+    T("Soundraw", "AI royalty-free music", ["musician", "video editor"], ["background music", "jingles", "track variations"], "#111111", "https://soundraw.io"),
+    T("Mubert", "Generative music", ["musician"], ["ambient tracks", "stream music", "loops"], "#FF3D3D", "https://mubert.com"),
+    # Writing and marketing
+    T("Writesonic", "AI writing and SEO", ["writer", "marketer"], ["blog posts", "ad copy", "SEO articles"], "#5B3FE4", "https://writesonic.com"),
+    T("Writer", "Enterprise AI writing", ["writer", "marketer"], ["brand copy", "style checks", "product descriptions"], "#3F3FFF", "https://writer.com"),
+    T("Rytr", "Budget AI writer", ["writer", "marketer"], ["short copy", "emails", "product blurbs"], "#FF5A5F", "https://rytr.me"),
+    T("Anyword", "Performance copywriting", ["marketer", "writer"], ["ad variations", "headline testing", "landing copy"], "#2A2A72", "https://anyword.com"),
+    T("Hootsuite OwlyWriter", "AI social posts", ["marketer"], ["social captions", "post scheduling", "content calendars"], "#143059", "https://www.hootsuite.com"),
+    T("Albert.ai", "Autonomous ad campaigns", ["marketer"], ["media buying", "bid tuning", "campaign tests"], "#00B2A9", "https://albert.ai"),
+    T("Persado", "AI marketing language", ["marketer", "writer"], ["email subject lines", "offer messaging", "push copy"], "#2D2DFF", "https://www.persado.com"),
+    # Coding
+    T("Lovable", "Build apps by chatting", ["software engineer", "designer"], ["MVP builds", "landing pages", "CRUD apps"], "#FF4D8D", "https://lovable.dev", kind="brackets"),
+    T("Bolt.new", "AI full-stack builder", ["software engineer"], ["prototypes", "web apps", "boilerplate"], "#1389FD", "https://bolt.new", kind="brackets"),
+    T("Windsurf", "Agentic code editor", ["software engineer"], ["refactors", "bug fixes", "boilerplate"], "#0B9E8E", "https://windsurf.com", kind="brackets"),
+    T("Amazon Q Developer", "AWS coding assistant", ["software engineer"], ["cloud configs", "code reviews", "unit tests"], "#FF9900", "https://aws.amazon.com/q/developer", kind="brackets"),
+    T("JetBrains AI", "AI in JetBrains IDEs", ["software engineer"], ["code completion", "commit messages", "tests"], "#FF318C", "https://www.jetbrains.com/ai", kind="brackets"),
+    T("Sourcegraph Amp", "Agentic coding tool", ["software engineer"], ["codebase search", "migrations", "refactors"], "#FF5543", "https://ampcode.com", kind="brackets"),
+    T("OpenAI Codex", "Cloud coding agent", ["software engineer"], ["pull requests", "bug fixes", "feature tickets"], "#10A37F", "https://openai.com/codex", kind="brackets"),
+    T("Zapier AI", "AI workflow automation", ["project manager", "marketer", "sales"], ["data entry", "app integrations", "follow-ups"], "#FF4F00", "https://zapier.com"),
+    T("n8n", "Workflow automation with AI", ["software engineer", "project manager"], ["integrations", "ops workflows", "data syncs"], "#EA4B71", "https://n8n.io"),
+    # Support and sales
+    T("Salesforce Agentforce", "AI agents for CRM", ["sales", "customer support"], ["lead follow-ups", "case triage", "CRM updates"], "#00A1E0", "https://www.salesforce.com"),
+    T("Freshdesk Freddy", "AI for help desks", ["customer support"], ["ticket replies", "ticket routing", "FAQ answers"], "#1C9C6E", "https://www.freshworks.com"),
+    T("Tidio Lyro", "AI support chatbot", ["customer support", "retail"], ["live chat", "order questions", "FAQ answers"], "#0566FF", "https://www.tidio.com"),
+    T("Forethought", "Generative AI for support", ["customer support"], ["ticket triage", "agent assists", "self-service answers"], "#5B2EFF", "https://forethought.ai"),
+    T("Salesloft", "AI sales engagement", ["sales"], ["cadences", "deal updates", "email sequences"], "#043D4C", "https://www.salesloft.com"),
+    T("Regie.ai", "AI prospecting agents", ["sales"], ["cold emails", "call scripts", "prospect lists"], "#6633FF", "https://www.regie.ai"),
+    T("Seamless.AI", "AI lead finder", ["sales"], ["lead lists", "contact data", "prospect research"], "#1E73E8", "https://seamless.ai"),
+    # Finance, HR, legal
+    T("Booke AI", "AI bookkeeping", ["finance"], ["bank reconciliation", "transaction coding", "month-end close"], "#3B5BDB", "https://booke.ai"),
+    T("Docyt", "AI accounting automation", ["finance"], ["receipt matching", "bookkeeping", "expense reports"], "#2F80ED", "https://docyt.com"),
+    T("Workday AI", "AI across HR and finance", ["hr", "finance"], ["job descriptions", "payroll checks", "headcount plans"], "#0875E1", "https://www.workday.com"),
+    T("Manatal", "AI recruitment software", ["hr"], ["CV screening", "candidate matching", "job posts"], "#2F5BEA", "https://www.manatal.com"),
+    T("Fountain", "High-volume hiring AI", ["hr", "retail"], ["shift hiring", "interview scheduling", "candidate screening"], "#00C2A8", "https://www.fountain.com"),
+    T("Lexis+ AI", "Legal research AI", ["legal"], ["case research", "legal memos", "citations"], "#ED1C24", "https://www.lexisnexis.com"),
+    T("Robin AI", "AI contract review", ["legal"], ["contract review", "redlines", "clause search"], "#1A1A2E", "https://www.robinai.com"),
+    # Data
+    T("Tableau Pulse", "AI insights in Tableau", ["data analyst"], ["metric summaries", "dashboard insights", "anomaly alerts"], "#E97627", "https://www.tableau.com"),
+    T("Databricks Assistant", "AI for data and SQL", ["data analyst", "software engineer"], ["SQL queries", "notebook code", "data cleanup"], "#FF3621", "https://www.databricks.com"),
+    T("Snowflake Cortex", "AI inside Snowflake", ["data analyst"], ["text-to-SQL", "data summaries", "classification"], "#29B5E8", "https://www.snowflake.com"),
+    # Education and productivity
+    T("Duolingo Max", "AI language tutor", ["teacher", "translator"], ["language drills", "conversation practice", "grammar explanations"], "#58CC02", "https://www.duolingo.com"),
+    T("Coursera Coach", "AI learning assistant", ["teacher"], ["course tutoring", "quiz feedback", "study plans"], "#0056D2", "https://www.coursera.org"),
+    T("Fathom", "AI meeting notes", ["project manager", "sales"], ["meeting notes", "action items", "call summaries"], "#7A5AF8", "https://fathom.video"),
+    T("Superhuman AI", "AI email client", ["project manager", "sales"], ["email triage", "reply drafts", "follow-ups"], "#5E5CE6", "https://superhuman.com"),
+    T("Granola", "AI notepad for meetings", ["project manager"], ["meeting notes", "follow-up emails", "summaries"], "#2F6B3B", "https://www.granola.ai"),
+    # Healthcare
+    T("Nuance DAX Copilot", "Ambient clinical notes", ["healthcare"], ["clinical notes", "visit summaries", "referral letters"], "#0078D4", "https://www.nuance.com"),
+    T("Abridge", "AI medical scribe", ["healthcare"], ["patient notes", "visit summaries", "billing codes"], "#1B4DFF", "https://www.abridge.com"),
+    T("Suki", "AI voice assistant for clinicians", ["healthcare"], ["chart notes", "order entry", "documentation"], "#FF6B35", "https://www.suki.ai"),
+    T("Aidoc", "AI radiology triage", ["healthcare"], ["scan triage", "flagging findings", "worklist sorting"], "#00A3E0", "https://www.aidoc.com"),
+    T("Hippocratic AI", "AI healthcare agents", ["healthcare"], ["patient check-ins", "discharge calls", "appointment reminders"], "#3D5AFE", "https://www.hippocraticai.com"),
+    # Driving and logistics
+    T("Waymo", "Self-driving rides", ["driver"], ["city driving", "airport runs", "night shifts"], "#00E0B8", "https://waymo.com"),
+    T("Aurora", "Self-driving trucks", ["driver"], ["long-haul trucking", "highway freight", "night routes"], "#6E3CF0", "https://aurora.tech"),
+    T("Starship", "Delivery robots", ["driver", "retail"], ["food deliveries", "parcel drops", "campus runs"], "#FF7A00", "https://www.starship.xyz"),
+    T("Zipline", "Drone delivery", ["driver", "healthcare"], ["parcel deliveries", "medical drops", "last-mile runs"], "#111111", "https://www.zipline.com"),
+    T("Locus Robotics", "Warehouse picking robots", ["driver", "manufacturing"], ["order picking", "warehouse runs", "inventory moves"], "#E3192D", "https://locusrobotics.com"),
+    # Food, retail, property, building, factory
+    T("Miso Robotics", "Kitchen robots like Flippy", ["chef"], ["frying", "burger flipping", "prep work"], "#F15A24", "https://misorobotics.com"),
+    T("Presto Voice", "AI drive-thru ordering", ["chef", "retail"], ["order taking", "upselling", "drive-thru shifts"], "#E5002B", "https://presto.com"),
+    T("Toast IQ", "AI for restaurants", ["chef", "retail"], ["menu pricing", "shift planning", "inventory counts"], "#FF4C00", "https://pos.toasttab.com"),
+    T("Amazon Just Walk Out", "Checkout-free stores", ["retail"], ["checkout", "scanning items", "queue management"], "#FF9900", "https://justwalkout.com"),
+    T("Simbe Tally", "Shelf-scanning store robot", ["retail"], ["shelf audits", "price checks", "restock alerts"], "#00A6A6", "https://www.simbe.ai"),
+    T("Zillow AI", "AI home search and estimates", ["real estate"], ["home valuations", "listing search", "buyer matching"], "#006AFF", "https://www.zillow.com"),
+    T("Restb.ai", "AI listing photos and descriptions", ["real estate"], ["listing descriptions", "photo tagging", "property details"], "#00B67A", "https://restb.ai"),
+    T("EliseAI", "AI leasing assistant", ["real estate"], ["tenant replies", "tour booking", "maintenance requests"], "#5B2EFF", "https://eliseai.com"),
+    T("Autodesk Forma", "AI site planning", ["architect"], ["massing studies", "site analysis", "daylight checks"], "#0696D7", "https://www.autodesk.com"),
+    T("Maket", "AI floor plans", ["architect", "real estate"], ["floor plans", "layout options", "zoning checks"], "#FF5F1F", "https://www.maket.ai"),
+    T("Interior AI", "AI room redesigns", ["architect", "designer", "real estate"], ["room concepts", "virtual staging", "style boards"], "#111111", "https://interiorai.com"),
+    T("Figure", "Humanoid robots", ["manufacturing", "driver"], ["assembly line", "parts moving", "box lifting"], "#111111", "https://www.figure.ai"),
+    T("Agility Digit", "Humanoid warehouse robot", ["manufacturing", "driver"], ["tote moving", "warehouse shifts", "unloading trucks"], "#F7B500", "https://agilityrobotics.com"),
+    T("Landing AI", "Visual inspection AI", ["manufacturing"], ["defect spotting", "quality checks", "line inspection"], "#7B2FF7", "https://landing.ai"),
+]
+
 
 
 def _rx(word):

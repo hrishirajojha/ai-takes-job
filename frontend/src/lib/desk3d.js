@@ -20,6 +20,27 @@ const HOMES_TALL = [[0.35, 3.25, -0.7], [0.95, 3.4, -0.9], [1.55, 3.25, -0.7]];
 const TOP_PX = 112;
 const PLATE_X = -0.32;
 
+export const loadLogo = (url, name) => new Promise((res) => {
+  if (!url) return res(null);
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = () => (img.decode ? img.decode().catch(() => null) : Promise.resolve()).then(() => res(img.naturalWidth ? img : null));
+  img.onerror = () => { console.warn(`[logo] failed for ${name}: ${url}`); res(null); };
+  img.src = url;
+});
+
+export const drawBadge = (c, name, col, logo) => {
+  const x = c.getContext("2d"), W = c.width, H = c.height, strip = 14;
+  x.clearRect(0, 0, W, H); x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, W, H); x.fillStyle = col; x.fillRect(0, 0, W, strip);
+  if (logo) {
+    const aw = W * 0.8, ah = (H - strip) * 0.8, iw = logo.naturalWidth, ih = logo.naturalHeight, sc = Math.min(aw / iw, ah / ih);
+    x.drawImage(logo, W / 2 - (iw * sc) / 2, strip + (H - strip) / 2 - (ih * sc) / 2, iw * sc, ih * sc);
+    return;
+  }
+  let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Audiowide", system-ui, sans-serif';
+  while (x.measureText(name).width > W - 12 && fs > 16) { fs -= 2; x.font = fs + 'px "Audiowide", system-ui, sans-serif'; }
+  x.fillStyle = "#17111C"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name, W / 2, strip + (H - strip) / 2 + 2);
+};
+
 let api = null;
 const noop = () => {};
 export const desk = new Proxy({}, { get: (_, k) => (api && api[k]) || noop });
@@ -293,23 +314,12 @@ export function mountDesk(canvas) {
   const critterStart = new THREE.Vector3(1.35, 1.4, -0.45);
   const landSpot = new THREE.Vector3(0.12, 1.36, 0.8);
   function nameBadge(name, col, logoUrl) {
-    const c = document.createElement("canvas"); c.width = 200; c.height = 80; const x = c.getContext("2d");
+    const c = document.createElement("canvas"); c.width = 200; c.height = 80;
     const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
     let logo = null;
-    const draw = () => {
-      x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, 200, 80); x.fillStyle = col; x.fillRect(0, 0, 200, 14);
-      if (logo) {
-        const iw = logo.naturalWidth || 100, ih = logo.naturalHeight || 100, sc = Math.min(180 / iw, 54 / ih);
-        x.drawImage(logo, 100 - (iw * sc) / 2, 47 - (ih * sc) / 2, iw * sc, ih * sc);
-      } else {
-        let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Audiowide", system-ui, sans-serif';
-        while (x.measureText(name).width > 188 && fs > 16) { fs -= 2; x.font = fs + 'px "Audiowide", system-ui, sans-serif'; }
-        x.fillStyle = "#17111C"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name, 100, 49);
-      }
-      tex.needsUpdate = true;
-    };
+    const draw = () => { drawBadge(c, name, col, logo); tex.needsUpdate = true; };
     draw(); fontsReady().then(draw);
-    if (logoUrl) { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => { logo = img; draw(); }; img.src = logoUrl; }
+    loadLogo(logoUrl, name).then((img) => { if (img) { logo = img; draw(); } });
     return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   }
   function makeCritter(tl) {

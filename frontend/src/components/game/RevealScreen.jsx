@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, RotateCcw, ScanLine } from "lucide-react";
 import { QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
-import { tc } from "../../lib/api";
-import { TOOL_DISCLAIMER } from "./TokenCoin";
+import { spokenJob, tc } from "../../lib/api";
+import { logoSrc, TOOL_DISCLAIMER } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
 import { playVoice } from "../../lib/voice";
 
 const API = process.env.REACT_APP_BACKEND_URL;
-const REACT = ["That's… weirdly specific.", "Wait. Did I train you on my own files?", "Can I at least keep my parking spot?"];
+const REACT = ["That's… weirdly specific.", "Wait — did I… train you on my own files?", "Can I at least, um, keep my parking spot?"];
 
 export const sceneTools = (r) => (r?.tools || []).map((t) => ({
   name: t.name, kind: t.kind || "bubble", colour: t.brand_colour, logoUrl: t.logo_url ? `${API}${t.logo_url}` : "", days: t.days, eats: lc(t.task_it_eats),
@@ -20,18 +20,18 @@ const eatsLine = (rest) => {
   const both = all.join(" ");
   return both.length < 80 ? both : all[0];
 };
-const article = (s) => (/^[aeiou]/i.test(s) ? "an" : "a");
+const article = (s) => (/^[A-Z]{2}/.test(s) ? (/^[AEFHILMNORSX]/.test(s) ? "an" : "a") : /^[aeiou]/i.test(s) ? "an" : "a");
 
 export const buildScript = (r) => {
   const bl = r.boss_lines || [];
   const t = r.tools || [];
   const days = r.days.toLocaleString("en-US");
-  const job = (r.job_title || "").toLowerCase();
+  const job = spokenJob(r.job_title);
   const you = (text, o = {}) => ({ who: "you", name: "You", text, ...o });
   const ai = (text, o = {}) => ({ who: "bot", name: "The AI", text, ...o });
-  const opener = you(r.mode === "quick" ? `I'm ${article(job)} ${job}.` : "Okay. Scan my resume. Be nice.");
+  const opener = you(r.mode === "quick" ? `Uh, hi. I'm ${article(job)} ${job}.` : "Okay… scan my resume. Be nice.");
   const roast = ai(bl[0], { coins: r.resume_words?.length ? r.resume_words : null });
-  const ask = you("So who's coming for my job?");
+  const ask = you("Wait — so who's coming for my job?");
   const react = you(REACT[r.days % REACT.length], { mood: "shock" });
   if (!t.length) return [opener, roast, ask, ai(`Me. In ${days} days.`), react].filter((l) => l.text);
   const main = t[0], rest = t.slice(1);
@@ -64,26 +64,26 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
   const who = t[0]?.name || result.replacement_name;
   const btn = "pill w-full min-w-0 !px-3";
   return (
-    <section ref={cardRef} data-testid="game-over-block" className="endcard endcard-pop pointer-events-auto mx-2 sm:mx-auto mb-[calc(env(safe-area-inset-bottom,0px)+8px)] sm:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] w-auto sm:w-[min(92vw,760px)] max-h-[58dvh] sm:max-h-[48dvh] overflow-y-auto px-4 sm:px-7 pt-3 max-[379px]:pt-2 sm:pt-5 pb-2.5 sm:pb-4">
+    <section ref={cardRef} data-testid="game-over-block" className="endcard endcard-pop lp-full lp-card lp-rcard pointer-events-auto mx-2 sm:mx-auto mb-[calc(env(safe-area-inset-bottom,0px)+8px)] sm:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] w-auto sm:w-[min(92vw,760px)] max-h-[58dvh] sm:max-h-[48dvh] overflow-y-auto px-4 sm:px-7 pt-3 max-[379px]:pt-2 sm:pt-5 [@media(max-height:720px)]:sm:pt-3 pb-2.5 sm:pb-4 [@media(max-height:720px)]:sm:pb-2.5">
       <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-6 text-center sm:text-left">
         <div className="sm:w-[40%] shrink-0 flex flex-col items-center leading-none" data-testid="days-block">
-          <span data-testid="days-number" className="font-fred text-[64px] sm:text-[96px] leading-none">{result.days.toLocaleString("en-US")}</span>
+          <span data-testid="days-number" className="lp-rnum font-fred text-[64px] sm:text-[96px] [@media(max-height:720px)]:sm:text-[72px] leading-none">{result.days.toLocaleString("en-US")}</span>
           <span className="font-fred text-[16px] max-[379px]:text-[14px] sm:text-[22px] text-[var(--accent)] sm:mt-1">days</span>
         </div>
         <div className="sm:w-[60%] min-w-0 flex flex-col items-center sm:items-start gap-1 sm:gap-1.5 mt-1 max-[379px]:mt-0 sm:mt-0">
-          {result.mode === "quick" && <span className="max-[379px]:[&>span]:!text-[12px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
-          <p className="font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline"><span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your&nbsp;job</p>
-          <p className="text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {threat(result.tasks_eaten?.[0] || "you")}.</p>
+          {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[12px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
+          <p className="lp-rhead font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">{t[0]?.logo_url && <img src={logoSrc(t[0])} alt="" crossOrigin="anonymous" data-testid="result-tool-logo" className="inline-block h-5 w-5 sm:h-6 sm:w-6 object-contain rounded-[5px] bg-white mr-2 align-[-2px]" onError={(e) => { e.currentTarget.style.display = "none"; }} />}<span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your&nbsp;job</p>
+          <p className="lp-rtext text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {threat(result.tasks_eaten?.[0] || "you")}.</p>
         </div>
       </div>
-      <div className="mt-2.5 max-[379px]:mt-2 sm:mt-4 flex flex-col gap-2 max-[379px]:gap-1.5" data-testid="reveal-details">
+      <div className="mt-2.5 max-[379px]:mt-2 sm:mt-4 [@media(max-height:720px)]:sm:mt-2.5 flex flex-col gap-2 max-[379px]:gap-1.5" data-testid="reveal-details">
         <button ref={fitLabel} className={`${btn} pill-primary`} onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button">Power-ups <ArrowRight size={18} className="shrink-0" /></button>
         <div className="flex flex-col min-[380px]:flex-row gap-2">
           <button ref={fitLabel} className={btn} onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={16} className="shrink-0" /> Scan my resume</button>
           <button ref={fitLabel} className={btn} onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={16} className="shrink-0" /> Watch again</button>
         </div>
       </div>
-      <p className="text-[12px] leading-tight text-[var(--muted)] text-center mt-2 sm:mt-3 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">For fun. Not career advice. Not affiliated with the tools shown.</span></p>
+      <p className="text-[12px] leading-tight text-[var(--muted)] lp-wrap text-center mt-2 sm:mt-3 [@media(max-height:720px)]:sm:mt-2 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">For fun. Not career advice. Not affiliated with the tools shown.</span></p>
     </section>
   );
 };
@@ -111,7 +111,8 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
     if (!done) { desk.setFrameRect(null); return; }
     const sync = () => {
       const c = capRef.current?.getBoundingClientRect(), k = cardRef.current?.getBoundingClientRect();
-      if (c && k) desk.setFrameRect({ top: c.bottom + 8, bottom: k.top - 8, max: 2.6 });
+      if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches) desk.setFrameRect(null);
+      else if (c && k) desk.setFrameRect({ top: c.bottom + 8, bottom: k.top - 8, max: 2.6 });
     };
     sync();
     const ro = new ResizeObserver(sync);
@@ -126,7 +127,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
     <Screen testid="reveal-screen">
       <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
       {done && (
-        <div ref={capRef} className="mt-6 self-center max-w-[92vw] pointer-events-none">
+        <div ref={capRef} className="lp-capfix mt-6 self-center max-w-[92vw] pointer-events-none">
           <div className="caption caption-sm fade whitespace-nowrap overflow-hidden text-ellipsis" data-testid="result-caption"><span className="who" data-testid="result-caption-speaker">The AI</span><span className="cap-text" data-testid="result-caption-text">Rounding down. Sorry.</span></div>
         </div>
       )}

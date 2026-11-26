@@ -37,7 +37,7 @@ export const playVoice = async (line, { rate = 1, robot = false, noInterrupt = f
   const my = token;
   if (!soundStore.get() || !line?.text) return 0;
   if (!clips.has(key(line))) prepareVoices([line]);
-  const buf = await Promise.race([clips.get(key(line)), wait(4000)]);
+  const [buf] = await Promise.all([Promise.race([clips.get(key(line)), wait(4000)]), line.who === "you" ? wait(200) : null]);
   const ctx = getCtx();
   if (!buf || !ctx || my !== token || !soundStore.get()) return 0;
   let audio;
