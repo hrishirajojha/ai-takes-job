@@ -7,6 +7,7 @@ import { sfx } from "../../lib/sound";
 import { playVoice, stopVoice } from "../../lib/voice";
 import { fireGag, silentMs, voiceOpts } from "../../lib/dialogue";
 import { fastStore } from "../../lib/sound";
+import { music } from "../../lib/music";
 
 
 const Coin = ({ c, onDone }) => {
@@ -104,7 +105,8 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     desk.talk(l.who, l.name);
     desk.mood(l.mood);
     if (l.act === "pop") desk.popTools();
-    if (l.act === "land") { desk.landMain(); setTimeout(sfx.thud, reduced ? 0 : 850); }
+    if (l.act === "pop1") desk.popOne(l.idx);
+    if (l.act === "land") { desk.landMain(); setTimeout(() => { sfx.thud(); music.sting(); }, reduced ? 0 : 850); setTimeout(() => music.setMode("lofi"), 2600); }
     fireGag(l);
     let alive = true, tm;
     const extra = l.coins && !reduced ? 1600 : 0;

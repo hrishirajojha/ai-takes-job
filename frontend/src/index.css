@@ -198,3 +198,7 @@ body {
 .kw { display: inline-block; white-space: pre; opacity: 0; transform: translateY(4px) scale(.7); transition: opacity .12s ease, transform .18s cubic-bezier(.3,1.6,.5,1); }
 .kw-on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .kw { opacity: 1; transform: none; transition: none; } }
+
+@keyframes clockGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,176,103,.55), 0 0 28px rgba(255,176,103,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,176,103,0), 0 0 44px rgba(255,176,103,.7); } }
+.clock-glow { animation: clockGlow 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .clock-glow { animation: none; } }

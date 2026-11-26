@@ -42,6 +42,7 @@ const silentWav = () => {
 
 const EVENTS = ["pointerdown", "keydown", "touchstart", "click"];
 const unlock = () => {
+  if (ctx && voiceEl) return;
   EVENTS.forEach((e) => window.removeEventListener(e, unlock, true));
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* unsupported */ }
   try {
@@ -59,6 +60,7 @@ const unlock = () => {
   ctx.state === "running" ? done() : ctx.resume().then(done).catch(done);
 };
 EVENTS.forEach((e) => window.addEventListener(e, unlock, true));
+export const unlockAudio = () => { if (!unlocked) unlock(); };
 
 const tone = (f, start, dur, vol = 0.05, f2 = null, type = "triangle") => {
   const t = ctx.currentTime + start;
@@ -83,7 +85,7 @@ const noise = (start, dur, vol, f1, f2) => {
   src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
 };
 
-const play = (fn) => () => { if (on && unlocked && ctx) fn(); };
+const play = (fn) => () => { if (on && ctx) fn(); };
 
 export const sfx = {
   coin: play(() => { tone(988, 0, 0.08); tone(1319, 0.08, 0.35); }),
@@ -99,6 +101,7 @@ export const sfx = {
   badum: play(() => { tone(150, 0, 0.12, 0.07, 90, "sine"); tone(150, 0.16, 0.12, 0.07, 90, "sine"); noise(0.34, 0.5, 0.035, 7000, 9000); }),
   whistle: play(() => { tone(500, 0, 0.55, 0.035, 1500, "sine"); }),
   kaching: play(() => { noise(0, 0.06, 0.04, 3000, 3000); tone(2093, 0.06, 0.25, 0.04, null, "square"); tone(2637, 0.12, 0.4, 0.035, null, "sine"); }),
+  kachunk: play(() => { noise(0, 0.05, 0.12, 1800, 900); tone(90, 0.02, 0.16, 0.14, 50, "square"); noise(0.13, 0.08, 0.1, 2600, 1200); tone(160, 0.14, 0.1, 0.08, 80, "square"); }),
   flash: play(() => { tone(1800, 0, 0.06, 0.025, 2600, "square"); }),
   tick: play(() => tone(1900, 0, 0.015, 0.015)),
 };

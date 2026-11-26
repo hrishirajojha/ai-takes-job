@@ -101,7 +101,7 @@ Return exactly this shape:
   "tasks_eaten": ["3 tasks from their role AI already does, max 40 chars each"],
   "human_skills": ["2-3 things in their profile AI can't do well, MAX 3 WORDS each, e.g. 'Client wishes'"],
   "power_ups": [{"skill": "skill name, MAX 4 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 9 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
-  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "MAX 7 WORDS about the TASK. Short, punchy, deadpan, one joke, no explanations, never insulting the tool or the person"}, up to 3]
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "MAX 7 WORDS about the TASK. Short, punchy, deadpan, one joke, no explanations, never insulting the tool or the person", "intro": "the tool introducing itself as a little critter: cute, cheeky, one line, introduces itself by name, says what it does, max 8 words, e.g. 'Higgsfield! I make your b-roll. Action!'"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
@@ -127,7 +127,7 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
   "tasks_eaten": ["3 tasks this role typically does that AI already does, max 40 chars each"],
   "human_skills": ["2-3 things people in this role do that AI can't do well, MAX 3 WORDS each"],
   "power_ups": [{"skill": "skill name, MAX 4 WORDS", "why": "why it helps, MAX 12 WORDS", "first_step": "ONE concrete action this week, MAX 9 WORDS", "days_bonus": integer 60-400 (how many extra days this skill would REALLY buy this role; vary them, most protective skill highest)}, x3],
-  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "MAX 7 WORDS about the TASK. Short, punchy, deadpan, one joke, no explanations, never insulting the tool or the person"}, up to 3]
+  "replacements": [{"tool_name": "EXACT name from CANDIDATE AI TOOLS", "task_it_eats": "short NOUN phrase, MAX 3 WORDS, no verbs, never starting with a verb or -ing word, e.g. campaign briefs, outreach DMs, short clips", "threat_score": 0-100 integer (how much of THIS role's work this tool can do), "line": "MAX 7 WORDS about the TASK. Short, punchy, deadpan, one joke, no explanations, never insulting the tool or the person", "intro": "the tool introducing itself as a little critter: cute, cheeky, one line, introduces itself by name, says what it does, max 8 words, e.g. 'Higgsfield! I make your b-roll. Action!'"}, up to 3]
 }
 REPLACEMENTS: pick up to 3 tools ONLY from the CANDIDATE AI TOOLS list in the message. Never invent a tool or change its name. If no candidates are given or none fit, return "replacements": [].
 
@@ -225,7 +225,8 @@ def sanitize_tools(raw_list, candidates) -> list:
                     "kind": c["kind"],
                     "logo_url": f"/api/logos/{logo}" if logo and (LOGO_DIR / logo).is_file() else "",
                     "task_it_eats": noun_task(r.get("task_it_eats") or c["tasks"][0]),
-                    "threat_score": threat, "days": compute_days(threat), "line": wclip(r.get("line") or "", 7)})
+                    "threat_score": threat, "days": compute_days(threat), "line": wclip(r.get("line") or "", 7),
+                    "intro": wclip(r.get("intro") or "", 8)})
         if len(out) == 3:
             break
     return sorted(out, key=lambda t: t["days"])

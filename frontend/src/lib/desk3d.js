@@ -5,7 +5,7 @@ const SHOTS = {
   tools: { pos: [0.75, 2.45, 5.7], look: [0.8, 2.45, -0.5], fov: 34 },
   tool: { pos: [0.55, 1.95, 4.3], look: [0.15, 1.62, 0.8], fov: 28 },
   title: { pos: [0.9, 1.95, 5.2], look: [0.85, 1.45, 0], fov: 30 },
-  monitor: { pos: [1.65, 1.66, 1.0], look: [2.2, 1.64, -0.12], fov: 34 },
+  monitor: { pos: [1.47, 1.66, 1.38], look: [2.2, 1.64, -0.15], fov: 34 },
   items: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
   result: { pos: [0.15, 2.05, 5.2], look: [0.15, 1.68, 0], fov: 30 },
 };
@@ -585,7 +585,7 @@ export function mountDesk(canvas) {
         if (cyc > 8.4 && t - lastNudge > 5) { lastNudge = t; plateX = Math.min(PLATE_X + 0.12, plateX + 0.04); }
       }
     }
-    if (st.shot === "monitor") { botTgt.set(-0.25, 0.3, 0.3); botRy = 0.5; }
+    if (st.shot === "monitor") { botTgt.set(-0.35, -0.05, -0.2); botRy = 0.5; }
     const gp = ga("plate", 4.5), gs = ga("sip", 2.2);
     if (gp >= 0 && !red) {
       reach = Math.max(reach, gp < 1.6 ? Math.sin(Math.min(1, gp / 0.5) * Math.PI / 2) : Math.max(0, 1 - (gp - 1.6) * 3)); botRy = -0.9;
@@ -792,6 +792,7 @@ export function mountDesk(canvas) {
     setTools: (list = []) => buildTokens(list),
     resetTools: () => tokens.forEach((k) => { k.state = "hidden"; k.chimed = false; k.grp.position.copy(critterStart); k.grp.scale.setScalar(0.001); k.grp.rotation.set(0, 0, 0); }),
     clearTools: (keepMain = false) => tokens.forEach((k) => { if (!(keepMain && k.state === "onDesk")) { k.state = "hidden"; k.grp.scale.setScalar(0.001); } }),
+    popOne: (i) => { const k = tokens[i]; if (k && k.state === "hidden") { k.chimed = false; k.state = "pop"; k.t0 = t; } },
     popTools: () => tokens.forEach((k, j) => { k.chimed = false; k.state = "pop"; k.t0 = t + (reduced() ? 0 : 0.25 + j * 0.55); }),
     landMain: () => {
       tokens.forEach((k) => { if (k.state !== "float") { k.state = "float"; k.grp.scale.setScalar(1); k.grp.position.copy(k.home); } });
@@ -809,6 +810,7 @@ export function mountDesk(canvas) {
       if (name === "laugh") { st.laughUntil = t + 1.6; return; }
       if (name === "highfive") gags.hfBurst = false;
       if (name === "plate" && st.mode !== "title") return;
+      if (name === "punch" && (st.shot === "tools" || st.shot === "tool")) return;
       gags[name] = t;
     },
     resetMug: () => { mugAway = false; },

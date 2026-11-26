@@ -18,6 +18,17 @@ const lc = (s = "") => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) 
 
 export const resultIntro = (r) => [["you", `${r.days.toLocaleString("en-US")} days. Okay. *Fine.*`, { gag: "facepalm", punch: false }], ["bot", "Want power-ups?"], ["you", "*Obviously.*", { gag: "snap" }]];
 
+const INTRO = {
+  clapper: (n, e) => `${n}! I make your ${e}. *Action!*`,
+  snip: (n, e) => `${n} here. Snip snip, your *${e}.*`,
+  bubble: (n, e, i) => (i ? `${n}! I handle your *${e}.*` : `${n}! I type faster than *you…*`),
+  brush: (n, e) => `${n}! I paint your *${e}.*`,
+  chart: (n, e) => `${n}! I crunch your *${e}.*`,
+  headset: (n, e) => `${n}! I answer your *${e}.*`,
+  brackets: (n, e) => `${n}! I code your *${e}.*`,
+};
+const critterIntro = (x, i) => x.intro || (INTRO[x.kind] || INTRO.bubble)(x.name, lc(x.task_it_eats || "work"), i);
+
 export const buildScript = (r) => {
   const bl = r.boss_lines || [];
   const t = r.tools || [];
@@ -30,7 +41,11 @@ export const buildScript = (r) => {
     ai("*Done.*", { gag: "flash happy", sfx: "flash", dur: 1.2 }),
     ai(bl[0] || "Your job is mostly meetings.", { coins: r.resume_words?.length ? r.resume_words : null }),
     you("Rude—", { gag: "snap" }),
-    t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { act: "pop", shot: "tools", sfx: "badum", dur: 3.4 }) : null,
+    t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { shot: "tools", sfx: "badum", dur: 1.1 }) : null,
+    ...t.flatMap((x, i) => [
+      { who: "tool", name: x.name, idx: i, text: critterIntro(x, i), act: "pop1", shot: "tools", dur: 1.4 },
+      i < t.length - 1 ? { shot: "tools", ...[you("Who invited you?"), you("That's *my* job.", { gag: "snap" }), ai("My *cousins.*", { gag: "happy" })][(i + r.days) % 3] } : null,
+    ]),
     main
       ? { who: "tool", name: main.name, idx: 0, text: `*${days} days.* Bye!`, act: "land", sfx: "kaching", gag: "punch highfive facepalm", dur: 2.6 }
       : ai(`*${days} days.* Bye!`, { sfx: "kaching", gag: "punch happy facepalm", dur: 2.2 }),

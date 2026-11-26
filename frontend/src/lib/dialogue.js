@@ -31,7 +31,7 @@ const toLines = (ex, p) => ex.map((l, i) => {
   return ex.length > 1 && i === ex.length - 1 && o.punch !== false ? { ...o, punch: true } : o;
 });
 export const voiceOpts = (l) => (l.who === "bot" ? { robot: true } : l.who === "tool" ? { rate: RATES[(l.idx || 0) % 3] } : {});
-export const silentMs = (t) => Math.max(1100, 500 + plain(t).length * 45) / (fastStore.get() ? 2 : 1);
+export const silentMs = (t) => (600 + plain(t).length * 60) / (fastStore.get() ? 2 : 1);
 
 // Waits ms, or less if the user taps to skip.
 const hold = (ms) => new Promise((r) => { const tm = setTimeout(() => { skipNow = null; r(); }, ms); skipNow = () => { clearTimeout(tm); skipNow = null; r(); }; });
@@ -46,8 +46,10 @@ async function playLine(l, my, next) {
   setLine({ ...l, at: performance.now() });
   desk.talk(l.who, l.name);
   fireGag(l);
-  const d = await playVoice(l, voiceOpts(l));
+  const skipped = new Promise((r) => { skipNow = () => { skipNow = null; r(-1); }; });
+  const d = await Promise.race([playVoice(l, voiceOpts(l)), skipped]);
   if (my !== gen) return false;
+  if (d === -1) { stopVoice(); desk.talk(null); return true; }
   const cut = /—$/.test(plain(l.text).trim()) && next;
   const ms = d ? d * 1000 + (cut ? -250 : gap()) : silentMs(l.text) + (cut ? -250 : 0);
   await hold(Math.max(150, ms));
@@ -89,6 +91,7 @@ async function run(lines, k = "say") {
   }
   if (my !== gen) return false;
   kind = "";
+  lastAct = Math.max(lastAct, Date.now());
   if (pool.next) { const n = pool.next; pool.next = null; n(); } else scheduleIdle();
   return true;
 }

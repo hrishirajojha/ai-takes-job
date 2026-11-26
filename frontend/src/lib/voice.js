@@ -1,6 +1,7 @@
 import axios from "axios";
 import { fastStore, getCtx, getVoiceEl, setDuck, soundStore, unlockStore } from "./sound";
 import { desk } from "./desk3d";
+import { music } from "./music";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const BASE_RATE = 1.12;
@@ -46,7 +47,7 @@ export const stopVoice = () => {
   token++;
   teardown();
   prog = { text: "", t0: 0, dur: 0 };
-  setDuck(1); desk.setMouth(0);
+  setDuck(1); desk.setMouth(0); music.duck(false);
 };
 
 const wait = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
@@ -98,8 +99,8 @@ export const playVoice = async (line, { rate = 1, robot = false, noInterrupt = f
     desk.setMouth(Math.min(1, Math.sqrt(sum / data.length) * 4));
     requestAnimationFrame(loop);
   };
-  el.onended = () => { if (my === token) { teardown(); setDuck(1); desk.setMouth(0); } };
-  setDuck(0.4);
+  el.onended = () => { if (my === token) { teardown(); setDuck(1); desk.setMouth(0); music.duck(false); prog = { text: "", t0: 0, dur: 0 }; } };
+  setDuck(0.4); music.duck(true);
   try { await el.play(); } catch { if (my === token) teardown(); return 0; }
   const dur = el.duration / r;
   prog = { text: plain(line.text), t0: performance.now(), dur };

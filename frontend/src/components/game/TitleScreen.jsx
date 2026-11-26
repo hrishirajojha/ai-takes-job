@@ -31,7 +31,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
   const reduced = useReducedMotion();
   const line = useLine();
   const typingT = useRef(null);
-  const [asked, setAsked] = useState(reduced);
+  const [asked, setAsked] = useState(true);
   const [job, setJob] = useState("");
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(false);

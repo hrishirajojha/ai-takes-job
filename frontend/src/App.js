@@ -5,6 +5,11 @@ import InitialsScreen from "./components/game/InitialsScreen";
 import ScanningScreen from "./components/game/ScanningScreen";
 import RevealScreen, { buildScript, resultIntro, sceneTools } from "./components/game/RevealScreen";
 import { dialogue } from "./lib/dialogue";
+import ClockIn, { clockedIn } from "./components/game/ClockIn";
+import { music } from "./lib/music";
+import { unlockStore } from "./lib/sound";
+
+const MUSIC_FOR = { title: "lofi", initials: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
 import { prepareVoices } from "./lib/voice";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
@@ -27,6 +32,9 @@ export default function App() {
   const [initials, setInitials] = useState("YOU");
   const [titleMode, setTitleMode] = useState("quick");
   const [scene, setScene] = useState({});
+  const [clocked, setClocked] = useState(clockedIn);
+  useEffect(() => { music.setMode(MUSIC_FOR[phase] || "calm"); }, [phase]);
+  useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
   useEffect(() => {
@@ -76,7 +84,8 @@ export default function App() {
   return (
     <div className="App">
       <DeskScene {...scene} />
-      {phase === "title" && <TitleScreen key={titleMode} scores={scores} team={team} onStart={insert} onOverload={overload} initialMode={titleMode} />}
+      {!clocked && <ClockIn onDone={() => setClocked(true)} />}
+      {phase === "title" && clocked && <TitleScreen key={titleMode} scores={scores} team={team} onStart={insert} onOverload={overload} initialMode={titleMode} />}
       {phase === "initials" && <InitialsScreen initial={initials} onDone={start} onBack={() => setPhase("title")} />}
       {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} />}
       {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => setPhase("powerups")} onFullScan={fullScan} />}

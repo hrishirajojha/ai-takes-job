@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Heart, Volume2, VolumeX } from "lucide-react";
+import { Heart, Music, Volume2, VolumeX } from "lucide-react";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
-import { fastStore, setFast, setSoundOn, soundStore, sfx, unlockStore } from "../../lib/sound";
+import { fastStore, setFast, setSoundOn, soundStore, sfx } from "../../lib/sound";
 import { voiceProgress } from "../../lib/voice";
-import { silentMs } from "../../lib/dialogue";
+import { musicStore, setMusicOn } from "../../lib/music";
 
 export const frame = (shot, lift = 0, liftPortrait = lift) => desk.setShot(shot, window.innerHeight > window.innerWidth ? liftPortrait : lift);
 
@@ -27,6 +27,15 @@ export const SoundButton = () => {
   );
 };
 
+export const MusicButton = () => {
+  const on = useSyncExternalStore(musicStore.subscribe, musicStore.get);
+  return (
+    <button data-testid="music-toggle-button" aria-label={on ? "Music on. Turn off" : "Music off. Turn on"} aria-pressed={on} onClick={() => { setMusicOn(!on); sfx.click(); }} className="pill !px-0 w-12">
+      <Music size={18} className={on ? "" : "text-[var(--muted)] opacity-50"} />
+    </button>
+  );
+};
+
 export const SpeedButton = () => {
   const fast = useSyncExternalStore(fastStore.subscribe, fastStore.get);
   return (
@@ -45,19 +54,9 @@ export const TopBar = ({ extra, testid = "top-bar" }) => (
       </span>
       {extra && <span className="sr-only min-[440px]:hidden">Days Before AI Takes Your Job</span>}
     </span>
-    <div className="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0">{extra}<SpeedButton /><SoundButton /></div>
+    <div className="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0">{extra}<SpeedButton /><MusicButton /><SoundButton /></div>
   </header>
 );
-
-export const TapToHear = ({ className = "" }) => {
-  const on = useSyncExternalStore(soundStore.subscribe, soundStore.get);
-  const ready = useSyncExternalStore(unlockStore.subscribe, unlockStore.get);
-  return on && !ready ? (
-    <span data-testid="tap-to-hear-pill" className={`tap-hear inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-[#2A1608] px-3 py-1 text-[13px] font-extrabold shadow-[0_6px_18px_-6px_rgba(0,0,0,.7)] ${className}`}>
-      <Volume2 size={14} /> Tap to hear them
-    </span>
-  ) : null;
-};
 
 const parseWords = (text) => {
   let on = false;
@@ -98,26 +97,27 @@ const useBubble = (ref, tailRef, who, name) => {
   }, [ref, tailRef, who, name]);
 };
 
-const Karaoke = ({ text, at }) => {
+const Karaoke = ({ text }) => {
   const reduced = useReducedMotion();
   const words = useMemo(() => parseWords(text), [text]);
-  const [shown, setShown] = useState(reduced ? words.length : 0);
+  const [shown, setShown] = useState(words.length);
   useEffect(() => {
-    if (reduced) { setShown(words.length); return undefined; }
+    const flat = text.replace(/\*/g, "");
     const total = words.reduce((n, x) => n + x.w.length + 1, 0), cum = [];
     words.reduce((n, x, i) => { cum[i] = n / total; return n + x.w.length + 1; }, 0);
-    const t0 = at || performance.now();
     let raf;
     const loop = () => {
-      const v = voiceProgress(), now = performance.now();
-      const p = v.text === text.replace(/\*/g, "") && v.dur ? (now - v.t0) / (v.dur * 1000) : (now - t0) / (silentMs(text) * 0.7);
-      const n = cum.filter((c) => c <= p * 1.05 + 0.001).length;
-      setShown((s) => Math.max(s, n));
-      if (n < words.length) raf = requestAnimationFrame(loop);
+      const v = voiceProgress();
+      if (!reduced && v.text === flat && v.dur) {
+        const p = (performance.now() - v.t0) / (v.dur * 1000);
+        setShown(cum.filter((c) => c <= p * 1.05 + 0.001).length);
+      } else setShown(words.length);
+      raf = requestAnimationFrame(loop);
     };
     loop();
-    return () => cancelAnimationFrame(raf);
-  }, [text, at, words, reduced]);
+    const stop = setTimeout(() => cancelAnimationFrame(raf), 20000);
+    return () => { cancelAnimationFrame(raf); clearTimeout(stop); };
+  }, [text, words, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
   return words.map((x, i) => (
     <span key={i} className={`kw${i < shown ? " kw-on" : ""}${x.hot ? " text-[var(--accent)]" : ""}`}>{x.w}{i < words.length - 1 ? " " : ""}</span>
   ));
@@ -133,10 +133,9 @@ export const Caption = ({ line, who, text, fallback, testid = "caption", small =
     <div ref={ref} className="bubble-wrap fixed left-0 top-0 z-20 w-max max-w-[min(86vw,420px)] pointer-events-none opacity-0" aria-live="polite">
       <div key={body} className={`caption bubble fade${small ? " caption-sm" : ""}`} data-testid={testid} data-speaker={speaker}>
         <span className="who" data-testid={`${testid}-speaker`}>{name}</span>
-        <span className="cap-text" data-testid={`${testid}-text`} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} at={line?.at} /></span>
+        <span className="cap-text" data-testid={`${testid}-text`} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} /></span>
         <span ref={tailRef} className="bubble-tail" aria-hidden="true" />
       </div>
-      <div className="flex justify-center mt-2"><TapToHear /></div>
     </div>
   );
 };
