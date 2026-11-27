@@ -46,7 +46,7 @@ const SkillTags = ({ skills, area }) => {
 
 const BuildBanner = ({ un = false }) => (
   <a
-    href="https://emergent.sh"
+    href="https://app.emergent.sh/home?utm_source=viral_build&utm_medium=organic_viral_build"
     target="_blank"
     rel="noreferrer"
     onClick={sfx.click}
