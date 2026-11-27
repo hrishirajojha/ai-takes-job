@@ -1,0 +1,32 @@
+{
+  "summary": "Tested the power-ups screen cleanup in the frontend only. 5 browser runs (4 analyze calls): desktop 1440x900 Video Editor, desktop with reduced motion and all 3 equipped, phone 390x844, and desktop unemployed. Most checks pass. Panel height is 306/900 = 0.34 (290px for the unemployed run). The 3 tiles sit in one row with 16px gaps (266x164 each). Icons are 64x64 (chip, book, wrench). Skill names are 16px and centred. Bonus chips read +150/+240/+380 with a clock svg. No 'Pick a power-up', 'Tap to equip', 'This week:', 'Rare', 'Epic' or 'Legendary' text appears in powerup-step. Hearts and ⓘ are on the left. The ⓘ tooltip reads 'Quick play: based on your job title only'. The scan button is icon-only with the tooltip 'Roast me with my resume'. SHARE has an icon and the tooltip 'Share your result', and it opens step B. The banner is a 48px <a href=https://emergent.sh/>, the last child of the panel, reading '1UP Make your first app on Emergent' with no 'Build with AI' and no ∞. Equipping sets data-picked=true, shows the powerup-equipped-i ✓, and hearts go 0->1->3 of 3. Then a worker line plays, and the bot's 'This week: …' caption arrives at about 9s in headless (slow env; the request said about 6s). The caption bottom (435) stays above the panel top (594). The caption sits beside the bot on the side away from the items (tail data-side right/left), not centred at the top. body.neon-on is set and the wordmark has visibility:hidden on both the title and power-ups screens. The neon sign sits left of the HUD buttons at 1440. With reduced motion, the tile animationName is 'none' (otherwise tilePulse). On the phone, the tile row scrolls sideways (scrollWidth 508 > clientWidth 388), and hearts, ⓘ, scan and SHARE share one line. The banner is at the bottom (783-831) and visible. Nothing else is off-screen and document scrollWidth is 390. 2 heart tags show on the phone, 3 on desktop. Unemployed: chips read '★ +1', hud-level goes LV 1 -> LV 2 after one equip, the banner reads 'Build a job: make your first app on Emergent', and the 'This week:' tip appears. The 3D labels show only on hover, checked by code review (desk3d.js:711-712 it.label.visible = hov && !!it.text, set via desk.hoverItem from the tile's onMouseEnter/onFocus).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Caption place='side' (one-line bubble, desktop)", "issue": "Long 'This week:' tips get cut off mid-word with no ellipsis. Example: 'This week: Grade one scene using Resolve's node workflow.' showed as '…using Resolve's node wo'. cap-text scrollWidth was 674 and clientWidth 584. Cause: index.css:216 sets white-space:nowrap with a 620px max-width, and .cap-text (line 24) has overflow:hidden at the 24px desktop caption font. Tips longer than about 50 characters lose their ending, which is the actionable part.", "selector": "[data-testid=powerup-caption-text]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Power-ups desktop", "issues": ["The bot's side caption goes left of the bot, which puts it over the worker's chin and body. The 620px 'This week' bubble at x 145-765, y 366-435 covers the worker's beard and torso and the '+N days' pop that rises from the worker. It does not cover the 3D items or the panel, so it meets the request, but it hides the worker reaction."]},
+      {"screen": "Power-ups phone 390", "issues": ["The banner text is cut off: 'Make your first app on Emer…', so the brand word is lost. Use a shorter phone label (e.g. 'Make an app on Emergent') or a smaller font.", "Tile names at 148px wide clamp to 'AI-Assisted Edit…' and 'Davinci Colour…' even though tileName is already 3 words. Use a smaller font on phone or 2 words."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix cut-off side captions: for .caption-1l, lower the font size (e.g. 18px), allow 2 lines when the text is longer than the max width, or cap tip length so 'This week: …' tips always show in full on desktop.",
+    "Phone: make sure the banner shows 'Emergent' in full (shorter label or smaller text at under 400px).",
+    "Optional: on desktop, keep the bot caption off the worker's face and body (e.g. above the bot, or limit its width to the space between worker and bot)."
+  ],
+  "critical_code_review_comments": [
+    "index.css:216 sets white-space:nowrap together with .cap-text overflow:hidden and no text-overflow, so text is clipped silently.",
+    "PowerUpCards Tile aria-label still includes the rarity name (e.g. 'Rare power-up: …'). It is not visible, so this is fine, but the visible text has no rarity indicator for colour-blind users (border colour only).",
+    "PowerUpStep caption timing: the 'This week' tip plays only after the worker's EQUIP_YOU line (reacts[i] = [you, tip]), so in slow envs it shows about 9s after the tap instead of about 6s."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~93% (1 functional caption-clipping bug; the rest of the requested checks pass)"},
+  "seed_data_creation": "None created directly. Three quick-play Video Editor analyze runs may have saved leaderboard scores (Video Editor ~584/826 days). These were not deleted because the ids were not captured through the UI.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The Title input testid is quick-play-job-input (not quick-play-input). Headless is CPU-starved: click with page.evaluate(el.click()), fill with force=True, and poll with evaluate. Tooltips open reliably with page.mouse.move to the element centre and a 2s wait; read [role=tooltip]. To get to the power-ups screen, loop clicking press-start-continue-button / dialogue-skip-button until powerup-step exists (about 30-60s).",
+  "rca of the issue": "Caption clipping: the .caption-1l rule forces one line (nowrap) inside a bubble capped at min(92vw,620px). .cap-text keeps overflow:hidden from the 3-line clamp rule, so any line wider than about 584px of 24px text is cut with no ellipsis. Reproduce: Video Editor quick play at 1440x900, equip the 'Advanced Davinci Resolve' / 'Davinci Resolve Colour' tile, and look at the 'This week:' caption."
+}

@@ -39,8 +39,8 @@ export const drawBadge = (c, name, col, logo) => {
     x.drawImage(logo, W / 2 - (iw * sc) / 2, strip + (H - strip) / 2 - (ih * sc) / 2, iw * sc, ih * sc);
     return;
   }
-  let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Audiowide", system-ui, sans-serif';
-  while (x.measureText(name).width > W - 12 && fs > 16) { fs -= 2; x.font = fs + 'px "Audiowide", system-ui, sans-serif'; }
+  let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Robot World", "Audiowide", system-ui, sans-serif';
+  while (x.measureText(name).width > W - 12 && fs > 16) { fs -= 2; x.font = fs + 'px "Robot World", "Audiowide", system-ui, sans-serif'; }
   x.fillStyle = "#17111C"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name, W / 2, strip + (H - strip) / 2 + 2);
 };
 
@@ -48,7 +48,7 @@ let api = null;
 const noop = () => {};
 export const desk = new Proxy({}, { get: (_, k) => (api && api[k]) || noop });
 
-const fontsReady = () => (document.fonts ? Promise.all(['32px "Audiowide"', '700 32px "Exo 2"', '800 32px "Exo 2"'].map((f) => document.fonts.load(f))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
+const fontsReady = () => (document.fonts ? document.fonts.ready.then(() => Promise.all(['32px "Robot World"', '32px "Computer Robot"', '32px "Audiowide"', '700 32px "Exo 2"', '800 32px "Exo 2"'].map((f) => document.fonts.load(f)))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (k) => 1 - Math.pow(1 - k, 3);
 const easeBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -182,8 +182,8 @@ export function mountDesk(canvas) {
     const c = lb.getContext("2d");
     c.fillStyle = "#141A38"; c.fillRect(0, 0, 512, 320);
     c.textBaseline = "top"; c.textAlign = "left";
-    c.fillStyle = "#FFB067"; c.font = '34px "Audiowide", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 40, 22);
-    c.font = '700 25px "Exo 2", system-ui, sans-serif';
+    c.fillStyle = "#FFB067"; c.font = '34px "Robot World", "Audiowide", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 40, 22);
+    c.font = '25px "Computer Robot", "Exo 2", system-ui, sans-serif';
     lbRows.slice(0, 5).forEach((r, i) => {
       const y = 84 + i * 46;
       if (i % 2 === 0) { c.fillStyle = "rgba(255,244,234,.07)"; c.fillRect(16, y - 9, 480, 42); }
@@ -221,7 +221,7 @@ export function mountDesk(canvas) {
   const drawNeon = () => {
     const c = neonCan.getContext("2d"); c.clearRect(0, 0, 1024, 300); c.textAlign = "center"; c.textBaseline = "middle";
     [["DAYS BEFORE AI", "#FFFFFF", "#9FD8FF", 92], ["TAKES YOUR JOB", "#FFB067", "#FF7A2E", 212]].forEach(([txt, col, glow, y]) => {
-      c.font = '86px "Audiowide", system-ui, sans-serif'; c.shadowColor = glow; c.shadowBlur = 28; c.fillStyle = col;
+      c.font = '86px "Robot World", "Audiowide", system-ui, sans-serif'; c.shadowColor = glow; c.shadowBlur = 28; c.fillStyle = col;
       c.fillText(txt, 512, y); c.shadowBlur = 10; c.fillText(txt, 512, y);
     });
     neonTex.needsUpdate = true;
@@ -232,7 +232,7 @@ export function mountDesk(canvas) {
   const fitNeon = () => { const small = window.innerWidth < 1500; neon.scale.setScalar(small ? 0.6 : 0.78); neon.position.set(small ? -1.25 : 0.6, small ? 3.22 : 3.2, -1.7); };
   fitNeon(); window.addEventListener("resize", fitNeon);
   // sleep Zs
-  const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
+  const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Robot World", "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
   const zs = [0, 1, 2].map((i) => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); z.userData.o = i / 3; scene.add(z); return z; });
   const lampLight = new THREE.SpotLight(L("#FFC995"), 2.2, 6, 0.9, 0.7, 1.5);
   lampLight.position.set(-0.95, 1.85, -0.5); lampLight.target.position.set(-0.1, 1.0, 0.35);
@@ -248,7 +248,7 @@ export function mountDesk(canvas) {
     c.fillStyle = "#2A1A14"; c.fillRect(0, 0, 512, 128);
     c.strokeStyle = "#D9A441"; c.lineWidth = 8; c.strokeRect(8, 8, 496, 112);
     let fs = 56;
-    const f = () => { c.font = `${fs}px "Audiowide", system-ui, sans-serif`; };
+    const f = () => { c.font = `${fs}px "Robot World", "Audiowide", system-ui, sans-serif`; };
     f(); while (c.measureText(plateText).width > 456 && fs > 20) { fs -= 2; f(); }
     c.fillStyle = "#F4D58D"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(plateText, 256, 68);
     npTex.needsUpdate = true;
@@ -286,9 +286,9 @@ export function mountDesk(canvas) {
   const drawBadge = () => {
     const g = badgeCan.getContext("2d");
     g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, 128, 160); g.fillStyle = "#5B63F0"; g.fillRect(0, 0, 128, 36);
-    g.fillStyle = "#FFFFFF"; g.font = '18px "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.fillText("STAFF", 64, 26);
+    g.fillStyle = "#FFFFFF"; g.font = '18px "Robot World", "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.fillText("STAFF", 64, 26);
     g.fillStyle = "#C98A5E"; g.beginPath(); g.arc(64, 78, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = "#D2483A"; g.fillRect(42, 56, 44, 14);
-    g.fillStyle = "#17111C"; g.font = `${staffDays.length > 4 ? 17 : 21}px "Audiowide", system-ui, sans-serif`; g.fillText("#" + (staffDays || "???"), 64, 140);
+    g.fillStyle = "#17111C"; g.font = `${staffDays.length > 4 ? 17 : 21}px "Robot World", "Audiowide", system-ui, sans-serif`; g.fillText("#" + (staffDays || "???"), 64, 140);
     badgeTex.needsUpdate = true;
   };
   drawBadge();

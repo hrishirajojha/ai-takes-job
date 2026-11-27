@@ -40,7 +40,7 @@ export const SpeedButton = () => {
   const fast = useSyncExternalStore(fastStore.subscribe, fastStore.get);
   return (
     <button data-testid="speed-toggle-button" aria-label={fast ? "Normal speech speed" : "Double speech speed"} aria-pressed={fast} onClick={() => { setFast(!fast); sfx.click(); }}
-      className={`pill !px-0 w-12 font-fred !text-[14px] ${fast ? "!border-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}>2×</button>
+      className={`pill !px-0 w-12 !font-['Exo_2',system-ui,sans-serif] !font-extrabold !text-[15px] !tracking-normal ${fast ? "!border-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}>2×</button>
   );
 };
 
@@ -130,10 +130,14 @@ const Karaoke = ({ text, live = false }) => {
   ));
 };
 
+// Creativo has no glyphs for these (it shows a watermark), so human display text swaps them; TTS text is untouched.
+export const humanSafe = (t = "") => String(t).replace(/…/g, "...").replace(/[–—]/g, "-").replace(/∞/g, "forever");
+
 export const Caption = ({ line, who, text, fallback, testid = "caption", small = false, place }) => {
   const ref = useRef(null), tailRef = useRef(null);
   const speaker = line?.who || "bot", name = line?.name || who || "The AI";
-  const body = line?.text || text || fallback;
+  const raw = line?.text || text || fallback;
+  const body = speaker === "you" && raw ? humanSafe(raw) : raw;
   useBubble(ref, tailRef, speaker, line?.who === "tool" ? line.name : null, place);
   if (!body) return null;
   return (

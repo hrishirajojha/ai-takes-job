@@ -4,7 +4,7 @@ import { ordinal, tc } from "../../lib/api";
 import { UNEMP_LEVELS } from "../../lib/lines";
 import { logoSrc, TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
-const F = { fontFamily: "'Audiowide', system-ui, sans-serif", fontWeight: 400, letterSpacing: "0.04em" };
+const F = { fontFamily: "'Robot World', 'Audiowide', system-ui, sans-serif", fontWeight: 400, letterSpacing: "0.06em", textTransform: "uppercase" };
 const SKY = "linear-gradient(#2B1F5C, #6A3A8E 45%, #C25C8E 72%, #F29A6B)";
 const bgOf = (still) => (still ? `url(${still}) center / cover no-repeat` : SKY);
 const n = (v) => Number(v).toLocaleString("en-US");

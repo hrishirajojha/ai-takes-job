@@ -18,9 +18,9 @@ export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = tru
           className={`${GRID} px-2 py-1.5 rounded-xl ${r.sep ? "mt-2" : ""}`}
           style={{ background: me ? "var(--accent)" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: me ? "var(--ink)" : "var(--fg)" }}
         >
-          <span className="font-fred" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{r.sep ? `#${r.rank + 1}` : ordinal(r.rank ?? i)}</span>
+          <span className="font-extrabold" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{r.sep ? `#${r.rank + 1}` : ordinal(r.rank ?? i)}</span>
           <span className="truncate">{tc(r.job_title)}{mine && <span className="text-[12px] font-semibold opacity-80 ml-1" data-testid={`${testid}-you-tag-${i}`}>(you)</span>}</span>
-          <span className="text-right font-fred font-semibold">{Number(r.days).toLocaleString("en-US")}</span>
+          <span className="text-right font-extrabold">{Number(r.days).toLocaleString("en-US")}</span>
         </div>
       );
     })}
