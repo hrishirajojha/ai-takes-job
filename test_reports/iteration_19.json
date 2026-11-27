@@ -1,0 +1,61 @@
+{
+  "summary": "Tested the faster lamp-to-card flow and the optional power-ups. Ran 4 Playwright runs: 390x844 'Copywriter' with natural reveal and direct Share; 360x740 'Accountant' with idle check, Skip, Watch again, power-ups fast taps and Equip all; 1440x900 'Paralegal' with natural reveal, Equip all, share downloads, hi-scores and toggles; 390x844 'unemployed'. Also added a backend pytest (5/5 pass). Used 5 analyze calls. Almost everything works as specified. One real bug: on phones the power-ups Share button (powerups-next-button) is pushed past the panel edge while EQUIP ALL is visible. It is about 21px off-screen at 360px and clipped by the panel at 390px.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/voice/batch (dynamic reveal lines)", "issue": "TTS for the 7 new reveal lines starts only when /api/analyze returns, and the reveal starts at the same moment. So the roast line (boss_lines[0]) often waits for its audio. Measured: batch of 3 new lines takes 1.4-1.9s. In headless runs the roast line took about 10s before the next line and once fell back to captions only ('audio too slow'). On a real device expect about 1-3s of extra wait on beat 1."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PowerUpStep header row (phones <560px)", "issue": "While EQUIP ALL is visible, the Share button overflows. At 360x740: powerups-next-button rect x=333..381 with viewport 360, so it is about 21px off-screen and cut in half. At 390x844: x=333..381, but the panel content ends at 366, so it is clipped by the rounded panel edge. Cause: grid-cols-[auto_1fr] where the left group (hearts 74px + Equip all 122px + quick-info 32px + gaps) and the right group (scan 48px + share 48px) add up to about 362px, but there is only about 312px of room. The row only fits after Equip all disappears. This breaks 'share button always visible / nothing cut off'.", "selector": "[data-testid=powerups-next-button], [data-testid=equip-all-button]", "priority": "HIGH"},
+      {"component": "Emergent mobile pill, unemployed mode", "issue": "At 390px the text is truncated: 'Build a job: make your first app on Eme…'. The normal-mode text fits.", "selector": "[data-testid=build-with-ai-banner-mobile] [data-testid=build-with-ai-text]", "priority": "MEDIUM"},
+      {"component": "Power-up tile names", "issue": "Long skill names are line-clamped with an ellipsis on phones, e.g. 'AI-POWERED APPLICATIO…' (unemployed).", "selector": "[data-testid^=powerup-skill-]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Voice preload", "issue": "'Take these. Quick.' (power-ups intro) is a fixed line but not in FIXED_LINES, so it played captions-only in 2/2 runs. 'I'm a copywriter.'/'I'm a paralegal.' are only prepared on submit and also played captions-only. Suggest adding the power-ups intro lines to FIXED_LINES, and prefetching the 'I'm a …' line on typing debounce.", "affected_selectors": ["powerup-caption", "scan-current-line"]}
+    ],
+    "design_issues": [
+      {"screen": "Share step 390px", "issues": ["'SHARE MY GAME OVER' wraps to 2 lines inside the primary pill (it is readable)."]}
+    ]
+  },
+  "verified_passing": [
+    "Intro: only one line 'Morning. I'm the new hire.' after the lamp tap (Space key and click). reply-area was visible during it (390: top=611, 360: top=487). No 'We didn't hire anyone'/'Not yet'/'What's your job?' lines.",
+    "Idle: over 38s at 360 with no typing, exactly one exchange ('Why are you at my desk?' -> 'Our desk.') starting at 23.0s after the tap, which is about 18s after the intro line ended. In the 17.5s window at 390, nothing played before 15s.",
+    "Scanning: 2 lines ('I'm a copywriter.', 'Oh. I've read about you.'), and no 'Done. Brace yourself.' line. reveal-screen appeared 0.21s after the /api/analyze response at 390 (6.0s at desktop, where fps=1).",
+    "Reveal order is correct: roast -> 'Meet your replacements.' -> 'Jasper! 452 days.' / 'Copy.ai. Give me 584 days.' / 'Grammarly! 1,443 days. Tops.' -> 'Jasper. 452 days. Then… bye!' -> 'I have a mortgage.' -> game-over-block. There is no 'eats your' line. tool-pill-0..2 are all opacity 1 together during the critter lines.",
+    "Skip button reads 'SKIP' plus a fast-forward svg. It jumps to the result card in 1.2s. watch-again-button replays the reveal and Skip works again.",
+    "Result card fits with no scroll at 390x844 (card 447-836) and 360x740 (card 308-732). No text overflow. Share is primary, Power-ups secondary, Watch again and Scan my resume are 14px text links.",
+    "result-share-button opens the share step directly (share-my-game-over-button visible in 2.0s, no powerup-step).",
+    "Power-ups: two fast taps both equipped ('2 of 3 hearts'). Equip all -> '3 of 3 hearts', a single line 'Fine. You're harder to replace.', and the button is removed. Equip lines are 5 words or fewer.",
+    "Emergent pill: href is https://app.emergent.sh/?utm_source=viral_build&utm_medium=organic_viral_build with target=_blank, on both desktop (build-with-ai-banner) and mobile (build-with-ai-banner-mobile).",
+    "Unemployed: days-number shows ∞, 'AI CAN'T TAKE YOUR JOB.', score_id is null, and there is no leaderboard entry. Equip all -> HUD 'LV 4', aria-label 'Hireability level 4: Interview-ready', line 'Interview-ready. Let's go.'",
+    "Regression: hi-scores sheet opens with rows and the (you) row. Music aria-pressed toggles true->false. Sound label toggles. Body font is still '\"Belgiano Fix\", \"Belgiano Serif\", Georgia, serif' and loaded. Download fired toast '3 share cards saved'. Playwright captured 2 files (story + portrait); the 3rd (office-hi-scores.png) was not captured within 9s, which is likely the headless multi-download limit."
+  ],
+  "timing": {
+    "env_perf": "Headless software WebGL. Phone 390: rAF 3.6fps, setTimeout(100) drift +502ms. Desktop 1440: rAF 1.0fps, drift +2116ms. Raw times are heavily inflated.",
+    "raw_phone_390_copywriter": "lamp->card 67.8s (includes a deliberate 17.5s idle wait plus typing). submit->card 49.4s. /api/analyze 8.07s. reveal->card 40.5s. card->share 2.0s. lamp->share 71.4s.",
+    "raw_desktop_1440_paralegal": "lamp->card 81.2s. submit->card 71.6s. analyze 8.99s. reveal->card 48.1s. Equip all -> 3 hearts in 4.99s (the fly race is 650ms but drift is 2s). lamp->share with Equip all 102s, which includes 9s of deliberate observing.",
+    "voice_durations_reveal_s": "roast 3.02, meet 1.37, critters 1.84/2.24/2.98, main 2.36, worker 2.10. Sum 15.9s. Plus 7 gaps of 0.1-0.12s, coins +0.7s and a 0.25s start delay, giving about 17.7s.",
+    "observed_inter_line_gaps": "Desktop endedAt->next startAt was 0.6-1.1s against a 0.1s target. This is inflated by 2s timer drift and slow React renders at 1fps.",
+    "estimated_real_device": "Lamp tap -> intro 1.6s. Typing about 5s. Analyze about 8s (backend ANALYZE_MS llm=5-9.6s, shorten=0). Reveal about 18s, plus up to about 2s while the roast-line TTS is generated. Lamp->card is about 33-35s with typing, or about 28s without typing. Share direct adds about 0.5s. The Equip all path adds about 1.5s (power-ups screen, 0.6s fly, then tap Share). This is slightly over the 30s target, mostly because of analyze time and the roast-line TTS wait."
+  },
+  "test_report_links": ["/app/backend/tests/test_it19_flow_speed.py", "/app/test_reports/pytest/pytest_it19.xml"],
+  "action_items": [
+    "HIGH: Fix the phone header row in PowerUpStep so powerups-next-button (Share) is always fully visible at 360 and 390 while equip-all-button is shown. For example: hide quick-info-button under 560px, make Equip all smaller, or move Equip all or the scan button to another row.",
+    "MEDIUM: Shorten the unemployed mobile Emergent pill text (e.g. 'Build a job on Emergent') so it is not truncated at 360-390px.",
+    "LOW: Add 'Take these. Quick.' and 'Before I change my mind.' to FIXED_LINES. Consider prefetching the 'I'm a {job}.' line during typing.",
+    "LOW: Reduce the roast-line wait: start TTS for boss_lines[0] earlier (e.g. return a clip id from /api/analyze), or briefly delay the reveal start until that clip is ready."
+  ],
+  "critical_code_review_comments": [
+    "PowerUpStep header uses grid-cols-[auto_1fr] with non-shrinking flex groups, and nothing wraps or shrinks under 560px. This is the cause of the Share overflow.",
+    "ScenePlayer: the per-line timeout uses setTimeout, so gaps depend on main-thread health. That is fine on real devices.",
+    "App.js: imports come after a const declaration (MUSIC_FOR). This works, but import/first lint would flag it."
+  ],
+  "updated_files": ["/app/backend/tests/test_it19_flow_speed.py"],
+  "success_rate": {"backend": "100% (5/5)", "frontend": "88% (one HIGH layout bug, one MEDIUM truncation)"},
+  "seed_data_creation": "None. The 4 score docs this run created (TEST_Copywriter from pytest, plus Copywriter/Accountant/Paralegal from UI runs at 13:31-13:36 UTC) were deleted by their _id. The unemployed run creates no score.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Rate limit is 5 analyze/min and 30/day per IP; this run used 5. Set sessionStorage dbai-clocked=1 to skip the lamp. The Share-button overflow shows at 360x740 and 390x844 on the power-ups step before Equip all: check getBoundingClientRect().right of powerups-next-button against the powerup-step right edge minus 16px. window.__dbaiVoiceLog entries have startAt (performance.now), dur (s), endedAt (ms after startAt) and issue. Headless fps is 1-3.6, so convert raw times using the voice durations."
+}

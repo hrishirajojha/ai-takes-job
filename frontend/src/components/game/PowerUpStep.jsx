@@ -58,7 +58,7 @@ const BuildBanner = ({ un = false, testid = "build-with-ai-banner", className = 
     <span className="bg-white rounded-[8px] p-[4px] flex items-center justify-center shrink-0">
       <img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" className="h-6 min-[560px]:h-7 w-auto block" data-testid={`${testid}-logo`} />
     </span>
-    <span className="font-body text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Build a job: make your first app on Emergent" : "Make your first app on Emergent"}</span>
+    <span className="font-body text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? (window.innerWidth < 560 ? "Build a job on Emergent" : "Build a job: make your first app on Emergent") : "Make your first app on Emergent"}</span>
     <ArrowRight size={18} className="shrink-0" />
   </a>
 );
@@ -145,10 +145,10 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
         <div className="shrink-0 grid grid-cols-[auto_1fr] min-[560px]:grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[48px] -mb-1">
           <div className="flex items-center gap-2">
           <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
-          {!maxed && <button className="pill !min-h-[36px] !px-3 !text-[13px] tracking-wide" onClick={equipAll} data-testid="equip-all-button">Equip all</button>}
+          {!maxed && <button className="pill !min-h-[36px] !px-2.5 min-[560px]:!px-3 !text-[12px] min-[560px]:!text-[13px] !tracking-normal min-[560px]:!tracking-wide shrink-0" onClick={equipAll} data-testid="equip-all-button">Equip all</button>}
           {result.mode === "quick" && (
             <Tip label="Quick play: based on your job title only">
-              <button className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)]" aria-label="Quick play: based on your job title only" data-testid="quick-info-button"><Info size={17} /></button>
+              <button className={`w-8 h-8 rounded-full items-center justify-center text-[var(--muted)] hover:text-[var(--fg)] ${maxed ? "flex" : "hidden min-[560px]:flex"}`} aria-label="Quick play: based on your job title only" data-testid="quick-info-button"><Info size={17} /></button>
             </Tip>
           )}
           </div>

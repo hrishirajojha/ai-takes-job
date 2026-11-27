@@ -130,3 +130,13 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Belgiano Serif is the body font for all non-heading, non-dialogue text. It loads from a public asset URL. Apostrophes and colons come from a system serif via the "Belgiano Fix" face (unicode-range). Word-spacing is 0.08em.
 - Power-ups panel: the Emergent pill (44px) is centred in the top row on screens ≥560px wide and gets its own bottom row on phones. The panel's max-height is 36dvh minus the safe area, with a bottom margin of 16px plus the safe area. Tiles are 120–150px tall with a 52px icon. Checked at 1440×900, 1280×720, 1366×768, 390×844 and 360×740.
 - Open from iteration_18: unemployed pill copy may truncate on phones; the "(you)" tag is 14px on desktop; the HUD days number needs tabular-nums; the tooltip has no background.
+
+## 2026-11-27: Faster flow
+- Intro is now one line ("Morning. I'm the new hire.") and the input appears during it. Idle banter waits 15s and plays at most once.
+- Scanning shows 2 lines, and the reveal starts as soon as the analysis returns.
+- Reveal is 5 beats: the roast, then "Meet your replacements" with all critters popping together, then 3 short critter intros with 0.1s gaps, the main critter landing, and one worker reaction. Skip jumps to the result card.
+- Result card: SHARE (primary), POWER-UPS, Watch again and Scan my resume as text links. Share opens directly.
+- Power-ups: one line of 5 words or fewer per equip, 0.6s fly-in, and an EQUIP ALL button.
+- Backend: the second "shorten" AI call is skipped when a boss line is ≤10 words. The model stays Claude Opus 5.5 (5–10s). The ANALYZE_MS log line records timings.
+- Fixed voice lines are preloaded at page load (FIXED_LINES in lines.js).
+- Open: the roast-line voice waits about 1–3s for TTS; "I'm a {job}." isn't prefetched; long tile names are ellipsized on phones; "Share my game over" wraps at 390px.
