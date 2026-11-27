@@ -54,6 +54,8 @@ export const buildRows = (scores, me, limit = 5) => {
   return shown;
 };
 
+export const EMERGENT_URL = "https://app.emergent.sh/?utm_source=viral_build&utm_medium=organic_viral_build";
+export const EMERGENT_LOGO = "https://customer-assets-eiarnc6j.emergentagent.net/job_ai-takes-job--5zm8tzlw/artifacts/bf9dd73e3aba7fbc_image.png";
 const MINE = "dbai-mine";
 export const myScoreIds = () => { try { return JSON.parse(localStorage.getItem(MINE) || "[]"); } catch { return []; } };
 export const rememberScore = (id) => { try { localStorage.setItem(MINE, JSON.stringify([id, ...myScoreIds()].slice(0, 50))); } catch { /* private mode */ } };

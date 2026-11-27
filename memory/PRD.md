@@ -121,3 +121,7 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Critters: every intro line says its own days. The main critter says "[Tool]. N days. Then… bye!" (withDays guard + DAYS_MISSING log).
 - Power-ups: visual tiles with a 64px glowing icon, a name of 3 words or fewer and a "+N" clock chip; rarity shown only by colour. The header is hearts + ⓘ + scan icon + SHARE. The robot speaks the "This week" tip. The Emergent CTA is a slim 48px pill; the panel is at most 34dvh. 3D item labels show only on hover.
 - Typography: public/fonts/fonts.css adds Robot World (headings, uppercase), Computer Robot (bot/critter captions, scan log, monitor rows) and Creativo (worker captions/tags, with humanSafe swapping … – — ∞). Exo 2 is used for small text, digits on small pills and the 2× button. Canvas textures redraw after document.fonts.ready.
+
+## 2026-11-27 — Emergent logo + UTM
+- EMERGENT_URL (https://app.emergent.sh/?utm_source=viral_build&utm_medium=organic_viral_build) and EMERGENT_LOGO (public asset URL, CORS *) live in lib/api.js.
+- The power-up pill shows the logo on a white 8px-radius square (24px on phones, 28px on desktop) in place of the 1UP heart. The share cards show the logo next to "Built on Emergent".

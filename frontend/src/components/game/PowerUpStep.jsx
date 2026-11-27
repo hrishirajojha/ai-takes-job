@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Heart, Info, ScanLine, Share2 } from "lucide-react";
+import { EMERGENT_LOGO, EMERGENT_URL } from "../../lib/api";
 import { Caption, Hearts, frame, humanSafe } from "./Ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
@@ -46,7 +47,7 @@ const SkillTags = ({ skills, area }) => {
 
 const BuildBanner = ({ un = false }) => (
   <a
-    href="https://app.emergent.sh/home?utm_source=viral_build&utm_medium=organic_viral_build"
+    href={EMERGENT_URL}
     target="_blank"
     rel="noreferrer"
     onClick={sfx.click}
@@ -54,9 +55,8 @@ const BuildBanner = ({ un = false }) => (
     className={`ring-focus h-12 self-center max-w-full shrink-0 rounded-full pl-2 pr-4 flex items-center gap-2.5 transition-transform hover:-translate-y-0.5 ${un ? "ring-2 ring-[#FFD27A] shadow-[0_0_24px_rgba(124,224,181,.5)]" : ""}`}
     style={{ background: "#7CE0B5", color: "#0E2A20" }}
   >
-    <span data-testid="oneup-icon" className="w-9 h-9 rounded-full bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
-      <Heart size={13} className="text-[#FF7FB0] fill-[#FF7FB0]" />
-      <span className="font-fred text-[10px] text-[#7CE0B5] leading-none">1UP</span>
+    <span className="bg-white rounded-[8px] p-[6px] flex items-center justify-center shrink-0">
+      <img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" className="h-6 min-[560px]:h-7 w-auto block" data-testid="emergent-logo" />
     </span>
     <span className="font-fred text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Build a job: make your first app on Emergent" : "Make your first app on Emergent"}</span>
     <ArrowRight size={18} className="shrink-0" />

@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
 import { Heart } from "lucide-react";
-import { ordinal, tc } from "../../lib/api";
+import { EMERGENT_LOGO, ordinal, tc } from "../../lib/api";
 import { UNEMP_LEVELS } from "../../lib/lines";
 import { logoSrc, TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
@@ -69,7 +69,8 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <div style={{ width: 70, height: 70, borderRadius: "50%", background: "#FFB067", boxShadow: "inset 0 -8px 0 rgba(0,0,0,.18)" }} />
           <div style={{ width: 70, height: 70, borderRadius: "50%", background: "#FF7FB0", boxShadow: "inset 0 -8px 0 rgba(0,0,0,.18)" }} />
-          <span style={{ ...F, fontSize: 22, lineHeight: 1.2, color: "#CFC3DD", marginLeft: 6 }}>Built on<br />Emergent</span>
+          <span style={{ background: "#fff", borderRadius: 10, padding: 7, display: "flex", marginLeft: 6 }}><img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" style={{ height: 44, width: "auto", display: "block" }} /></span>
+          <span style={{ ...F, fontSize: 22, lineHeight: 1.2, color: "#CFC3DD" }}>Built on<br />Emergent</span>
         </div>
       </div>
     </div>
@@ -86,7 +87,7 @@ export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
         <span style={{ ...F, fontSize: 28, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
         <div>
           <span style={{ ...F, fontWeight: 700, display: "block", fontSize: 54, lineHeight: 1.02 }}>Who in your team goes first?</span>
-          <span style={{ display: "block", marginTop: 14, fontSize: 22, color: "#CFC3DD" }}>Built on Emergent</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, fontSize: 22, color: "#CFC3DD" }}><span style={{ background: "#fff", borderRadius: 8, padding: 5, display: "flex" }}><img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" style={{ height: 28, width: "auto", display: "block" }} /></span>Built on Emergent</span>
         </div>
       </div>
     </div>
