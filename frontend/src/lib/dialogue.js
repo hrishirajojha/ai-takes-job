@@ -126,8 +126,8 @@ export const dialogue = {
     const ex = pickFrom(pool.reactions?.[key]);
     return ex ? run(toLines(ex)) : Promise.resolve(false);
   },
-  // Lets the line being spoken end, drops the rest, then calls fn.
-  finishCurrent(fn) { if (queue.length) { queue = queue.slice(0, 1); pool.next = fn; } else fn(); },
+  // Lets the current line and any opening (first) lines finish, drops the rest, then calls fn.
+  finishCurrent(fn) { if (queue.length) { queue = [queue[0], ...queue.slice(1).filter((l) => l.first)]; pool.next = fn; } else fn(); },
   after(fn) { if (queue.length) pool.next = fn; else fn(); },
   busy: () => queue.length > 0,
   skip() { if (skipNow) { stopVoice(); skipNow(); } },
