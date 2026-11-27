@@ -2,6 +2,12 @@ let ctx = null;
 let on = (() => { try { return sessionStorage.getItem("dbai-sound") !== "off"; } catch { return true; } })();
 let unlocked = false;
 let duck = 1;
+let unlockedAt = 0;
+let readyRes;
+const ready = new Promise((r) => { readyRes = r; });
+// Resolves once the AudioContext is running after the first gesture.
+export const audioReady = () => ready;
+export const sinceUnlock = () => (unlocked ? performance.now() - unlockedAt : 0);
 export const setDuck = (v) => { duck = v; };
 export const getCtx = () => ctx;
 // Small pool of voice elements unlocked in the first gesture; each line takes a free one and releases it after "ended".
@@ -60,11 +66,12 @@ const unlock = () => {
   }
   const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
   src.buffer = b; src.connect(ctx.destination); src.start(0);
-  const done = () => setTimeout(() => { unlocked = true; subs.forEach((f) => f()); if (on) window.dispatchEvent(new Event("voice:replay")); }, 0);
-  ctx.state === "running" ? done() : ctx.resume().then(done).catch(done);
+  const done = () => setTimeout(() => { unlocked = true; unlockedAt = performance.now(); readyRes(); subs.forEach((f) => f()); }, 0);
+  const check = () => (ctx.state === "running" ? done() : setTimeout(() => ctx.resume().finally(check), 50));
+  ctx.state === "running" ? done() : ctx.resume().then(check).catch(check);
 };
 EVENTS.forEach((e) => window.addEventListener(e, unlock, true));
-export const unlockAudio = () => { if (!unlocked) unlock(); };
+export const unlockAudio = () => { if (!unlocked) unlock(); return ready; };
 
 const tone = (f, start, dur, vol = 0.05, f2 = null, type = "triangle") => {
   const t = ctx.currentTime + start;

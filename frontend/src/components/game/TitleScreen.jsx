@@ -1,3 +1,4 @@
+import { prepareVoices } from "../../lib/voice";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Lock, SendHorizontal } from "lucide-react";
@@ -95,15 +96,17 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const meLine = (j) => {
+    const sj = spokenJob(j);
+    return /unemploy|jobless|between jobs|looking for|laid off|open to work|no job|job ?seek/i.test(j) ? "I'm between jobs." : `I'm ${article(sj)} ${sj}.`;
+  };
   const submit = (e) => {
     e.preventDefault();
     const j = job.trim();
     if (j.length < 2 || busy) return;
     sfx.coin(); setBusy(true); setJob(""); clearTimeout(typingT.current);
-    const sj = spokenJob(j);
     desk.setNameplate(j);
-    const noJob = /unemploy|jobless|between jobs|looking for|laid off|open to work|no job|job ?seek/i.test(j);
-    onStart({ jobTitle: j, say: [["you", noJob ? "I'm between jobs." : `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]] });
+    onStart({ jobTitle: j, say: [["you", meLine(j)], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]] });
   };
 
   return (
@@ -126,7 +129,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
               value={job}
               maxLength={60}
               disabled={busy}
-              onChange={(e) => { setJob(e.target.value); clearTimeout(typingT.current); if (e.target.value.trim().length > 1) typingT.current = setTimeout(() => dialogue.react("typing", { ifQuiet: true }), 1000); }}
+              onChange={(e) => { setJob(e.target.value); clearTimeout(typingT.current); if (e.target.value.trim().length > 1) typingT.current = setTimeout(() => { prepareVoices([{ who: "you", text: meLine(e.target.value.trim()) }]); dialogue.react("typing", { ifQuiet: true }); }, 700); }}
               placeholder={busy ? "Thinking…" : "Type your job title…"}
               enterKeyHint="send"
               autoComplete="organization-title"

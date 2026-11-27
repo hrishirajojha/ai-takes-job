@@ -1,11 +1,20 @@
 import axios from "axios";
-import { fastStore, getCtx, releaseVoiceEl, setDuck, soundStore, takeVoiceEl, unlockStore } from "./sound";
+import { audioReady, fastStore, getCtx, releaseVoiceEl, setDuck, sinceUnlock, soundStore, takeVoiceEl, unlockStore } from "./sound";
 import { desk } from "./desk3d";
 import { music } from "./music";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const BASE_RATE = 1.12;
 const READY_MS = 700;
+const FIRST_READY_MS = 1500;
+// One fixed voice per character (voice IDs live in the backend VOICES config); effects below apply to every line.
+const CRITTER_RATES = [1.2, 1.32, 1.26];
+const hashName = (s = "") => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+export const VOICE_FX = {
+  you: () => ({ rate: 1, robot: false }),
+  bot: () => ({ rate: 1, robot: true }),
+  tool: (l) => ({ rate: CRITTER_RATES[hashName(l.name) % 3], robot: false }),
+};
 const clips = new Map();
 export const plain = (t = "") => t.replace(/\*/g, "");
 const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
@@ -41,7 +50,18 @@ const log = [];
 if (typeof window !== "undefined") window.__dbaiVoiceLog = log;
 const note = (e) => { log.push(e); if (log.length > 300) log.shift(); return e; };
 
-const fetchClip = (id) => (id ? fetch(`${API}/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)) : Promise.resolve(null));
+// Fully decodes once at load so a broken or empty clip is caught before its line is due.
+let offline = null;
+const decodeOk = (buf) => {
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!O) return Promise.resolve(true);
+  offline = offline || new O(1, 1, 22050);
+  return new Promise((res) => { try { const p = offline.decodeAudioData(buf.slice(0), (b) => res(b.duration > 0.1), () => res(false)); p?.catch?.(() => res(false)); } catch { res(false); } });
+};
+const fetchClip = (id) => (id ? fetch(`${API}/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? decodeOk(b).then((ok) => (ok ? b : null)) : null)) : Promise.resolve(null));
+const squash = (s = "") => s.replace(/\s+/g, " ").trim();
+// The clip is only used if the server confirms it was generated from this exact text by this speaker's voice.
+const matches = (m, who, text) => !!m && m.who === who && squash(m.text) === squash(text);
 
 let pending = [];
 soundStore.subscribe(() => {
@@ -55,8 +75,17 @@ export const prepareVoices = (lines) => {
   const uniq = [...new Map(need.map((l) => [key(l), l])).values()];
   for (let s = 0; s < uniq.length; s += 16) {
     const part = uniq.slice(s, s + 16);
-    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ who, text }) => ({ who, text: ttsText(text) })) }).then((r) => r.data.clips).catch(() => []);
-    part.forEach((l, i) => clips.set(key(l), req.then((c) => fetchClip(c[i])).catch(() => null)));
+    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ who, text }) => ({ who, text: ttsText(text) })) }).then((r) => r.data).catch(() => ({}));
+    part.forEach((l, i) => {
+      const k = key(l);
+      const p = req.then(({ clips: c = [], meta = [] }) => {
+        if (!c[i]) return null;
+        if (!matches(meta[i], l.who, ttsText(l.text))) { note({ speaker: l.who, caption: plain(l.text), issue: "clip text mismatch, discarded" }); return null; }
+        return fetchClip(c[i]);
+      }).catch(() => null);
+      clips.set(k, p);
+      p.then((b) => { if (!b && clips.get(k) === p) clips.delete(k); });
+    });
   }
 };
 
@@ -85,7 +114,7 @@ const newTake = (line) => {
   let v = takeVoiceEl();
   if (!v && preloaded.size) { const [k0, t0] = preloaded.entries().next().value; preloaded.delete(k0); drop(t0); v = takeVoiceEl(); }
   if (!v) return null;
-  const t = { v, url: null, nodes: [], dead: false };
+  const t = { v, url: null, nodes: [], dead: false, k: key(line) };
   t.ready = Promise.resolve(clips.get(key(line))).then((buf) => (buf && !t.dead ? load(t, buf) : false)).catch(() => false);
   return t;
 };
@@ -141,11 +170,16 @@ const wire = (t, ctx, robot) => {
  * with karaoke=true when audio starts within 700ms, otherwise karaoke=false (full caption).
  * Resolves { played } once the audio has ended (or, for cut lines, 250ms before its end).
  */
-export const speak = async (line, { rate = 1, robot = false, cutEarly = false, lateMs = 0 } = {}, onShow = () => {}) => {
+export const speak = async (line, { cutEarly = false, lateMs = 0 } = {}, onShow = () => {}) => {
+  const { rate, robot } = (VOICE_FX[line?.who] || VOICE_FX.bot)(line || {});
   const my = token;
   const text = ttsText(line?.text || "");
   const entry = note({ speaker: line?.name || line?.who, who: line?.who, caption: plain(line?.text || ""), tts: text, voice: line?.who === "bot" ? "robot (filtered)" : line?.who === "tool" ? "critter (pitched)" : "worker (natural)", startAt: performance.now(), renders: 0, karaoke: false, played: false, dur: null, endedAt: null, stoppedAt: null, issue: "" });
   const show = (k) => { if (entry.renders || my !== token) return; entry.renders++; entry.karaoke = k; onShow(k); };
+  // Never start while audio is still locked: wait for the running AudioContext, then 150ms.
+  if (soundStore.get() && !unlockStore.get() && text) await Promise.race([audioReady(), wait(FIRST_READY_MS)]);
+  if (unlockStore.get() && sinceUnlock() < 150) await wait(150 - sinceUnlock());
+  if (my !== token) return { played: false };
   if (!soundStore.get() || !unlockStore.get() || !text) { entry.issue = !soundStore.get() ? "muted" : !unlockStore.get() ? "locked" : "no text"; show(false); return { played: false }; }
   if (!clips.has(key(line))) prepareVoices([line]);
   const ctx = getCtx();
@@ -156,10 +190,12 @@ export const speak = async (line, { rate = 1, robot = false, cutEarly = false, l
   t.entry = entry;
   active.add(t);
   const { v } = t, ready = t.ready;
-  let ok = await Promise.race([ready, wait(READY_MS)]);
+  // The first lines after the lamp tap get extra time to arrive instead of starting silently.
+  let ok = await Promise.race([ready, wait(sinceUnlock() < 5000 ? FIRST_READY_MS : READY_MS)]);
   const karaoke = ok === true;
   if (ok === "timer") { show(false); ok = await Promise.race([ready, wait(Math.max(0, lateMs - READY_MS))]); }
   if (ok !== true || my !== token || t.dead) { entry.issue = ok === "timer" ? "audio too slow, captions only" : my !== token ? "cancelled" : "audio failed"; release(t); show(false); return { played: false }; }
+  if (t.k !== key(line)) { entry.issue = "audio belongs to another line, captions only"; release(t); show(false); return { played: false }; }
   const { el } = v;
   const pitchy = line.who === "tool";
   el.preservesPitch = !pitchy; el.mozPreservesPitch = !pitchy; el.webkitPreservesPitch = !pitchy;

@@ -29,8 +29,8 @@ export default function ClockIn({ onDone }) {
   const go = () => {
     if (done.current) return;
     done.current = true;
-    unlockAudio(); sfx.click(); setTimeout(() => sfx.kachunk(), 40);
-    setTimeout(() => preloadVoices(LANDING_INTRO.slice(0, 2).map(([who, text]) => ({ who, text }))), 200);
+    unlockAudio().then(() => preloadVoices(LANDING_INTRO.map(([who, text]) => ({ who, text }))));
+    sfx.click(); setTimeout(() => sfx.kachunk(), 40);
     music.start();
     desk.wake();
     setTimeout(() => sfx.chime(), 450);

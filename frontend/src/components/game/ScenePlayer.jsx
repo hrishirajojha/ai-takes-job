@@ -5,7 +5,7 @@ import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
 import { preloadVoices, speak, stopVoice } from "../../lib/voice";
-import { fireGag, silentMs, voiceOpts } from "../../lib/dialogue";
+import { fireGag, silentMs } from "../../lib/dialogue";
 import { fastStore } from "../../lib/sound";
 import { music } from "../../lib/music";
 
@@ -114,7 +114,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     const cut = /—$/.test(l.text.trim()) && idx + 1 < script.length;
     const k = fastStore.get() ? 0.5 : 1;
     const t0 = performance.now();
-    const sp = speak(l, { ...voiceOpts(l), cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
+    const sp = speak(l, { cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
       if (!alive) return;
       setShown({ idx, karaoke, at: performance.now() });
       desk.talk(l.who, l.name);

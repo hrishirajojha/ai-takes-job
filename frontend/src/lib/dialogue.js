@@ -3,7 +3,6 @@ import { desk } from "./desk3d";
 import { fastStore, sfx, unlockStore } from "./sound";
 import { plain, preloadVoices, prepareVoices, speak, stopVoice } from "./voice";
 
-const RATES = [1.2, 1.32, 1.26];
 const IDLE_AFTER = 12000, IDLE_MAX = 2;
 const subs = new Set();
 const used = new Set();
@@ -31,7 +30,6 @@ const toLines = (ex, p) => ex.map((l, i) => {
   const o = Array.isArray(l) ? mk(l, p) : { ...mk([l.who, l.text, l], p), ...l };
   return ex.length > 1 && i === ex.length - 1 && o.punch !== false ? { ...o, punch: true } : o;
 });
-export const voiceOpts = (l) => (l.who === "bot" ? { robot: true } : l.who === "tool" ? { rate: RATES[(l.idx || 0) % 3] } : {});
 export const silentMs = (t) => (600 + plain(t).length * 60) / (fastStore.get() ? 2 : 1);
 
 // Waits ms, or less if the user taps to skip.
@@ -48,7 +46,7 @@ async function playLine(l, my, next, upcoming = []) {
   const t0 = performance.now();
   const cut = /—$/.test(plain(l.text).trim()) && !!next;
   const skipped = new Promise((r) => { skipNow = () => { skipNow = null; r("skip"); }; });
-  const sp = speak(l, { ...voiceOpts(l), cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
+  const sp = speak(l, { cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
     if (my !== gen) return;
     setLine({ ...l, karaoke, at: performance.now() });
     desk.talk(l.who, l.name);

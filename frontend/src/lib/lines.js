@@ -68,7 +68,7 @@ export const EQUIP_BOT = ["+{x} days. *Annoying.*", "+{x} days. *Fine.*", "Ugh. 
 export const EQUIP_TOOL = ["Hey, that's *my* thing!", "I was going to *do that!*", "Not fair. I'm *in beta.*"];
 export const ALL_EQUIPPED = [["bot", "Fine. You're harder to *replace.*", { gag: "sip", sfx: "badum" }]];
 export const REACT_YOU = ["Can I *appeal?*", "That's… *fast.*", "I have a *mortgage.*"];
-export const FIXED_LINES = [...LANDING_INTRO, ["bot", "Meet your *replacements.*"], ["bot", "Meet your *replacement.*"], ...REACT_YOU.map((t) => ["you", t]), ...ALL_EQUIPPED, ...EQUIP_YOU.map((t) => ["you", t]), ...SCAN_QUICK, ...SCAN_RESUME, ["bot", "Take these. Quick."], ["bot", "Before I *change my mind.*"], ["bot", "Each one levels you *up.*"]].map(([who, text]) => ({ who, text }));
+export const FIXED_LINES = [...LANDING_INTRO, ["bot", "Meet your *replacements.*"], ["bot", "Meet your *replacement.*"], ...REACT_YOU.map((t) => ["you", t]), ...ALL_EQUIPPED, ...EQUIP_YOU.map((t) => ["you", t]), ...SCAN_QUICK, ...SCAN_RESUME, ["bot", "Oh. I've *read* about you."], ["you", "I'm between jobs."], ["bot", "Take these. Quick."], ["bot", "Before I *change my mind.*"], ["bot", "Each one levels you *up.*"]].map(([who, text]) => ({ who, text }));
 
 export const SHARE = [
   [["you", "Should I post this?"], ["bot", "Tag your *manager.*", { gag: "happy" }], ["you", "*Absolutely not.*", { gag: "snap" }]],

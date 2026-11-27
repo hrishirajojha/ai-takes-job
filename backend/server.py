@@ -587,9 +587,11 @@ def tts_clean(text: str) -> str:
 
 
 def voice_key(who: str, text: str):
-    voice, speed, model, style = VOICES.get(who, VOICES["bot"])
+    if who not in VOICES:
+        raise ValueError("unknown speaker")
+    voice, speed, model, style = VOICES[who]
     text = tts_clean(text)
-    tag = f"{voice}|{speed}|{text}" if model == "tts-1" else f"{model}|{voice}|{style}|{text}"
+    tag = f"v2|{who}|{voice}|{speed}|{text}" if model == "tts-1" else f"v2|{who}|{model}|{voice}|{style}|{text}"
     return hashlib.sha1(tag.encode()).hexdigest()[:24], voice, speed, model, style, text
 
 
@@ -606,9 +608,14 @@ def voice_allowed(ip: str) -> bool:
 async def voice_clip(who: str, text: str, ip: str):
     from emergentintegrations.llm.openai import OpenAITextToSpeech
     key, voice, speed, model, style, text = voice_key(who, text)
-    path = VOICE_DIR / f"{key}.mp3"
-    if path.exists():
-        return key
+    path, meta = VOICE_DIR / f"{key}.mp3", VOICE_DIR / f"{key}.json"
+    want = {"who": who, "voice": voice, "text": text}
+    if path.exists() and meta.exists():
+        try:
+            if json.loads(meta.read_text()) == want:
+                return key
+        except ValueError:
+            pass
     if not voice_allowed(ip):
         return None
     if key not in _voice_jobs:
@@ -617,6 +624,7 @@ async def voice_clip(who: str, text: str, ip: str):
             opts = {"instructions": style} if style else {"speed": speed}
             audio = await asyncio.wait_for(tts.generate_speech(text=text, model=model, voice=voice, **opts), 15)
             path.write_bytes(audio)
+            meta.write_text(json.dumps(want))
         _voice_jobs[key] = asyncio.ensure_future(gen())
     try:
         await _voice_jobs[key]
@@ -635,8 +643,9 @@ async def voice_batch(body: VoiceBatch, request: Request):
     clips = [r if isinstance(r, str) else None for r in res]
     for r in res:
         if isinstance(r, Exception):
-            logging.warning("voice failed: %s", r)
-    return {"clips": clips}
+            logging.warning("voice failed: %s", type(r).__name__)
+    meta = [{"who": l.who, "voice": VOICES[l.who][0], "text": tts_clean(l.text)} if c else None for l, c in zip(body.lines, clips)]
+    return {"clips": clips, "meta": meta}
 
 
 @api.get("/voice/{key}.mp3")
