@@ -1,4 +1,4 @@
-import { prepareVoices } from "../../lib/voice";
+import { preloadVoices, prepareVoices } from "../../lib/voice";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Lock, SendHorizontal } from "lucide-react";
@@ -106,7 +106,9 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     if (j.length < 2 || busy) return;
     sfx.coin(); setBusy(true); setJob(""); clearTimeout(typingT.current);
     desk.setNameplate(j);
-    onStart({ jobTitle: j, say: [["you", meLine(j)], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]] });
+    const say = [["you", meLine(j), { first: true }], ["bot", "Oh. I've *read* about you.", { gag: "happy", first: true }]];
+    preloadVoices(say.map(([who, text]) => ({ who, text })));
+    onStart({ jobTitle: j, say });
   };
 
   return (

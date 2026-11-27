@@ -11,6 +11,10 @@ import { unlockStore } from "./lib/sound";
 const MUSIC_FOR = { title: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
 import { prepareVoices } from "./lib/voice";
 import { FIXED_LINES } from "./lib/lines";
+
+// Intro voices are requested before the 3D scene starts loading.
+prepareVoices(FIXED_LINES.slice(0, 1));
+prepareVoices(FIXED_LINES.slice(1));
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
@@ -33,7 +37,6 @@ export default function App() {
   const [scene, setScene] = useState({});
   const [clocked, setClocked] = useState(clockedIn);
   useEffect(() => { music.setMode(MUSIC_FOR[phase] || "calm"); }, [phase]);
-  useEffect(() => { prepareVoices(FIXED_LINES); }, []);
   const [shareFirst, setShareFirst] = useState(false);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 

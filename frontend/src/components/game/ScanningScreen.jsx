@@ -13,8 +13,10 @@ export default function ScanningScreen({ ready, onFinish, quick, say, retry = fa
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
-    dialogue.stop("scan");
-    onFinish();
+    let go = false;
+    const next = () => { if (!go) { go = true; dialogue.stop("scan"); onFinish(); } };
+    dialogue.finishCurrent(next);
+    setTimeout(next, 3500);
   };
 
   useEffect(() => {

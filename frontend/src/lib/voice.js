@@ -191,9 +191,10 @@ export const speak = async (line, { cutEarly = false, lateMs = 0 } = {}, onShow 
   active.add(t);
   const { v } = t, ready = t.ready;
   // The first lines after the lamp tap get extra time to arrive instead of starting silently.
-  let ok = await Promise.race([ready, wait(sinceUnlock() < 5000 ? FIRST_READY_MS : READY_MS)]);
+  const first = line.first || sinceUnlock() < 5000;
+  let ok = await Promise.race([ready, wait(first ? FIRST_READY_MS : READY_MS)]);
   const karaoke = ok === true;
-  if (ok === "timer") { show(false); ok = await Promise.race([ready, wait(Math.max(0, lateMs - READY_MS))]); }
+  if (ok === "timer") { show(false); ok = await Promise.race([ready, wait(Math.max(0, (first ? Math.max(lateMs, 5000) : lateMs) - READY_MS))]); }
   if (ok !== true || my !== token || t.dead) { entry.issue = ok === "timer" ? "audio too slow, captions only" : my !== token ? "cancelled" : "audio failed"; release(t); show(false); return { played: false }; }
   if (t.k !== key(line)) { entry.issue = "audio belongs to another line, captions only"; release(t); show(false); return { played: false }; }
   const { el } = v;

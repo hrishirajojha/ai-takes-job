@@ -140,3 +140,8 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Backend: the second "shorten" AI call is skipped when a boss line is ≤10 words. The model stays Claude Opus 5.5 (5–10s). The ANALYZE_MS log line records timings.
 - Fixed voice lines are preloaded at page load (FIXED_LINES in lines.js).
 - Open: the roast-line voice waits about 1–3s for TTS; "I'm a {job}." isn't prefetched; long tile names are ellipsized on phones; "Share my game over" wraps at 390px.
+
+## 2026-11-27: Voice sync
+- Backend voice key is v2|who|voice|speed|text, with a .json sidecar that is checked on every cache hit. /voice/batch returns meta {who, voice, text}. The preview cache was cleared.
+- Client: one VOICE_FX config (bot robot filter; critter pitch keyed by name hash). A clip is used only if its meta matches the exact text and speaker. Clips are decoded with OfflineAudioContext. No speechSynthesis fallback.
+- Lamp tap: the line waits for a running AudioContext, then 150ms. First lines wait 1.5s before the caption, then up to 5s for audio. Intro clips are requested at module load. The job line is prefetched while typing and preloaded on submit. When the result is ready, the scan screen lets the current line finish (3.5s cap).
