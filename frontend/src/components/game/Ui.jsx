@@ -69,7 +69,7 @@ const parseWords = (text) => {
   });
 };
 
-const useBubble = (ref, tailRef, who, name) => {
+const useBubble = (ref, tailRef, who, name, place) => {
   useEffect(() => {
     let raf;
     const loop = () => {
@@ -79,7 +79,12 @@ const useBubble = (ref, tailRef, who, name) => {
         const a = desk.headAnchor(who, name);
         let x, y, tx = w / 2, side = "down";
         if (!a || a.x < -40 || a.x > W + 40 || a.cy < 0 || a.cy > H) { x = (W - w) / 2; y = minTop; side = "none"; }
-        else if (a.y - h - 16 >= minTop) { x = Math.min(Math.max(a.x - w / 2, 8), W - 8 - w); y = a.y - h - 16; tx = Math.min(Math.max(a.x - x, 22), w - 22); }
+        else if (place === "side" && W >= 560) {
+          // Beside the speaker, on the side away from the floating items, a little below head height.
+          const right = a.x < W / 2;
+          x = right ? a.x + a.r + 14 : a.x - a.r - 14 - w; x = Math.min(Math.max(x, 8), W - 8 - w);
+          y = Math.min(Math.max(a.cy + a.r * 0.4 - h / 2, minTop), H - h - 8); side = right ? "left" : "right";
+        } else if (a.y - h - 16 >= minTop) { x = Math.min(Math.max(a.x - w / 2, 8), W - 8 - w); y = a.y - h - 16; tx = Math.min(Math.max(a.x - x, 22), w - 22); }
         else {
           const right = a.x < W / 2;
           x = right ? a.x + a.r + 14 : a.x - a.r - 14 - w; x = Math.min(Math.max(x, 8), W - 8 - w);
@@ -94,7 +99,7 @@ const useBubble = (ref, tailRef, who, name) => {
     };
     loop();
     return () => cancelAnimationFrame(raf);
-  }, [ref, tailRef, who, name]);
+  }, [ref, tailRef, who, name, place]);
 };
 
 const Karaoke = ({ text, live = false }) => {
@@ -125,15 +130,15 @@ const Karaoke = ({ text, live = false }) => {
   ));
 };
 
-export const Caption = ({ line, who, text, fallback, testid = "caption", small = false }) => {
+export const Caption = ({ line, who, text, fallback, testid = "caption", small = false, place }) => {
   const ref = useRef(null), tailRef = useRef(null);
   const speaker = line?.who || "bot", name = line?.name || who || "The AI";
   const body = line?.text || text || fallback;
-  useBubble(ref, tailRef, speaker, line?.who === "tool" ? line.name : null);
+  useBubble(ref, tailRef, speaker, line?.who === "tool" ? line.name : null, place);
   if (!body) return null;
   return (
     <div ref={ref} className="bubble-wrap fixed left-0 top-0 z-20 w-max max-w-[min(86vw,420px)] pointer-events-none opacity-0" aria-live="polite">
-      <div key={body.replace(/\*/g, "")} className={`caption bubble fade${small ? " caption-sm" : ""}`} data-testid={testid} data-speaker={speaker}>
+      <div key={body.replace(/\*/g, "")} className={`caption bubble fade${small ? " caption-sm" : ""}${place === "side" ? " caption-1l" : ""}`} data-testid={testid} data-speaker={speaker}>
         <span className="who" data-testid={`${testid}-speaker`}>{name}</span>
         <span className="cap-text" data-testid={`${testid}-text`} data-karaoke={line?.karaoke ? "1" : "0"} data-at={line?.at ? Math.round(line.at) : undefined} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} live={!!line?.karaoke} /></span>
         <span ref={tailRef} className="bubble-tail" aria-hidden="true" />

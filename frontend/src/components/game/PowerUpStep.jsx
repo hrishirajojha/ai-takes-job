@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Heart, ScanLine } from "lucide-react";
-import { Caption, Hearts, QuickTag, frame } from "./Ui";
+import { ArrowRight, Heart, Info, ScanLine, Share2 } from "lucide-react";
+import { Caption, Hearts, frame } from "./Ui";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
 import { music } from "../../lib/music";
-import { ALL_EQUIPPED, EQUIP_BOT, EQUIP_TOOL, EQUIP_YOU, HISCORES, POWERUPS, UNEMP_LEVEL_YOU, UNEMP_POWERUPS } from "../../lib/lines";
+import { ALL_EQUIPPED, EQUIP_YOU, HISCORES, POWERUPS, UNEMP_LEVEL_YOU, UNEMP_POWERUPS } from "../../lib/lines";
 
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 const fill = (t, p) => t.replace("{skill}", shortName(p.skill)).replace("{x}", p.days_bonus);
@@ -50,21 +51,23 @@ const BuildBanner = ({ un = false }) => (
     rel="noreferrer"
     onClick={sfx.click}
     data-testid="build-with-ai-banner"
-    className={`lp-banner ring-focus h-16 shrink-0 rounded-[18px] px-3 flex items-center gap-3 transition-transform hover:-translate-y-0.5 ${un ? "ring-2 ring-[#FFD27A] shadow-[0_0_28px_rgba(124,224,181,.55)]" : ""}`}
+    className={`ring-focus h-12 self-center max-w-full shrink-0 rounded-full pl-2 pr-4 flex items-center gap-2.5 transition-transform hover:-translate-y-0.5 ${un ? "ring-2 ring-[#FFD27A] shadow-[0_0_24px_rgba(124,224,181,.5)]" : ""}`}
     style={{ background: "#7CE0B5", color: "#0E2A20" }}
   >
-    <span data-testid="oneup-icon" className="w-11 h-11 rounded-xl bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
-      <Heart size={16} className="text-[#FF7FB0] fill-[#FF7FB0]" />
-      <span className="font-fred text-[13px] text-[#7CE0B5] leading-none mt-0.5">1UP</span>
+    <span data-testid="oneup-icon" className="w-9 h-9 rounded-full bg-[#0E2A20] flex flex-col items-center justify-center shrink-0">
+      <Heart size={13} className="text-[#FF7FB0] fill-[#FF7FB0]" />
+      <span className="font-fred text-[10px] text-[#7CE0B5] leading-none">1UP</span>
     </span>
-    <span className="flex flex-col min-[560px]:flex-row min-[560px]:items-baseline gap-0 min-[560px]:gap-2 min-w-0 flex-1 whitespace-nowrap overflow-hidden leading-tight">
-      <span className="font-fred text-[15px] min-[560px]:text-[17px] shrink-0">Build with AI</span>
-      <span className="lp-hide text-[13px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Don't wait for a job. Build one. Make your first app on Emergent." : "Make your first app on Emergent"}</span>
-    </span>
-    <span className="flex items-center gap-1.5 font-fred text-[15px] min-[560px]:text-[17px] shrink-0">
-      <span data-testid="build-with-ai-stat">{un ? <>MAX<span className="hidden min-[400px]:inline lp-hide"> LEVEL: Builder</span></> : "+∞ days"}</span><ArrowRight size={18} />
-    </span>
+    <span className="font-fred text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Build a job: make your first app on Emergent" : "Make your first app on Emergent"}</span>
+    <ArrowRight size={18} className="shrink-0" />
   </a>
+);
+
+const Tip = ({ label, children }) => (
+  <Tooltip>
+    <TooltipTrigger asChild>{children}</TooltipTrigger>
+    <TooltipContent>{label}</TooltipContent>
+  </Tooltip>
 );
 
 export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext, onFullScan }) => {
@@ -77,14 +80,15 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   const line = useLine();
   const tool = result.tools?.[0]?.name || result.replacement_name;
   const un = !!result.unemployed;
-  const reacts = useMemo(() => powerUps.map((p, i) => [["you", fill(any(EQUIP_YOU), p)], ["bot", fill(any(EQUIP_BOT), p)], ["tool", EQUIP_TOOL[i % EQUIP_TOOL.length], { gag: "highfive" }]]), [powerUps]);
+  const tip = (p) => ["bot", `This week: ${p.first_step}`, { gag: "happy" }];
+  const reacts = useMemo(() => powerUps.map((p) => [["you", fill(any(EQUIP_YOU), p)], tip(p)]), [powerUps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const land = (i) => {
     setPicked((p) => (p.includes(i) ? p : [...p, i]));
     sfx.levelup();
     const all = new Set([...pickedRef.current, i]).size === powerUps.length;
     const lvl = new Set([...pickedRef.current, i]).size + 1;
-    dialogue.say(un ? [["you", UNEMP_LEVEL_YOU[lvl - 1] || "Level up.", { gag: "snap" }]] : all ? [...reacts[i], ...ALL_EQUIPPED] : reacts[i]);
+    dialogue.say(un ? [["you", UNEMP_LEVEL_YOU[lvl - 1] || "Level up.", { gag: "snap" }], tip(powerUps[i])] : all ? [...reacts[i], ...ALL_EQUIPPED] : reacts[i]);
     const pos = desk.screenPos("you") || { x: window.innerWidth / 2, y: window.innerHeight * 0.35 };
     const id = `${Date.now()}-${i}`;
     setPops((p) => [...p, { id, x: pos.x, y: pos.y, txt: un ? "+1 Hireability ★" : `+${powerUps[i].days_bonus} days` }]);
@@ -102,8 +106,8 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   useEffect(() => {
     desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0, 0); music.setMode("power");
     dialogue.screen("powerups", { intro: pickedRef.current.length ? [] : un ? [["bot", "Each one levels you *up.*", { gag: "happy" }]] : [["bot", "Take these. Quick."], ["bot", "Before I *change my mind.*", { gag: "sip" }]], idle: un ? UNEMP_POWERUPS : POWERUPS, toolName: tool, reactions: { hiscores: HISCORES } });
-    dialogue.prepare(un ? UNEMP_LEVEL_YOU.filter(Boolean).map((t) => ["you", t]) : reacts.flat());
-    desk.setItemLabels(powerUps.map((p) => shortName(p.skill)));
+    dialogue.prepare(un ? [...UNEMP_LEVEL_YOU.filter(Boolean).map((t) => ["you", t]), ...powerUps.map(tip)] : reacts.flat());
+    desk.setItemLabels(powerUps.map((p) => clipWords(shortName(p.skill), 2, false)));
     desk.showItems(pickedRef.current);
     desk.setHandlers({ onTap: null, onItem: (i) => tapRef.current(i) });
     const sync = () => { const r = area.current?.getBoundingClientRect(); if (r) desk.setFrameRect({ top: r.top + (window.innerHeight < 760 ? 48 : 72), bottom: r.bottom }); };
@@ -116,23 +120,30 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
 
   return (
     <>
-      <Caption small line={line} fallback={maxed ? (un ? "Max level. Interview-ready." : `Max level. ${total.toLocaleString("en-US")} days.`) : un ? "Each one levels you up." : "Take these. Quick."} testid="powerup-caption" />
+      <Caption small place="side" line={line} fallback={maxed ? (un ? "Max level. Interview-ready." : `Max level. ${total.toLocaleString("en-US")} days.`) : un ? "Each one levels you up." : "Take these. Quick."} testid="powerup-caption" />
       <div ref={area} className="lp-hide flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
       <SkillTags skills={result.human_skills || []} area={area} />
-      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[1080px] md:mx-auto !rounded-b-none !rounded-t-[28px] lp-pb px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] md:px-6 flex flex-col gap-3" data-testid="powerup-step">
-        <div className="flex items-center gap-3 min-h-[44px]">
-          <h2 className="font-fred text-[18px] md:text-[20px] hidden min-[560px]:block lp-hide">Pick a power-up</h2>
-          <Hearts filled={picked.length} size={20} testid="powerup-hearts" />
-          {maxed
-            ? <span data-testid="max-level-banner" className="fade font-fred text-[13px] min-[560px]:text-[15px] text-[var(--accent)] whitespace-nowrap max-[439px]:hidden lp-hide">{un ? "Interview-ready!" : "Max level!"}</span>
-            : result.mode === "quick" && <span className="hidden md:inline-flex lp-hide"><QuickTag /></span>}
+      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[880px] md:mx-auto md:max-h-[34dvh] !rounded-b-none !rounded-t-[28px] lp-pb px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-2.5" data-testid="powerup-step">
+        <TooltipProvider delayDuration={200}>
+        <div className="flex items-center gap-2 min-h-[48px] -mb-1">
+          <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
+          {result.mode === "quick" && (
+            <Tip label="Quick play: based on your job title only">
+              <button className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)]" aria-label="Quick play: based on your job title only" data-testid="quick-info-button"><Info size={17} /></button>
+            </Tip>
+          )}
           <div className="ml-auto flex items-center gap-2">
             {result.mode === "quick" && (
-              <button className="pill !min-h-[48px] !px-3.5 !text-[13px]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={15} /> <span className="hidden min-[400px]:inline lp-hide">{un ? "Scan resume" : "Roast me"}</span></button>
+              <Tip label={un ? "Scan my resume" : "Roast me with my resume"}>
+                <button className="pill !min-h-[48px] !w-12 !px-0 justify-center" aria-label={un ? "Scan my resume" : "Roast me with my resume"} onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={19} /></button>
+              </Tip>
             )}
-            <button className="pill pill-primary !min-h-[48px] !px-4 !text-[13px] min-[560px]:!text-[15px]" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button">Share <ArrowRight size={17} /></button>
+            <Tip label="Share your result">
+              <button className="pill pill-primary !min-h-[48px] !px-4 !text-[14px] tracking-wide" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button"><Share2 size={17} /> SHARE</button>
+            </Tip>
           </div>
         </div>
+        </TooltipProvider>
         <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} un={un} />
         <BuildBanner un={un} />
       </section>

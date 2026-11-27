@@ -22,10 +22,6 @@ export const TYPING = [
 
 export const PAPER = [[["bot", "Ooh. *Paperwork.*", { gag: "happy" }]]];
 
-export const INITIALS = [
-  [["you", "Can I put BOB?"], ["bot", "Are you Bob?"], ["you", "…*No.*", { gag: "facepalm" }]],
-  [["bot", "Most people pick something rude."], ["you", "I'm a *professional.*"]],
-];
 
 export const SCAN = [
   [["bot", "Fourteen uses of *synergy.*", { sfx: "scratch" }], ["you", "That's… *industry standard.*", { gag: "facepalm" }]],

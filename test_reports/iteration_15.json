@@ -1,0 +1,32 @@
+{
+  "summary": "Iteration 18 request (initials removed, critters say their days, title-screen voice fixes). Backend pytest 4/4 pass (tests/test_it18_no_initials.py): /api/leaderboard rows have exactly {id, job_title, days, mode, created_at}; POST/GET /api/teams rows have no initials; an analyze call with an extra 'initials' form field returns no initials; the DB has 0 scores with an initials field (startup $unset worked). Frontend, desktop 1920x1080, 4 browser runs, 4 UI analyze calls plus 1 pytest call: Video Editor, UGC Creator (created team TEST_IT18 through TeamDialog), Software Engineer with ?team=CODE, unemployed. Quick Play goes straight from quick-play-start-button to scanning-screen. No [data-testid*=initials] element appeared in any run. Critter lines (6 in total over Video Editor and Software Engineer) all have the tool's days from the analyze response in the caption, and the tts field has the number in words with no digits or commas. Examples: 'Descript! I take your rough cuts in 826 days.' -> tts 'eight hundred twenty-six'. 'OpusClip! Your social clips, gone in 1,063 days.' -> 'one thousand sixty-three'. 'Runway! Your b-roll footage? 1,324 days. Tops.' -> 'one thousand three hundred twenty-four'. All three DAY_INTROS templates rotate correctly. The landing line 'Descript. 826 days. Then… bye!' and 'Claude Code. 826 days. Then… bye!' show the number in span.kw with text-[var(--accent)] (hot spans ['826','days.']). UGC Creator returned tools=[], so the fallback AI line '641 days. Then… bye!' was used, also accent-coloured. Every critter line played=true, endedAt was set, stoppedAt null, renders 1 (dur 2.55 to 3.98s). No DAYS_MISSING warnings. renders==1 for every line (the result intro '826 days. Okay. Fine.' showed renders 0 only because it was still pending when the card appeared; after a 6s wait the log had no renders!=1). Title lines 'I'm a <job>.' and 'Oh. I've read about you.' were both shown (renders 1, stoppedAt null). In headless Chromium their audio was too slow, so they ran as captions only. The scan started right after the second line ended (submit->scan about 22-26s, because timers run slowly in this starved env), and the 20s timer did not cut them. reveal-hud-player shows only the job title. The hi-scores sheet has the columns RANK/JOB/DAYS, and the own row reads 'Video Editor(you)' with an accent background (rgb 255,176,103), shown as #15 below the top 5. The portrait card pill reads 'Video Editor · 826 days' / 'UGC Creator · 641 days'. The office hi-scores LinkCard has the columns RANK/JOB/DAYS with no Name column, and the own row has ' (you)'. The team board 'Office hi-scores · TEST_IT18' shows 'Software Engineer(you) 826' highlighted and 'UGC Creator 641' without the tag. GET /api/teams/{code} rows have no initials. The unemployed flow shows ∞ with no initials, and the share pill reads 'unemployed' with no days. No tts contains digits.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reveal HUD / share pill / leaderboard", "issues": ["Lowercase titles stay lowercase: the HUD shows 'unemployed', the share pill shows 'unemployed', and leaderboard rows show 'cleaner' and 'sex worker'. tc() does not title-case all-lowercase input. This is cosmetic and may be intended."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_it18_no_initials.py", "/app/test_reports/pytest/it18.xml"],
+  "action_items": [
+    "Remove the dead INITIALS dialogue export from /app/frontend/src/lib/lines.js (lines 25-28: 'Can I put BOB?', ...). It is not imported anywhere, but the request said no initials code should be left over.",
+    "Optional: tc() could title-case all-lowercase job titles ('unemployed', 'cleaner') for the HUD, cards and leaderboard."
+  ],
+  "critical_code_review_comments": [
+    "lines.js still exports an unused INITIALS dialogue pool (leftover initials code).",
+    "numWords returns digits for n >= 1e6. Days are capped at 20000/99999, so this is unreachable today, but ttsText is generic and decimals like '3.5' become 'three.five'.",
+    "ScoreTable: rows from earlier runs on the same device also get '(you)' and the highlight through isMine(localStorage ids). That matches the spec ('on the user's own device'), but several highlighted rows can appear at once.",
+    "Typing reaction (1s debounce) can still fire just after submit on a slow main thread ('Saw that on LinkedIn.' / 'Keep typing.' started about 1.4s after submit in 2 runs). say() then waits for it, which delays 'I'm a <job>.' by about 6s. This is environment-sensitive, and the lines are not cut."
+  ],
+  "updated_files": ["/app/backend/tests/test_it18_no_initials.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% of requested checks (title-line audio fell back to captions only in headless, which is env-related)"},
+  "seed_data_creation": "Created and then deleted by id: scores 6b0961d38e5d95d329de0c75 (Video Editor), 6b0963048e5d95d329de0c76 (UGC Creator), 6b0963e78e5d95d329de0c78 (Software Engineer); teams 3UUV7M and SUVKEE (TEST_IT18). Unemployed runs do not save a score. Not touched: the 'sex worker' score (10:51) was not created by this agent.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Headless Chromium here is very CPU-starved by WebGL. Playwright's locator.click and wait_for_selector(visible) time out because the stability/rAF checks starve. Use page.evaluate(\"document.querySelector('[data-testid=X]').click()\"), poll for elements with evaluate, and use locator.fill(force=True) for inputs. A MutationObserver with attributes:true freezes the page, so poll .cap-text with setInterval instead. The share-challenge-team-button sits inside share-sheet: click share-my-game-over-button first. Use 5 analyze calls at most. Video Editor and Software Engineer both produce 826/1063/1324 days (deterministic from automation_score).",
+  "rca of the issue": ""
+}

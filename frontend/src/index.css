@@ -212,3 +212,14 @@ body {
 @media (min-width: 768px) { body.neon-on [data-testid="wordmark"] { visibility: hidden; } }
 
 .pc-short { display: none; }
+
+@media (min-width: 560px) { .caption.caption-1l > .cap-text { white-space: nowrap; } .bubble-wrap:has(.caption-1l) { max-width: min(92vw, 620px); } }
+.pu-tile { transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease; }
+.pu-tile:hover { transform: translateY(-3px); }
+.pu-tile[data-picked="false"] { animation: tilePulse 2.4s ease-in-out infinite; }
+.pu-tile[data-picked="true"] .pu-face { animation: tileFlip .5s ease; }
+@keyframes tilePulse { 0%, 100% { box-shadow: 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 22px -4px var(--glow); } }
+@keyframes tileFlip { 0% { transform: rotateY(90deg) scale(.9); } 100% { transform: rotateY(0) scale(1); } }
+.pu-row { scrollbar-width: none; }
+.pu-row::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .pu-tile[data-picked="false"], .pu-tile[data-picked="true"] .pu-face { animation: none; } }

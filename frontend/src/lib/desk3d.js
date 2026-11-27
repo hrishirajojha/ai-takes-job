@@ -228,7 +228,9 @@ export function mountDesk(canvas) {
   };
   drawNeon();
   const neonMat = new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, toneMapped: false, depthWrite: false });
-  const neon = mesh(new THREE.PlaneGeometry(2.2, 0.645), neonMat, [0.6, 3.2, -1.7], null, true); neon.scale.setScalar(0.78);
+  const neon = mesh(new THREE.PlaneGeometry(2.2, 0.645), neonMat, [0.6, 3.2, -1.7], null, true);
+  const fitNeon = () => { const small = window.innerWidth < 1500; neon.scale.setScalar(small ? 0.6 : 0.78); neon.position.set(small ? -1.25 : 0.6, small ? 3.22 : 3.2, -1.7); };
+  fitNeon(); window.addEventListener("resize", fitNeon);
   // sleep Zs
   const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
   const zs = [0, 1, 2].map((i) => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); z.userData.o = i / 3; scene.add(z); return z; });
@@ -520,7 +522,7 @@ export function mountDesk(canvas) {
   // ---------- state ----------
   const gags = {};
   const ga = (n, dur) => { const q = t - (gags[n] ?? -99); return q >= 0 && q < dur ? q : -1; };
-  let asleep = false, wakeT = -99, lit = 1, frameN = 0, neonOn = false;
+  let asleep = false, wakeT = -99, lit = 1, neonOn = false;
   const st = { level: 0, levelAt: -9, happyT: -9, hover: null, shot: "title", talking: null, speaker: null, mood: "", mode: "title", lift: 0, laughUntil: 0, slump: 0, botIn: reduced() ? 1 : 0, glow: 0, paper: null, onTap: null, onItem: null, onDesk: null, onMonitor: null, onChime: null };
   const botOff = new THREE.Vector3(), botTgt = new THREE.Vector3();
   let botRy = 0;
@@ -707,7 +709,7 @@ export function mountDesk(canvas) {
       const target = tmp.set(...(h > w ? ITEM_POS_TALL : ITEM_POS)[i]);
       if (h > w) it.label.scale.set(0.6, 0.134, 1); else it.label.scale.set(0.9, 0.2, 1);
       const hov = st.hover === i && it.phase === "show";
-      it.label.visible = it.phase === "show" && !!it.text;
+      it.label.visible = hov && !!it.text;
       if (it.phase === "in") {
         const q = Math.max(0, Math.min(1, (t - it.t0) / 0.7));
         it.g.visible = q > 0;
@@ -811,9 +813,10 @@ export function mountDesk(canvas) {
       hemi.intensity = 1.1 * lit; key.intensity = 1.25 * lit; rim.intensity = 1.3 * (0.5 + 0.5 * lit);
       bead.material.emissiveIntensity = asleep ? 1.2 + Math.sin(t * 3.5) * 1.0 : 0.3;
       neon.visible = !(camera.aspect < 1 && !asleep);
-      if ((frameN = (frameN + 1) % 12) === 0) {
+      {
         tmp2.setFromMatrixPosition(neon.matrixWorld).project(camera);
-        const on = neon.visible && Math.abs(tmp2.x) < 0.95 && tmp2.y > -0.9 && tmp2.y < 1.05 && tmp2.z < 1;
+        const nx = tmp2.x, ny = tmp2.y;
+        const on = neon.visible && Math.abs(nx) < 1.1 && ny > -0.9 && ny < 1.25 && tmp2.z < 1;
         if (on !== neonOn) { neonOn = on; document.body.classList.toggle("neon-on", on); }
       }
       neonMat.opacity = (st.mode === "title" || asleep ? 1 : 0.3) * (red ? 1 : (Math.sin(t * 37) > 0.97 || Math.sin(t * 11.3) > 0.995 ? 0.55 : 0.95 + Math.sin(t * 2) * 0.05));

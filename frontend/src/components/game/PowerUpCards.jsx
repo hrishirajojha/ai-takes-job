@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, Cpu, Wrench } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { BookOpen, Check, Clock, Cpu, Star, Wrench } from "lucide-react";
 import { desk } from "../../lib/desk3d";
 
 export const RARITY = [["Rare", "#8FE3FF"], ["Epic", "#FF9EC4"], ["Legendary", "#FFB067"]];
@@ -24,67 +24,54 @@ export const shortName = (s) => {
   while (parts.length > 1 && SMALL.includes(parts[parts.length - 1].toLowerCase())) parts.pop();
   return parts.join(" ");
 };
+const tileName = (s) => {
+  const parts = clipWords(titleCase(s), 3, false).split(" ");
+  while (parts.length > 1 && SMALL.includes(parts[parts.length - 1].toLowerCase())) parts.pop();
+  return parts.join(" ");
+};
 
-const PowerCard = ({ p, i, picked, onTap, onPeek, un }) => {
-  const bonus = un ? "+1 Hireability ★" : `+${p.days_bonus} days`;
-  const [name, col] = RARITY[i % 3];
+// 3D-looking item chip matching the scene's chip / book / wrench items.
+const ItemIcon = ({ i, col, picked }) => {
   const Icon = ICONS[i % 3];
-  const hover = (v) => { desk.hoverItem(v ? i : null); onPeek(v ? i : null); };
+  return (
+    <span className="pu-face relative w-16 h-16 rounded-[20px] flex items-center justify-center" data-testid={`powerup-icon-${i}`}
+      style={{ background: `radial-gradient(circle at 32% 28%, #fff8 0%, ${col} 38%, ${col}99 100%)`, boxShadow: `0 8px 22px -6px ${col}, inset 0 -6px 12px rgba(0,0,0,.25), inset 0 3px 6px rgba(255,255,255,.35)`, color: "#1E1830" }}>
+      <Icon size={30} strokeWidth={2.4} />
+      {picked && (
+        <span className="absolute inset-0 rounded-[20px] flex items-center justify-center bg-[rgba(30,24,48,.55)]" data-testid={`powerup-equipped-${i}`}>
+          <Check size={40} strokeWidth={3.2} className="text-[var(--mint)] drop-shadow-[0_2px_6px_rgba(0,0,0,.6)]" />
+        </span>
+      )}
+    </span>
+  );
+};
+
+const Tile = ({ p, i, picked, onTap, un }) => {
+  const [name, col] = RARITY[i % 3];
+  const hover = (v) => desk.hoverItem(v ? i : null);
   return (
     <button
       data-testid={`powerup-card-${i}`}
+      data-picked={picked ? "true" : "false"}
       aria-pressed={picked}
-      aria-label={`${name} power-up: ${titleCase(p.skill)}, ${bonus}. ${p.why}`}
-      onClick={() => { onTap(i); onPeek(i, true); }}
+      aria-label={`${name} power-up: ${titleCase(p.skill)}, ${un ? "plus one hireability" : `plus ${p.days_bonus} days`}. ${p.why}`}
+      title={p.why}
+      onClick={() => onTap(i)}
       onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)} onFocus={() => hover(true)} onBlur={() => hover(false)}
-      className="pcard pcard-c ring-focus relative shrink-0 w-full min-[560px]:w-auto max-h-[160px] rounded-[20px] text-left p-[14px] flex flex-col justify-start gap-1.5 overflow-hidden"
-      style={{ background: picked ? `${col}14` : "rgba(255,244,234,.05)", border: `2px solid ${col}${picked ? "" : "66"}`, boxShadow: picked ? `0 10px 28px -14px ${col}` : "none" }}
+      className="pu-tile ring-focus relative shrink-0 snap-center w-[148px] min-[560px]:w-auto rounded-[22px] px-3 pt-3 pb-2.5 flex flex-col items-center gap-1.5 text-center"
+      style={{ "--glow": `${col}aa`, background: picked ? `${col}1f` : "rgba(255,244,234,.05)", border: `2px solid ${col}${picked ? "" : "88"}`, boxShadow: `0 0 18px -8px ${col}` }}
     >
-      <span className="pc-head flex items-center gap-2.5 min-w-0">
-        <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${col}26`, color: col }} data-testid={`powerup-icon-${i}`}><Icon size={18} /></span>
-        <span className="pc-name font-fred text-[18px] leading-[1.15] line-clamp-2 min-w-0" data-testid={`powerup-skill-${i}`}>{titleCase(p.skill)}</span>
-      </span>
-      <span className="pc-days flex items-center gap-2 text-[14px]">
-        <span className="font-extrabold" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>{un ? <><span className="pc-long">{bonus}</span><span className="pc-short">+1 ★</span></> : bonus}</span>
-        <span className="font-fred text-[13px] rounded-full px-2 py-px" style={{ background: col, color: "#1E1830" }} data-testid={`powerup-rarity-${i}`}>{name}</span>
-        {picked
-          ? <span className="ml-auto inline-flex items-center gap-1 text-[var(--mint)]" data-testid={`powerup-equipped-${i}`}><span className="pc-eqtxt">Equipped</span> <Check size={15} /></span>
-          : <span className="pc-tap ml-auto text-[var(--muted)]" data-testid={`powerup-tap-hint-${i}`}>Tap to equip</span>}
-      </span>
-      <span className="pc-step line-clamp-2 text-[14px] leading-snug text-[var(--muted)] [@media(max-height:759px)]:hidden" data-testid={`powerup-step-${i}`}>
-        <b className="font-extrabold" style={{ color: col }}>This week: </b>{p.first_step}
+      <ItemIcon i={i} col={col} picked={picked} />
+      <span className="font-fred text-[16px] leading-tight line-clamp-2" data-testid={`powerup-skill-${i}`}>{tileName(p.skill)}</span>
+      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-extrabold" style={{ background: `${col}26`, color: col }} data-testid={`powerup-bonus-${i}`}>
+        {un ? <><Star size={13} className="fill-current" /> +1</> : <><Clock size={13} strokeWidth={2.6} /> +{p.days_bonus}</>}
       </span>
     </button>
   );
 };
 
-const Peek = ({ p, i, n }) => (
-  <div
-    role="tooltip"
-    data-testid="powerup-why-popover"
-    className="pu-pop fade absolute top-[calc(100%+8px)] z-30 pointer-events-none rounded-[16px] px-3.5 py-2.5 text-[13px] min-[560px]:text-[14px] leading-snug bg-[rgba(26,20,38,.95)] border border-[rgba(255,244,234,.16)] shadow-[0_12px_30px_-12px_rgba(0,0,0,.8)] left-0 right-0 min-[560px]:right-auto min-[560px]:w-[calc((100%-24px)/3)]"
-    style={{ left: `calc(${i} * ((100% - 24px) / ${n} + 12px))` }}
-  >
-    <span className="block" data-testid={`powerup-why-${i}`}>{p.why}</span>
-    <span className="pc-week hidden [@media(max-height:759px)]:block max-[559px]:block mt-1 text-[var(--muted)]"><b className="text-[var(--accent)]">This week: </b>{p.first_step}</span>
-  </div>
-);
-
 export const PowerUpCards = ({ powerUps, picked, onTap, un = false }) => {
   const wrap = useRef(null);
-  const [peek, setPeek] = useState(null);
-  const pin = useRef(0);
-  const pinned = useRef(false);
-  const onPeek = (i, tapped = false) => {
-    if (tapped) {
-      pinned.current = true; clearTimeout(pin.current);
-      pin.current = setTimeout(() => { pinned.current = false; setPeek(null); }, 3500);
-      setPeek(i); return;
-    }
-    if (i === null && pinned.current) return;
-    setPeek(i);
-  };
-  useEffect(() => () => clearTimeout(pin.current), []);
   useEffect(() => {
     const h = (e) => {
       if (!["ArrowLeft", "ArrowRight"].includes(e.key) || !wrap.current?.contains(document.activeElement)) return;
@@ -98,17 +85,9 @@ export const PowerUpCards = ({ powerUps, picked, onTap, un = false }) => {
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
-
   return (
-    <div className="relative">
-      {peek !== null && powerUps[peek] && <Peek p={powerUps[peek]} i={min560() && window.innerHeight > 500 ? peek : 0} n={powerUps.length} />}
-      <div ref={wrap} className="pu-list grid grid-cols-3 gap-3" data-testid="powerup-cards">
-        {powerUps.map((p, i) => (
-          <PowerCard key={i} p={p} i={i} picked={picked.includes(i)} onTap={onTap} onPeek={onPeek} un={un} />
-        ))}
-      </div>
+    <div ref={wrap} className="pu-row flex min-[560px]:grid min-[560px]:grid-cols-3 gap-4 overflow-x-auto min-[560px]:overflow-visible snap-x snap-mandatory -mx-4 px-4 min-[560px]:mx-0 min-[560px]:px-0 py-1" data-testid="powerup-cards">
+      {powerUps.map((p, i) => <Tile key={i} p={p} i={i} picked={picked.includes(i)} onTap={onTap} un={un} />)}
     </div>
   );
 };
-
-const min560 = () => window.innerWidth >= 560;
