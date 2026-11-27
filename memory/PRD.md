@@ -114,3 +114,10 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Scanned (image-only) PDFs get a polite message. The 8MB limit gets a toast, and the server returns 413 with a friendly message.
 - Test data cleaned up. Fixtures are in /app/test_fixtures.
 - Open items: the share caption overlaps the panel in landscape; the share Back icon is tiny in landscape; scan timing for unemployed is long-ish in headless runs; unverified whether production has the same proxy hop count (cf-connecting-ip is used first).
+
+## 2026-11-27 — Voice sync, initials removal, critter days, power-ups redesign, typography
+- Voice: each line gets its own pooled audio element and preloads the next 2. The caption shows once, when audio starts (karaoke) or after 700ms (full text, no karaoke). Only lines ending in "—" may be cut. Overlong AI lines get rewritten, never truncated (shorten_spoken). TTS text is cleaned; numbers are spoken as words and ∞ as "forever". The window.__dbaiVoiceLog audit log is in memory only.
+- Initials removed everywhere: the picker screen, the DB field ($unset on startup), HUD, share cards and boards. Boards show rank · job · days, plus "(you)" on own rows (localStorage dbai-mine).
+- Critters: every intro line says its own days. The main critter says "[Tool]. N days. Then… bye!" (withDays guard + DAYS_MISSING log).
+- Power-ups: visual tiles with a 64px glowing icon, a name of 3 words or fewer and a "+N" clock chip; rarity shown only by colour. The header is hearts + ⓘ + scan icon + SHARE. The robot speaks the "This week" tip. The Emergent CTA is a slim 48px pill; the panel is at most 34dvh. 3D item labels show only on hover.
+- Typography: public/fonts/fonts.css adds Robot World (headings, uppercase), Computer Robot (bot/critter captions, scan log, monitor rows) and Creativo (worker captions/tags, with humanSafe swapping … – — ∞). Exo 2 is used for small text, digits on small pills and the 2× button. Canvas textures redraw after document.fonts.ready.

@@ -28,7 +28,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <span style={{ ...F, fontWeight: 400, fontSize: 52, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
-          <span style={{ ...F, fontSize: 30, background: "rgba(30,24,44,.8)", padding: "12px 28px", borderRadius: 999, maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tc(r.job_title)}{un ? "" : ` · ${n(days)} days`}</span>
+          <span style={{ ...F, fontSize: 26, background: "rgba(30,24,44,.8)", padding: "12px 26px", borderRadius: 28, maxWidth: 460, display: "flex", flexDirection: "column", alignItems: "flex-end", textAlign: "right", lineHeight: 1.2 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 408 }}>{tc(r.job_title)}</span>{un ? null : <span style={{ color: "#FFB067", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, letterSpacing: 0 }}>{n(days)} days</span>}</span>
         </div>
         {un ? null : tools.length ? (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>

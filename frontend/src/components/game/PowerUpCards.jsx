@@ -62,7 +62,7 @@ const Tile = ({ p, i, picked, onTap, un }) => {
       style={{ "--glow": `${col}aa`, background: picked ? `${col}1f` : "rgba(255,244,234,.05)", border: `2px solid ${col}${picked ? "" : "88"}`, boxShadow: `0 0 18px -8px ${col}` }}
     >
       <ItemIcon i={i} col={col} picked={picked} />
-      <span className="font-fred text-[16px] leading-tight line-clamp-2" data-testid={`powerup-skill-${i}`}>{tileName(p.skill)}</span>
+      <span className="font-fred text-[13px] min-[560px]:text-[16px] leading-tight line-clamp-3 min-[560px]:line-clamp-2 [overflow-wrap:anywhere]" data-testid={`powerup-skill-${i}`}>{tileName(p.skill)}</span>
       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-extrabold" style={{ background: `${col}26`, color: col }} data-testid={`powerup-bonus-${i}`}>
         {un ? <><Star size={13} className="fill-current" /> +1</> : <><Clock size={13} strokeWidth={2.6} /> +{p.days_bonus}</>}
       </span>
