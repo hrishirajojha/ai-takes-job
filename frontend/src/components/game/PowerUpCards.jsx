@@ -34,7 +34,7 @@ const tileName = (s) => {
 const ItemIcon = ({ i, col, picked }) => {
   const Icon = ICONS[i % 3];
   return (
-    <span className="pu-face relative w-16 h-16 rounded-[20px] flex items-center justify-center" data-testid={`powerup-icon-${i}`}
+    <span className="pu-face relative shrink-0 w-[52px] h-[52px] rounded-[18px] flex items-center justify-center" data-testid={`powerup-icon-${i}`}
       style={{ background: `radial-gradient(circle at 32% 28%, #fff8 0%, ${col} 38%, ${col}99 100%)`, boxShadow: `0 8px 22px -6px ${col}, inset 0 -6px 12px rgba(0,0,0,.25), inset 0 3px 6px rgba(255,255,255,.35)`, color: "#1E1830" }}>
       <Icon size={30} strokeWidth={2.4} />
       {picked && (
@@ -58,11 +58,11 @@ const Tile = ({ p, i, picked, onTap, un }) => {
       title={p.why}
       onClick={() => onTap(i)}
       onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)} onFocus={() => hover(true)} onBlur={() => hover(false)}
-      className="pu-tile ring-focus relative shrink-0 snap-center w-[148px] min-[560px]:w-auto rounded-[22px] px-3 pt-3 pb-2.5 flex flex-col items-center gap-1.5 text-center"
+      className="pu-tile ring-focus relative shrink-0 snap-center w-[148px] min-[560px]:w-auto rounded-[22px] px-3 pt-3 pb-2.5 flex flex-col items-center justify-center gap-1.5 text-center overflow-hidden"
       style={{ "--glow": `${col}aa`, background: picked ? `${col}1f` : "rgba(255,244,234,.05)", border: `2px solid ${col}${picked ? "" : "88"}`, boxShadow: `0 0 18px -8px ${col}` }}
     >
       <ItemIcon i={i} col={col} picked={picked} />
-      <span className="font-fred text-[13px] min-[560px]:text-[16px] leading-tight line-clamp-3 min-[560px]:line-clamp-2 [overflow-wrap:anywhere]" data-testid={`powerup-skill-${i}`}>{tileName(p.skill)}</span>
+      <span className="font-fred text-[13px] min-[560px]:text-[16px] leading-tight line-clamp-2 [overflow-wrap:anywhere]" data-testid={`powerup-skill-${i}`}>{tileName(p.skill)}</span>
       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[14px] min-[560px]:text-[15px] font-body tnum" style={{ background: `${col}26`, color: col }} data-testid={`powerup-bonus-${i}`}>
         {un ? <><Star size={13} className="fill-current" /> +1</> : <><Clock size={13} strokeWidth={2.6} /> +{p.days_bonus}</>}
       </span>
@@ -86,7 +86,7 @@ export const PowerUpCards = ({ powerUps, picked, onTap, un = false }) => {
     return () => window.removeEventListener("keydown", h);
   }, []);
   return (
-    <div ref={wrap} className="pu-row flex min-[560px]:grid min-[560px]:grid-cols-3 gap-4 overflow-x-auto min-[560px]:overflow-visible snap-x snap-mandatory -mx-4 px-4 min-[560px]:mx-0 min-[560px]:px-0 py-1" data-testid="powerup-cards">
+    <div ref={wrap} className="pu-row flex-1 min-h-[128px] max-h-[158px] flex min-[560px]:grid min-[560px]:grid-cols-3 gap-4 overflow-x-auto overflow-y-hidden snap-x snap-mandatory -mx-4 px-4 min-[560px]:mx-0 min-[560px]:px-0 py-1" data-testid="powerup-cards">
       {powerUps.map((p, i) => <Tile key={i} p={p} i={i} picked={picked.includes(i)} onTap={onTap} un={un} />)}
     </div>
   );

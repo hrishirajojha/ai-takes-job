@@ -125,3 +125,8 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 ## 2026-11-27 — Emergent logo + UTM
 - EMERGENT_URL (https://app.emergent.sh/?utm_source=viral_build&utm_medium=organic_viral_build) and EMERGENT_LOGO (public asset URL, CORS *) live in lib/api.js.
 - The power-up pill shows the logo on a white 8px-radius square (24px on phones, 28px on desktop) in place of the 1UP heart. The share cards show the logo next to "Built on Emergent".
+
+## 2026-11-27
+- Belgiano Serif is the body font for all non-heading, non-dialogue text. It loads from a public asset URL. Apostrophes and colons come from a system serif via the "Belgiano Fix" face (unicode-range). Word-spacing is 0.08em.
+- Power-ups panel: the Emergent pill (44px) is centred in the top row on screens ≥560px wide and gets its own bottom row on phones. The panel's max-height is 36dvh minus the safe area, with a bottom margin of 16px plus the safe area. Tiles are 120–150px tall with a 52px icon. Checked at 1440×900, 1280×720, 1366×768, 390×844 and 360×740.
+- Open from iteration_18: unemployed pill copy may truncate on phones; the "(you)" tag is 14px on desktop; the HUD days number needs tabular-nums; the tooltip has no background.

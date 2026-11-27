@@ -23,12 +23,12 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
   const tools = r.tools || [];
   const un = !!r.unemployed;
   return (
-    <div ref={ref} style={{ width: 1080, height: tall ? 1920 : 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Belgiano Serif', Georgia, serif", fontWeight: 400, fontSynthesis: "none", lineHeight: 1.4, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
+    <div ref={ref} style={{ width: 1080, height: tall ? 1920 : 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Belgiano Fix', 'Belgiano Serif', Georgia, serif", fontWeight: 400, fontSynthesis: "none", lineHeight: 1.4, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
       <div style={{ height: tall ? 1080 : 720, position: "relative", background: bgOf(still) }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <span style={{ ...F, fontWeight: 400, fontSize: 52, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
-          <span style={{ ...F, fontSize: 26, background: "rgba(30,24,44,.8)", padding: "12px 26px", borderRadius: 28, maxWidth: 460, display: "flex", flexDirection: "column", alignItems: "flex-end", textAlign: "right", lineHeight: 1.2 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 408 }}>{tc(r.job_title)}</span>{un ? null : <span style={{ color: "#FFB067", fontFamily: "'Belgiano Serif', Georgia, serif", fontWeight: 400, letterSpacing: 0, textTransform: "none", fontVariantNumeric: "tabular-nums" }}>{n(days)} days</span>}</span>
+          <span style={{ ...F, fontSize: 26, background: "rgba(30,24,44,.8)", padding: "12px 26px", borderRadius: 28, maxWidth: 460, display: "flex", flexDirection: "column", alignItems: "flex-end", textAlign: "right", lineHeight: 1.2 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 408 }}>{tc(r.job_title)}</span>{un ? null : <span style={{ color: "#FFB067", fontFamily: "'Belgiano Fix', 'Belgiano Serif', Georgia, serif", fontWeight: 400, letterSpacing: 0, textTransform: "none", fontVariantNumeric: "tabular-nums" }}>{n(days)} days</span>}</span>
         </div>
         {un ? null : tools.length ? (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
@@ -80,7 +80,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
 const GRID = { display: "grid", gridTemplateColumns: "88px minmax(0,1fr) 130px", gap: 16, alignItems: "center" };
 
 export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
-  <div ref={ref} style={{ width: 1200, height: 627, display: "grid", gridTemplateColumns: "520px minmax(0,1fr)", background: "#120E1C", color: "#FFF4EA", fontFamily: "'Belgiano Serif', Georgia, serif", fontWeight: 400, fontSynthesis: "none", lineHeight: 1.4, overflow: "hidden" }}>
+  <div ref={ref} style={{ width: 1200, height: 627, display: "grid", gridTemplateColumns: "520px minmax(0,1fr)", background: "#120E1C", color: "#FFF4EA", fontFamily: "'Belgiano Fix', 'Belgiano Serif', Georgia, serif", fontWeight: 400, fontSynthesis: "none", lineHeight: 1.4, overflow: "hidden" }}>
     <div style={{ position: "relative", background: bgOf(still), backgroundPosition: "center" }}>
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.75) 0%, rgba(18,14,28,.1) 45%, rgba(18,14,28,.85) 100%)" }} />
       <div style={{ position: "absolute", inset: 0, padding: "44px 44px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>

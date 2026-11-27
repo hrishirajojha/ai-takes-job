@@ -45,18 +45,18 @@ const SkillTags = ({ skills, area }) => {
   );
 };
 
-const BuildBanner = ({ un = false }) => (
+const BuildBanner = ({ un = false, testid = "build-with-ai-banner", className = "" }) => (
   <a
     href={EMERGENT_URL}
     target="_blank"
     rel="noreferrer"
     onClick={sfx.click}
-    data-testid="build-with-ai-banner"
-    className={`ring-focus h-12 self-center max-w-full shrink-0 rounded-full pl-2 pr-4 flex items-center gap-2.5 transition-transform hover:-translate-y-0.5 ${un ? "ring-2 ring-[#FFD27A] shadow-[0_0_24px_rgba(124,224,181,.5)]" : ""}`}
+    data-testid={testid}
+    className={`ring-focus h-11 min-w-0 max-w-full shrink-0 rounded-full pl-1.5 pr-4 items-center justify-center gap-2.5 ${className} transition-transform hover:-translate-y-0.5 ${un ? "ring-2 ring-[#FFD27A] shadow-[0_0_24px_rgba(124,224,181,.5)]" : ""}`}
     style={{ background: "#7CE0B5", color: "#0E2A20" }}
   >
-    <span className="bg-white rounded-[8px] p-[6px] flex items-center justify-center shrink-0">
-      <img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" className="h-6 min-[560px]:h-7 w-auto block" data-testid="emergent-logo" />
+    <span className="bg-white rounded-[8px] p-[4px] flex items-center justify-center shrink-0">
+      <img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" className="h-6 min-[560px]:h-7 w-auto block" data-testid={`${testid}-logo`} />
     </span>
     <span className="font-body text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Build a job: make your first app on Emergent" : "Make your first app on Emergent"}</span>
     <ArrowRight size={18} className="shrink-0" />
@@ -123,29 +123,32 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
       <Caption small place="side" line={line} fallback={maxed ? (un ? "Max level. Interview-ready." : `Max level. ${total.toLocaleString("en-US")} days.`) : un ? "Each one levels you up." : "Take these. Quick."} testid="powerup-caption" />
       <div ref={area} className="lp-hide flex-1 min-h-[35%] min-[560px]:min-h-[30%] [@media(max-height:759px)]:min-h-[30%]" data-testid="powerup-scene-area" />
       <SkillTags skills={result.human_skills || []} area={area} />
-      <section className="glass lp-full pointer-events-auto rise shrink-0 mt-auto w-full md:w-[calc(100%-48px)] md:max-w-[880px] md:mx-auto md:max-h-[34dvh] !rounded-b-none !rounded-t-[28px] lp-pb px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:px-6 flex flex-col gap-2.5" data-testid="powerup-step">
+      <section className="pu-panel glass lp-full pointer-events-auto rise shrink-0 mt-auto w-[calc(100%-16px)] mx-auto md:w-[calc(100%-48px)] md:max-w-[960px] !rounded-[28px] lp-pb px-4 pt-3 pb-3 md:px-6 flex flex-col gap-2.5" data-testid="powerup-step">
         <TooltipProvider delayDuration={200}>
-        <div className="flex items-center gap-2 min-h-[48px] -mb-1">
+        <div className="shrink-0 grid grid-cols-[auto_1fr] min-[560px]:grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[48px] -mb-1">
+          <div className="flex items-center gap-2">
           <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
           {result.mode === "quick" && (
             <Tip label="Quick play: based on your job title only">
               <button className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)]" aria-label="Quick play: based on your job title only" data-testid="quick-info-button"><Info size={17} /></button>
             </Tip>
           )}
-          <div className="ml-auto flex items-center gap-2">
+          </div>
+          <BuildBanner un={un} className="hidden min-[560px]:flex" />
+          <div className="justify-self-end flex items-center gap-2">
             {result.mode === "quick" && (
               <Tip label={un ? "Scan my resume" : "Roast me with my resume"}>
                 <button className="pill !min-h-[48px] !w-12 !px-0 justify-center" aria-label={un ? "Scan my resume" : "Roast me with my resume"} onClick={() => { sfx.click(); onFullScan(); }} data-testid="personal-roast-full-scan-button"><ScanLine size={19} /></button>
               </Tip>
             )}
             <Tip label="Share your result">
-              <button className="pill pill-primary !min-h-[48px] !px-4 !text-[14px] tracking-wide" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button"><Share2 size={17} /> SHARE</button>
+              <button className="pill pill-primary !min-h-[48px] !px-4 max-[767px]:!w-12 max-[767px]:!px-0 justify-center !text-[14px] tracking-wide" aria-label="Share" onClick={() => { sfx.click(); onNext(); }} data-testid="powerups-next-button"><Share2 size={17} /> <span className="hidden md:inline">SHARE</span></button>
             </Tip>
           </div>
         </div>
         </TooltipProvider>
         <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} un={un} />
-        <BuildBanner un={un} />
+        <BuildBanner un={un} testid="build-with-ai-banner-mobile" className="flex min-[560px]:hidden w-full" />
       </section>
       {pops.map((p) => (
         <span key={p.id} className="floatup fixed z-30 pointer-events-none font-fred text-[26px] text-[var(--accent)] drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] whitespace-nowrap" style={{ left: p.x, top: p.y }} data-testid="plus-days-pop">

@@ -1,0 +1,41 @@
+{
+  "summary": "Frontend-only test of the Belgiano Serif body-font change. Ran 5 Playwright runs with 3 Quick Play analyze calls: desktop 1440x900 'Barista', phone 390x844 'unemployed', desktop 'Accountant' for the tooltip and share sheet. Font assignment passes everywhere. Body font-family is '\"Belgiano Serif\", Georgia, serif', document.fonts.check is true and the face status is 'loaded'. A DOM audit of every visible text element on title, LinkedIn popup, reveal, power-ups, hi-scores and share found only Belgiano, Robot World, Computer Robot and Creativo, with no other primary fonts. No Belgiano text is uppercase. Every Belgiano text measured line-height 1.4, except the '1,650' inside the 'Continue? N days' pill, which is 1.2. Sizes pass, except the '(you)' tag in hi-scores, which is 14px on desktop. ∞, → and ⓘ render through fallback fonts, not tofu. Grep found Exo 2 only in --f-bot, --f-human and the desk3d Computer Robot canvas stack. The page has no horizontal overflow at either viewport. The main problem is the font's own glyph metrics, which make the text read badly: the ASCII apostrophe has wide side bearings ('We don ' t keep it', 'You don ' t have one … you ' re'), the colon has a big left gap ('LinkedIn : open', 'Biggest threat : Taking', 'Quick play : based'), and word spaces are very narrow (0.19em), so lines look run together. Digit 3 looks like 8 at 15–17px.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Belgiano Serif ASCII apostrophe (U+0027)", "issue": "The glyph is as wide as 'n' (9px at 16px) with large side bearings, so contractions look broken: 'We don ' t keep it.' (privacy-note) and 'You don ' t have one. Technically, you ' re undefeated.' (unemployed reveal). The curly U+2019 is 2px wide and renders fine. Fix: replace ' with ’ in all body-font copy, including AI-returned strings (or swap at render time), or add a unicode-range fallback so U+0027 comes from Georgia.", "selector": "[data-testid=privacy-note], reveal sentence", "priority": "HIGH"},
+      {"component": "Belgiano Serif colon", "issue": "The colon has a wide left side bearing: 'On LinkedIn : open your profile', 'Barista. Biggest threat : Taking orders', tooltip 'Quick play : based on…', 'Build a job : make your first app'. Fix: send U+003A to a fallback via unicode-range, or reword.", "selector": "[data-testid=linkedin-pdf-help-popup], reveal sentence, quick-info tooltip, build-with-ai-text", "priority": "MEDIUM"},
+      {"component": "Belgiano Serif word spacing", "issue": "The space glyph is only 3px at 16px (Georgia is 4px). Small text reads as run together: 'Make your first app on Emergent', 'For fun. Not career advice.', 'Tap the monitor for hi-scores'. Suggest word-spacing: 0.06–0.1em on the .font-body/body stack.", "selector": "body, .font-body", "priority": "MEDIUM"},
+      {"component": "PowerUpStep build-with-ai pill (phone, unemployed)", "issue": "'Build a job: make your first app on Emergent' is truncated with an ellipsis at 390px ('...on Emerge...'); scrollWidth > clientWidth. Shorten the copy on phones or allow 2 lines.", "selector": "[data-testid=build-with-ai-text]", "priority": "MEDIUM"},
+      {"component": "Leaderboard '(you)' tag", "issue": "14px on desktop, below the 15px desktop minimum (text-[14px] in Leaderboard.jsx:22).", "selector": "[data-testid=result-leaderboard-you-tag-*]", "priority": "LOW"},
+      {"component": "HUD 'Continue? N days' pill", "issue": "The Belgiano number inside the Robot World pill has no tabular-nums and has line-height 1.2. The share-card '28%' also has no tabular-nums.", "selector": "[data-testid=powerups-hud-days]", "priority": "LOW"},
+      {"component": "Quick info tooltip", "issue": "Font is correct (Belgiano 15px, lh 1.4, sentence case), but the tooltip has no visible background: TooltipContent uses bg-primary, the --primary var looks undefined, and the text floats over the 3D scene. A tap on the phone does not open it (Radix tooltips are hover-only), so phone users cannot reach the ⓘ info.", "selector": "[data-testid=quick-info-button] tooltip", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Hi-scores sheet", "issues": ["At 15–17px Belgiano's 3 looks like 8 in screenshots ('3rd' reads '8rd', '3,684' reads '8,684', '+340' reads '+840'). Consider a lining-figure fallback for digits, or a larger size for the days column."]},
+      {"screen": "Power-ups (phone)", "issues": ["Robot World tile name 'AI-POWERED APPLICATIONS' breaks as 'APPLICATION / S' because of [overflow-wrap:anywhere] (heading font, outside this task's scope)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the Belgiano apostrophe: use U+2019 in all body copy and in AI-returned sentences, or route U+0027 to Georgia with unicode-range",
+    "Fix the colon side bearing in the same way (unicode-range fallback for U+003A) or reword",
+    "Add word-spacing of about 0.08em to the body/.font-body stack",
+    "Stop build-with-ai-text from truncating on the 390px phone in unemployed mode",
+    "Raise the Leaderboard '(you)' tag to 15px on desktop; add tnum to the HUD Continue days number",
+    "Give TooltipContent a defined background (bg-primary is transparent)"
+  ],
+  "critical_code_review_comments": [
+    "ui/tooltip.jsx uses bg-primary/text-primary-foreground, but the theme vars appear unset, so the tooltip has no background",
+    "Leaderboard.jsx:22 hard-codes text-[14px] for the (you) tag on every viewport",
+    "PowerUpStep.jsx:61 uses truncate on longer unemployed copy, which cuts off the CTA on phones"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "85% (font assignment, sizes, case, tnum and fallbacks pass; glyph-metric readability issues remain)"},
+  "seed_data_creation": "None created directly. The 3 Quick Play runs (Barista, unemployed, Accountant) may have added leaderboard entries through the app's normal flow.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use sessionStorage dbai-clocked=1 to skip the intro. Advance the reveal by clicking dialogue-next-button every 3s until days-number exists. Radix tooltip: hover without clicking and wait about 1.5s; content is under [data-radix-popper-content-wrapper]. The DOM audit (walk every visible element with a direct text node, take the first fontFamily entry, check fontSize, textTransform, lineHeight/fontSize) worked well. Measure glyphs with a canvas, e.g. measureText(\"'\") for Belgiano gives 9px vs 2px for ’. This run used 3 analyze calls.",
+  "rca of the issue": "The readability defects come from the Belgiano Serif font file's metrics (wide ASCII quote and colon side bearings, narrow space), not from CSS. CSS assignment is correct."
+}

@@ -474,7 +474,7 @@ export function mountDesk(canvas) {
     label.scale.set(0.9, 0.2, 1); label.position.y = 0.3; label.renderOrder = 9; gi.add(label);
     const drawLabel = (text) => {
       const c2 = lc.getContext("2d"); c2.clearRect(0, 0, 512, 112);
-      let fs = 46; const f = () => { c2.font = `400 ${fs}px "Belgiano Serif", Georgia, serif`; };
+      let fs = 46; const f = () => { c2.font = `400 ${fs}px "Belgiano Fix", "Belgiano Serif", Georgia, serif`; };
       f(); while (c2.measureText(text).width > 430 && fs > 22) { fs -= 2; f(); }
       const tw = Math.min(500, c2.measureText(text).width + 56);
       pill(c2, 256 - tw / 2, 14, tw, 84); c2.fillStyle = "rgba(20,14,32,.85)"; c2.fill(); c2.lineWidth = 5; c2.strokeStyle = col; c2.stroke();
