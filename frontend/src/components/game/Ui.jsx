@@ -40,7 +40,7 @@ export const SpeedButton = () => {
   const fast = useSyncExternalStore(fastStore.subscribe, fastStore.get);
   return (
     <button data-testid="speed-toggle-button" aria-label={fast ? "Normal speech speed" : "Double speech speed"} aria-pressed={fast} onClick={() => { setFast(!fast); sfx.click(); }}
-      className={`pill !px-0 w-12 !font-['Exo_2',system-ui,sans-serif] !font-extrabold !text-[15px] !tracking-normal ${fast ? "!border-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}>2×</button>
+      className={`pill !px-0 w-12 font-body tnum !text-[16px] ${fast ? "!border-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}>2×</button>
   );
 };
 
@@ -160,7 +160,7 @@ export const Hearts = ({ filled, total = 3, size = 20, testid }) => (
 );
 
 export const QuickTag = () => (
-  <span className="self-center inline-flex items-center gap-2 rounded-full bg-[rgba(124,224,181,.16)] text-[var(--mint)] px-3 py-1 text-[14px]" data-testid="quick-play-tag">
+  <span className="self-center inline-flex items-center gap-2 rounded-full bg-[rgba(124,224,181,.16)] text-[var(--mint)] px-3 py-1 text-[14px] sm:text-[15px] font-body" data-testid="quick-play-tag">
     <span className="font-fred font-semibold">Quick play</span> · based on job title only
   </span>
 );

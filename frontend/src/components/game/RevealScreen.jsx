@@ -103,7 +103,7 @@ const threat = (s = "") => s.split(/\s+/).slice(0, 6).join(" ").replace(/[.!?]+$
 
 const UnempHead = ({ result }) => (
   <>
-    {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[12px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
+    {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[14px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
     <p className="lp-rhead font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">AI can't take your job.</p>
     <p className="lp-rtext text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">You don't have one. Technically, you're undefeated.</p>
   </>
@@ -123,7 +123,7 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
         </div>
         <div className="sm:w-[60%] min-w-0 flex flex-col items-center sm:items-start gap-1 sm:gap-1.5 mt-1 max-[379px]:mt-0 sm:mt-0">
           {un ? <UnempHead result={result} /> : <>
-          {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[12px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
+          {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[14px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
           <p className="lp-rhead font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">{t[0]?.logo_url && <img src={logoSrc(t[0])} alt="" crossOrigin="anonymous" data-testid="result-tool-logo" className="inline-block h-5 w-5 sm:h-6 sm:w-6 object-contain rounded-[5px] bg-white mr-2 align-[-2px]" onError={(e) => { e.currentTarget.style.display = "none"; }} />}<span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your&nbsp;job</p>
           <p className="lp-rtext text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {threat(result.tasks_eaten?.[0] || "you")}.</p>
           </>}
@@ -136,7 +136,7 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
           <button ref={fitLabel} className={btn} onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={16} className="shrink-0" /> Watch again</button>
         </div>
       </div>
-      <p className="text-[12px] leading-tight text-[var(--muted)] lp-wrap text-center mt-2 sm:mt-3 [@media(max-height:720px)]:sm:mt-2 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">{un ? "For fun. Not career advice." : "For fun. Not career advice. Not affiliated with the tools shown."}</span></p>
+      <p className="text-[14px] sm:text-[15px] leading-[1.4] text-[var(--muted)] lp-wrap text-center mt-2 sm:mt-3 [@media(max-height:720px)]:sm:mt-2 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">{un ? "For fun. Not career advice." : "For fun. Not career advice. Not affiliated with the tools shown."}</span></p>
     </section>
   );
 };

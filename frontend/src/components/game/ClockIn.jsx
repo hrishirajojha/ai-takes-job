@@ -48,7 +48,7 @@ export default function ClockIn({ onDone }) {
     <div data-testid="lights-off-intro" onPointerDown={go} role="button" aria-label="Tap the lamp to start your shift" tabIndex={0}
       className={`fixed inset-0 z-40 cursor-pointer ${gone ? "pointer-events-none" : ""}`}>
       <span ref={hint} data-testid="lamp-hint"
-        className={`lamp-hint fixed z-40 rounded-full bg-[rgba(26,20,38,.85)] border border-[rgba(255,196,107,.5)] text-[var(--fg)] px-4 py-2 text-[14px] sm:text-[15px] font-extrabold whitespace-nowrap transition-opacity duration-300 ${phone ? "left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+28px)]" : "left-0 top-0 opacity-0"} ${gone ? "!opacity-0" : ""}`}>
+        className={`lamp-hint fixed z-40 rounded-full bg-[rgba(26,20,38,.85)] border border-[rgba(255,196,107,.5)] text-[var(--fg)] px-4 py-2 text-[14px] sm:text-[15px] whitespace-nowrap transition-opacity duration-300 ${phone ? "left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+28px)]" : "left-0 top-0 opacity-0"} ${gone ? "!opacity-0" : ""}`}>
         Tap the lamp to start your shift
       </span>
     </div>

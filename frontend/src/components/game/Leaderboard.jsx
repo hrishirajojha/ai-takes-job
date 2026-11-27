@@ -3,8 +3,8 @@ import { isMine, ordinal, tc } from "../../lib/api";
 const GRID = "grid grid-cols-[44px_minmax(0,1fr)_64px] md:grid-cols-[52px_minmax(0,1fr)_72px] gap-2 items-center";
 
 export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = true }) => (
-  <div className="flex flex-col gap-1 text-[16px] md:text-[17px]" data-testid={testid}>
-    <div className={`${GRID} text-[13px] uppercase tracking-wide text-[var(--muted)] px-2`}>
+  <div className="flex flex-col gap-1 text-[16px] md:text-[17px] font-body" data-testid={testid}>
+    <div className={`${GRID} text-[14px] md:text-[15px] text-[var(--muted)] px-2`}>
       <span>Rank</span><span>Job</span><span className="text-right">Days</span>
     </div>
     {rows.map((r, i) => {
@@ -18,9 +18,9 @@ export const ScoreTable = ({ rows, testid, showYouRow = false, highlightMe = tru
           className={`${GRID} px-2 py-1.5 rounded-xl ${r.sep ? "mt-2" : ""}`}
           style={{ background: me ? "var(--accent)" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: me ? "var(--ink)" : "var(--fg)" }}
         >
-          <span className="font-extrabold" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{r.sep ? `#${r.rank + 1}` : ordinal(r.rank ?? i)}</span>
-          <span className="truncate">{tc(r.job_title)}{mine && <span className="text-[12px] font-semibold opacity-80 ml-1" data-testid={`${testid}-you-tag-${i}`}>(you)</span>}</span>
-          <span className="text-right font-extrabold">{Number(r.days).toLocaleString("en-US")}</span>
+          <span className="tnum" style={{ color: me ? "var(--ink)" : i === 0 ? "var(--accent)" : "var(--muted)" }}>{r.sep ? `#${r.rank + 1}` : ordinal(r.rank ?? i)}</span>
+          <span className="truncate">{tc(r.job_title)}{mine && <span className="text-[14px] opacity-80 ml-1" data-testid={`${testid}-you-tag-${i}`}>(you)</span>}</span>
+          <span className="text-right tnum">{Number(r.days).toLocaleString("en-US")}</span>
         </div>
       );
     })}

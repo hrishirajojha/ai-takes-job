@@ -31,7 +31,7 @@ export const ShareStep = ({ result, level = 1, hearts = 0, critter = null, level
         </div>
         <div className="flex flex-col gap-3 flex-1 min-w-0">
           <h2 className="font-fred text-[18px] md:text-[26px] whitespace-nowrap lp-small">Show the office</h2>
-          <p className="text-[14px] md:text-[16px] text-[var(--muted)] hidden min-[400px]:block lp-hide">Your card is ready. Who in your team goes first?</p>
+          <p className="text-[14px] md:text-[16px] font-body text-[var(--muted)] hidden min-[400px]:block lp-hide">Your card is ready. Who in your team goes first?</p>
           <button className="pill pill-primary min-h-[52px] !whitespace-normal leading-tight !px-4 !text-[13px] min-[400px]:!text-[14px] md:!text-[17px]" onClick={async () => { document.body.style.pointerEvents = ""; if (canNative) { shared(); if (await onNativeShare()) return; } sfx.click(); setOpen(true); }} data-testid="share-my-game-over-button">
             <Share2 size={20} /> {busy ? "Preparing…" : result.unemployed ? "Share my card" : "Share my game over"}
           </button>
@@ -39,7 +39,7 @@ export const ShareStep = ({ result, level = 1, hearts = 0, critter = null, level
             <button className="pill !px-0 w-12 md:w-auto md:!px-5 lp-icon" aria-label="Back" onClick={() => { sfx.click(); onBack(); }} data-testid="share-back-button"><ArrowLeft size={16} /> <span className="hidden md:inline lp-hide">Back</span></button>
             <button className="pill flex-1 md:flex-none !px-3 !text-[13px] md:!text-[15px] lp-tight" onClick={() => { sfx.click(); onRestart(); }} data-testid="play-again-button"><RotateCcw size={16} /> Play again</button>
           </div>
-          <span className="text-[14px] text-[var(--muted)] lp-hide">For entertainment. Not career advice.</span>
+          <span className="text-[14px] sm:text-[15px] text-[var(--muted)] lp-hide font-body">For entertainment. Not career advice.</span>
         </div>
       </section>
 

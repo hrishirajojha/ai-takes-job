@@ -58,7 +58,7 @@ const BuildBanner = ({ un = false }) => (
     <span className="bg-white rounded-[8px] p-[6px] flex items-center justify-center shrink-0">
       <img src={EMERGENT_LOGO} alt="Emergent" crossOrigin="anonymous" className="h-6 min-[560px]:h-7 w-auto block" data-testid="emergent-logo" />
     </span>
-    <span className="font-fred text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Build a job: make your first app on Emergent" : "Make your first app on Emergent"}</span>
+    <span className="font-body text-[14px] min-[560px]:text-[15px] truncate" data-testid="build-with-ai-text">{un ? "Build a job: make your first app on Emergent" : "Make your first app on Emergent"}</span>
     <ArrowRight size={18} className="shrink-0" />
   </a>
 );
@@ -66,7 +66,7 @@ const BuildBanner = ({ un = false }) => (
 const Tip = ({ label, children }) => (
   <Tooltip>
     <TooltipTrigger asChild>{children}</TooltipTrigger>
-    <TooltipContent>{label}</TooltipContent>
+    <TooltipContent className="font-body text-[14px] sm:text-[15px]">{label}</TooltipContent>
   </Tooltip>
 );
 

@@ -33,14 +33,14 @@ export default function ScanningScreen({ ready, onFinish, quick, retry = false }
       <Caption line={line} fallback={current} testid="scan-current-line" />
       <div className="flex-1" />
       <section className="glass lp-full pointer-events-auto h-[132px] overflow-hidden shrink-0 mx-3 mb-[calc(env(safe-area-inset-bottom,0px)+12px)] md:mx-auto md:w-[480px] px-5 py-4 flex flex-col gap-2 font-bot text-[#BFF6FF]" data-testid="scan-log" aria-hidden="true">
-        <div className="flex items-center justify-between text-[14px] text-[var(--muted)]">
+        <div className="flex items-center justify-between text-[14px] sm:text-[15px] text-[var(--muted)] tnum">
           <span className="font-fred font-semibold text-[var(--cyan)]" data-testid="scan-target-area">Scanning…</span>
           <span>{quick ? "Quick play" : "Full scan"}</span>
         </div>
         <div className="h-2 rounded-full bg-[rgba(255,244,234,.08)] overflow-hidden">
           <div className="h-full rounded-full bg-[var(--cyan)] transition-[width] duration-700" style={{ width: `${Math.min(96, 8 + n * 9)}%` }} />
         </div>
-        {log.slice(-4, -1).map((l, i) => <span key={`${l}-${i}`} className="text-[14px] text-[var(--muted)] opacity-70">{l}</span>)}
+        {log.slice(-4, -1).map((l, i) => <span key={`${l}-${i}`} className="text-[14px] sm:text-[15px] text-[var(--muted)] opacity-80">{l}</span>)}
       </section>
     </Screen>
   );

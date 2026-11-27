@@ -48,7 +48,7 @@ let api = null;
 const noop = () => {};
 export const desk = new Proxy({}, { get: (_, k) => (api && api[k]) || noop });
 
-const fontsReady = () => (document.fonts ? document.fonts.ready.then(() => Promise.all(['32px "Robot World"', '32px "Computer Robot"', '32px "Audiowide"', '700 32px "Exo 2"', '800 32px "Exo 2"'].map((f) => document.fonts.load(f)))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
+const fontsReady = () => (document.fonts ? document.fonts.ready.then(() => Promise.all(['32px "Robot World"', '32px "Computer Robot"', '32px "Audiowide"', '32px "Belgiano Serif"', '32px "Creativo"'].map((f) => document.fonts.load(f)))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (k) => 1 - Math.pow(1 - k, 3);
 const easeBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -474,7 +474,7 @@ export function mountDesk(canvas) {
     label.scale.set(0.9, 0.2, 1); label.position.y = 0.3; label.renderOrder = 9; gi.add(label);
     const drawLabel = (text) => {
       const c2 = lc.getContext("2d"); c2.clearRect(0, 0, 512, 112);
-      let fs = 46; const f = () => { c2.font = `700 ${fs}px "Exo 2", system-ui, sans-serif`; };
+      let fs = 46; const f = () => { c2.font = `400 ${fs}px "Belgiano Serif", Georgia, serif`; };
       f(); while (c2.measureText(text).width > 430 && fs > 22) { fs -= 2; f(); }
       const tw = Math.min(500, c2.measureText(text).width + 56);
       pill(c2, 256 - tw / 2, 14, tw, 84); c2.fillStyle = "rgba(20,14,32,.85)"; c2.fill(); c2.lineWidth = 5; c2.strokeStyle = col; c2.stroke();

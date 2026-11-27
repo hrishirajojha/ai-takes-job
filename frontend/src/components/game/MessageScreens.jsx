@@ -26,7 +26,7 @@ export const NotResumeScreen = ({ message, notJob, reason, onRetry, onBack }) =>
       <Card>
         <h1 className="font-fred font-bold text-[30px] md:text-[34px] text-[var(--accent)] leading-tight" data-testid="not-resume-title">{title}</h1>
         <p className="text-[17px] text-[var(--muted)]" data-testid="not-resume-subtitle">{reason === "no_text" && !message ? "I can't read scanned or image-only PDFs. Try a text PDF, or just type your job title." : message === "HTTP_413" ? "That file is over 8MB. Try a smaller PDF." : message === "RATE_LIMIT" ? "Too many scans from here. Grab a coffee and try again in a minute." : message ? "Your scan hit a snag. Nothing you typed was lost." : notJob ? "The robot couldn't find that job anywhere. Try a real job title." : "Insert a real coin."}</p>
-        {message && <span className="text-[12px] text-[var(--muted)] opacity-70 font-mono" data-testid="error-code">code: {message}</span>}
+        {message && <span className="text-[14px] sm:text-[15px] text-[var(--muted)] opacity-80 tnum" data-testid="error-code">code: {message}</span>}
         <div className="flex gap-3 flex-wrap justify-center">
           {onBack && <button className="pill" onClick={() => { sfx.click(); onBack(); }} data-testid="error-back-button">Start over</button>}
           <button className="pill pill-primary" onClick={() => { sfx.click(); onRetry(); }} data-testid="retry-button"><RotateCcw size={16} /> Try again</button>
