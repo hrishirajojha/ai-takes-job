@@ -97,27 +97,29 @@ const useBubble = (ref, tailRef, who, name) => {
   }, [ref, tailRef, who, name]);
 };
 
-const Karaoke = ({ text }) => {
+const Karaoke = ({ text, live = false }) => {
   const reduced = useReducedMotion();
   const words = useMemo(() => parseWords(text), [text]);
-  const [shown, setShown] = useState(words.length);
+  const [shown, setShown] = useState(live && !reduced ? 0 : words.length);
   useEffect(() => {
     const flat = text.replace(/\*/g, "");
     const total = words.reduce((n, x) => n + x.w.length + 1, 0), cum = [];
     words.reduce((n, x, i) => { cum[i] = n / total; return n + x.w.length + 1; }, 0);
     let raf;
+    if (!live || reduced) { setShown(words.length); return undefined; }
     const loop = () => {
       const v = voiceProgress();
-      if (!reduced && v.text === flat && v.dur) {
+      if (v.text === flat && v.dur) {
         const p = (performance.now() - v.t0) / (v.dur * 1000);
         setShown(cum.filter((c) => c <= p * 1.05 + 0.001).length);
-      } else setShown(words.length);
+        if (p >= 1) return;
+      } else { setShown(words.length); return; }
       raf = requestAnimationFrame(loop);
     };
     loop();
     const stop = setTimeout(() => cancelAnimationFrame(raf), 20000);
     return () => { cancelAnimationFrame(raf); clearTimeout(stop); };
-  }, [text, words, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text, words, reduced, live]); // eslint-disable-line react-hooks/exhaustive-deps
   return words.map((x, i) => (
     <span key={i} className={`kw${i < shown ? " kw-on" : ""}${x.hot ? " text-[var(--accent)]" : ""}`}>{x.w}{i < words.length - 1 ? " " : ""}</span>
   ));
@@ -133,7 +135,7 @@ export const Caption = ({ line, who, text, fallback, testid = "caption", small =
     <div ref={ref} className="bubble-wrap fixed left-0 top-0 z-20 w-max max-w-[min(86vw,420px)] pointer-events-none opacity-0" aria-live="polite">
       <div key={body} className={`caption bubble fade${small ? " caption-sm" : ""}`} data-testid={testid} data-speaker={speaker}>
         <span className="who" data-testid={`${testid}-speaker`}>{name}</span>
-        <span className="cap-text" data-testid={`${testid}-text`} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} /></span>
+        <span className="cap-text" data-testid={`${testid}-text`} data-karaoke={line?.karaoke ? "1" : "0"} data-at={line?.at ? Math.round(line.at) : undefined} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} live={!!line?.karaoke} /></span>
         <span ref={tailRef} className="bubble-tail" aria-hidden="true" />
       </div>
     </div>

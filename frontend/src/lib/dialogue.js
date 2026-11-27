@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { desk } from "./desk3d";
 import { fastStore, sfx, unlockStore } from "./sound";
-import { plain, playVoice, prepareVoices, stopVoice } from "./voice";
+import { plain, preloadVoices, prepareVoices, speak, stopVoice } from "./voice";
 
 const RATES = [1.2, 1.32, 1.26];
 const IDLE_AFTER = 12000, IDLE_MAX = 2;
@@ -16,6 +16,7 @@ let idleCount = 0;
 let lastAct = Date.now();
 let kind = "";
 let skipNow = null;
+let speaking = Promise.resolve();
 
 const emit = () => subs.forEach((f) => f());
 const setLine = (l) => { line = l; emit(); };
@@ -42,17 +43,25 @@ export const fireGag = (l) => {
   if (l.punch) desk.gag("punch", l);
 };
 
-async function playLine(l, my, next) {
-  setLine({ ...l, at: performance.now() });
-  desk.talk(l.who, l.name);
-  fireGag(l);
-  const skipped = new Promise((r) => { skipNow = () => { skipNow = null; r(-1); }; });
-  const d = await Promise.race([playVoice(l, voiceOpts(l)), skipped]);
+// Caption appears once, when its audio starts (or at 700ms with the full text); the line always plays to its end.
+async function playLine(l, my, next, upcoming = []) {
+  const t0 = performance.now();
+  const cut = /—$/.test(plain(l.text).trim()) && !!next;
+  const skipped = new Promise((r) => { skipNow = () => { skipNow = null; r("skip"); }; });
+  const sp = speak(l, { ...voiceOpts(l), cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
+    if (my !== gen) return;
+    setLine({ ...l, karaoke, at: performance.now() });
+    desk.talk(l.who, l.name);
+    fireGag(l);
+  });
+  speaking = sp.then(() => {}, () => {});
+  preloadVoices(upcoming);
+  const r = await Promise.race([sp, skipped]);
+  skipNow = null;
+  if (r === "skip") { stopVoice(); desk.talk(null); return my === gen; }
   if (my !== gen) return false;
-  if (d === -1) { stopVoice(); desk.talk(null); return true; }
-  const cut = /—$/.test(plain(l.text).trim()) && next;
-  const ms = d ? d * 1000 + (cut ? -250 : gap()) : silentMs(l.text) + (cut ? -250 : 0);
-  await hold(Math.max(150, ms));
+  if (!r.played) await hold(Math.max(150, silentMs(l.text) - (performance.now() - t0) + (cut ? -250 : 0)));
+  else if (!cut) await hold(gap());
   if (my !== gen) return false;
   if (cut) stopVoice();
   desk.talk(null);
@@ -83,10 +92,11 @@ async function run(lines, k = "say") {
   const my = ++gen;
   kind = k;
   clearTimeout(idleT);
-  stopVoice();
   queue = lines;
+  await Promise.race([speaking, new Promise((r) => setTimeout(r, 15000))]);
+  if (my !== gen) return false;
   while (queue.length) {
-    if (!(await playLine(queue[0], my, queue[1]))) return false;
+    if (!(await playLine(queue[0], my, queue[1], queue.slice(1, 3)))) return false;
     queue = queue.slice(1);
   }
   if (my !== gen) return false;
@@ -104,9 +114,10 @@ export const dialogue = {
   screen(name, p = {}) {
     pool = { name, ...p };
     idleCount = 0;
+    if (p.intro?.length) prepareVoices(toLines(p.intro));
     prepareVoices(allLines(pool));
     if (p.intro?.length) return run(toLines(p.intro));
-    gen++; queue = []; clearTimeout(idleT); stopVoice(); desk.talk(null);
+    gen++; queue = []; clearTimeout(idleT); desk.talk(null);
     scheduleIdle();
     return Promise.resolve(true);
   },
@@ -131,6 +142,5 @@ const markActive = () => { lastAct = Date.now(); };
 ["pointerdown", "keydown", "touchstart"].forEach((e) => window.addEventListener(e, markActive, { capture: true, passive: true }));
 const INTERACTIVE = "button, a, input, textarea, select, label, [role='button'], [role='dialog']";
 window.addEventListener("pointerdown", (e) => { if (unlockStore.get() && !e.target.closest?.(INTERACTIVE)) dialogue.skip(); });
-window.addEventListener("voice:replay", () => { if (queue.length) run(queue, kind || "say"); });
 
 export const useLine = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => line);

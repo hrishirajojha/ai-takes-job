@@ -4,8 +4,10 @@ let unlocked = false;
 let duck = 1;
 export const setDuck = (v) => { duck = v; };
 export const getCtx = () => ctx;
-let voiceEl = null, voiceSrc = null;
-export const getVoiceEl = () => ({ el: voiceEl, src: voiceSrc });
+// Small pool of voice elements unlocked in the first gesture; each line takes a free one and releases it after "ended".
+const voicePool = [];
+export const takeVoiceEl = () => { const v = voicePool.find((x) => !x.busy); if (v) v.busy = true; return v || null; };
+export const releaseVoiceEl = (v) => { if (v) v.busy = false; };
 
 let fast = (() => { try { return sessionStorage.getItem("dbai-fast") === "1"; } catch { return false; } })();
 const fsubs = new Set();
@@ -42,18 +44,20 @@ const silentWav = () => {
 
 const EVENTS = ["pointerdown", "keydown", "touchstart", "click"];
 const unlock = () => {
-  if (ctx && voiceEl) return;
+  if (ctx && voicePool.length) return;
   EVENTS.forEach((e) => window.removeEventListener(e, unlock, true));
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* unsupported */ }
   try {
     const el = new Audio(silentWav()); el.loop = true; el.setAttribute("playsinline", ""); el.play().catch(() => {});
   } catch { /* no audio element */ }
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-  try {
-    voiceEl = new Audio(); voiceEl.setAttribute("playsinline", ""); voiceEl.preload = "auto";
-    voiceEl.src = silentWav(); voiceEl.play().catch(() => {});
-    voiceSrc = ctx.createMediaElementSource(voiceEl);
-  } catch { voiceEl = null; voiceSrc = null; }
+  for (let i = 0; i < 4; i++) {
+    try {
+      const el = new Audio(); el.setAttribute("playsinline", ""); el.preload = "auto";
+      el.src = silentWav(); el.play().catch(() => {});
+      voicePool.push({ el, src: ctx.createMediaElementSource(el), busy: false });
+    } catch { break; }
+  }
   const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
   src.buffer = b; src.connect(ctx.destination); src.start(0);
   const done = () => setTimeout(() => { unlocked = true; subs.forEach((f) => f()); if (on) window.dispatchEvent(new Event("voice:replay")); }, 0);

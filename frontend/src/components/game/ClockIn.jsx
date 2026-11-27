@@ -1,3 +1,5 @@
+import { preloadVoices } from "../../lib/voice";
+import { LANDING_INTRO } from "../../lib/lines";
 import { useEffect, useRef, useState } from "react";
 import { sfx, unlockAudio } from "../../lib/sound";
 import { music } from "../../lib/music";
@@ -28,6 +30,7 @@ export default function ClockIn({ onDone }) {
     if (done.current) return;
     done.current = true;
     unlockAudio(); sfx.click(); setTimeout(() => sfx.kachunk(), 40);
+    setTimeout(() => preloadVoices(LANDING_INTRO.slice(0, 2).map(([who, text]) => ({ who, text }))), 200);
     music.start();
     desk.wake();
     setTimeout(() => sfx.chime(), 450);

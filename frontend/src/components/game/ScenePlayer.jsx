@@ -4,7 +4,7 @@ import { Caption } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
-import { playVoice, stopVoice } from "../../lib/voice";
+import { preloadVoices, speak, stopVoice } from "../../lib/voice";
 import { fireGag, silentMs, voiceOpts } from "../../lib/dialogue";
 import { fastStore } from "../../lib/sound";
 import { music } from "../../lib/music";
@@ -80,6 +80,7 @@ const ToolTags = ({ tools }) => {
 export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
   const reduced = useReducedMotion();
   const [idx, setIdx] = useState(-1);
+  const [shown, setShown] = useState(null);
   const idxRef = useRef(idx);
   idxRef.current = idx;
   const next = useCallback(() => setIdx((i) => (i < script.length ? i + 1 : i)), [script.length]);
@@ -102,32 +103,35 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     const l = script[idx];
     desk.setHandlers({ onTap: next });
     desk.setShot(l.shot || l.who, 0);
-    desk.talk(l.who, l.name);
     desk.mood(l.mood);
     if (l.act === "pop") desk.popTools();
     if (l.act === "pop1") desk.popOne(l.idx);
     if (l.act === "critters") desk.critterGag();
     if (l.act === "hide") desk.hideTools();
     if (l.act === "land") { desk.landMain(); setTimeout(() => { sfx.thud(); music.sting(); }, reduced ? 0 : 850); }
-    fireGag(l);
     let alive = true, tm;
     const extra = l.coins && !reduced ? 1600 : 0;
     const cut = /—$/.test(l.text.trim()) && idx + 1 < script.length;
     const k = fastStore.get() ? 0.5 : 1;
-    const speak = () => playVoice(l, voiceOpts(l)).then((d) => {
+    const t0 = performance.now();
+    const sp = speak(l, { ...voiceOpts(l), cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
       if (!alive) return;
-      clearTimeout(tm);
-      const ms = d ? d * 1000 + (cut ? -250 : 120 * k) : silentMs(l.text) + (cut ? -250 : 0);
-      tm = setTimeout(next, Math.max(ms, (l.dur || 0) * 1000 * k) + extra * k);
+      setShown({ idx, karaoke, at: performance.now() });
+      desk.talk(l.who, l.name);
+      fireGag(l);
     });
-    speak();
-    const replay = () => speak();
-    window.addEventListener("voice:replay", replay);
-    return () => { alive = false; clearTimeout(tm); stopVoice(); window.removeEventListener("voice:replay", replay); };
+    preloadVoices(script.slice(idx + 1, idx + 3));
+    sp.then((r) => {
+      if (!alive) return;
+      const el = performance.now() - t0;
+      const base = r.played ? (cut ? 0 : 120 * k) : Math.max(0, silentMs(l.text) - el + (cut ? -250 : 0));
+      tm = setTimeout(next, Math.max(base, (l.dur || 0) * 1000 * k - el) + extra * k);
+    });
+    return () => { alive = false; clearTimeout(tm); stopVoice(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
-  const line = useMemo(() => (idx >= 0 && idx < script.length ? { ...script[idx], at: performance.now() } : null), [idx, script]);
+  const line = useMemo(() => (idx >= 0 && idx < script.length && shown?.idx === idx ? { ...script[idx], karaoke: shown.karaoke, at: shown.at } : null), [idx, script, shown]);
   if (idx >= script.length) return null;
   return (
     <>

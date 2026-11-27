@@ -1,19 +1,31 @@
 import axios from "axios";
-import { fastStore, getCtx, getVoiceEl, setDuck, soundStore, unlockStore } from "./sound";
+import { fastStore, getCtx, releaseVoiceEl, setDuck, soundStore, takeVoiceEl, unlockStore } from "./sound";
 import { desk } from "./desk3d";
 import { music } from "./music";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const BASE_RATE = 1.12;
+const READY_MS = 700;
 const clips = new Map();
 export const plain = (t = "") => t.replace(/\*/g, "");
-const key = (l) => `${l.who}|${plain(l.text)}`;
+// Text actually sent to TTS: no emoji/symbols, plain quotes, "&" spoken as "and".
+export const ttsText = (t = "") => plain(t).normalize("NFC")
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+  .replace(/\s*&\s*/g, " and ").replace(/(\p{L})\/(\p{L})/gu, "$1 $2")
+  .replace(/[^\p{L}\p{N}\s.,!?;:'"()\-—…%$€£#+]/gu, " ")
+  .replace(/\s+/g, " ").trim();
+const key = (l) => `${l.who}|${ttsText(l.text)}`;
 let token = 0;
-let graph = null;
+const active = new Set();
 
-// Karaoke timing for the line currently voiced.
+// Karaoke timing for the line currently voiced with word-by-word captions.
 let prog = { text: "", t0: 0, dur: 0 };
 export const voiceProgress = () => prog;
+
+// Per-line audit log (in memory only) for checking sync and cut-offs.
+const log = [];
+if (typeof window !== "undefined") window.__dbaiVoiceLog = log;
+const note = (e) => { log.push(e); if (log.length > 300) log.shift(); return e; };
 
 const fetchClip = (id) => (id ? fetch(`${API}/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)) : Promise.resolve(null));
 
@@ -25,85 +37,146 @@ soundStore.subscribe(() => {
 
 export const prepareVoices = (lines) => {
   if (!soundStore.get()) { pending = [...pending, ...lines].slice(-60); return; }
-  const need = lines.filter((l) => l?.text?.trim() && !clips.has(key(l)));
+  const need = lines.filter((l) => l?.text && ttsText(l.text) && !clips.has(key(l)));
   const uniq = [...new Map(need.map((l) => [key(l), l])).values()];
   for (let s = 0; s < uniq.length; s += 16) {
     const part = uniq.slice(s, s + 16);
-    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ who, text }) => ({ who, text: plain(text) })) }).then((r) => r.data.clips).catch(() => []);
+    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ who, text }) => ({ who, text: ttsText(text) })) }).then((r) => r.data.clips).catch(() => []);
     part.forEach((l, i) => clips.set(key(l), req.then((c) => fetchClip(c[i])).catch(() => null)));
   }
 };
 
-const teardown = () => {
-  if (!graph) return;
-  const { el, url, nodes } = graph;
-  graph = null;
+const idle = () => { if (!active.size) { setDuck(1); desk.setMouth(0); music.duck(false); } };
+const drop = (t) => {
+  if (t.dead) return;
+  t.dead = true;
+  const { el } = t.v;
+  el.onended = null; el.onerror = null; el.oncanplaythrough = null;
   try { el.pause(); } catch { /* noop */ }
-  nodes.forEach((n) => { try { n.disconnect(); } catch { /* noop */ } try { n.stop?.(); } catch { /* noop */ } });
-  if (url) URL.revokeObjectURL(url);
+  t.nodes.forEach((n) => { try { n.disconnect(); } catch { /* noop */ } try { n.stop?.(); } catch { /* noop */ } });
+  if (t.url) URL.revokeObjectURL(t.url);
+  releaseVoiceEl(t.v);
+};
+const release = (t) => {
+  active.delete(t);
+  drop(t);
+  if (prog.t === t) prog = { text: "", t0: 0, dur: 0 };
+  idle();
+};
+
+// Lines loaded into their own audio element ahead of time (next 2 lines), so they're ready when their caption is due.
+const preloaded = new Map();
+const newTake = (line) => {
+  let v = takeVoiceEl();
+  if (!v && preloaded.size) { const [k0, t0] = preloaded.entries().next().value; preloaded.delete(k0); drop(t0); v = takeVoiceEl(); }
+  if (!v) return null;
+  const t = { v, url: null, nodes: [], dead: false };
+  t.ready = Promise.resolve(clips.get(key(line))).then((buf) => (buf && !t.dead ? load(t, buf) : false)).catch(() => false);
+  return t;
+};
+export const preloadVoices = (lines = []) => {
+  if (!soundStore.get() || !unlockStore.get()) { prepareVoices(lines); return; }
+  lines.forEach((l) => {
+    if (!l?.text || !ttsText(l.text)) return;
+    const k = key(l);
+    if (preloaded.has(k)) return;
+    if (!clips.has(k)) prepareVoices([l]);
+    const t = newTake(l);
+    if (t) preloaded.set(k, t);
+  });
 };
 
 export const stopVoice = () => {
   token++;
-  teardown();
+  [...active].forEach((t) => { if (t.entry && t.entry.endedAt == null) t.entry.stoppedAt = Math.round(performance.now() - t.entry.startAt); release(t); });
   prog = { text: "", t0: 0, dur: 0 };
-  setDuck(1); desk.setMouth(0); music.duck(false);
+  idle();
 };
 
-const wait = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
-
+const wait = (ms) => new Promise((r) => setTimeout(() => r("timer"), ms));
 export const speedFactor = () => BASE_RATE * (fastStore.get() ? 2 : 1);
 
-// Plays a line; resolves with its duration in seconds (0 = silent: sound off, locked, failed or slower than 4s).
-export const playVoice = async (line, { rate = 1, robot = false, noInterrupt = false } = {}) => {
-  if (noInterrupt && graph) return 0;
-  stopVoice();
-  const my = token;
-  if (!soundStore.get() || !unlockStore.get() || !line?.text) return 0;
-  if (!clips.has(key(line))) prepareVoices([line]);
-  const buf = await Promise.race([clips.get(key(line)), wait(4000)]);
-  const ctx = getCtx(), { el, src } = getVoiceEl();
-  if (!buf || !ctx || !el || !src || my !== token || !soundStore.get()) return 0;
-  const url = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
-  el.src = url;
-  const pitchy = line.who === "tool";
-  el.preservesPitch = !pitchy; el.mozPreservesPitch = !pitchy; el.webkitPreservesPitch = !pitchy;
-  const r = rate * speedFactor();
-  const ok = await new Promise((res) => {
-    const done = (v) => { el.onloadedmetadata = null; el.onerror = null; res(v); };
-    el.onloadedmetadata = () => done(true); el.onerror = () => done(false);
-    el.load(); setTimeout(() => done(el.readyState >= 1), 3000);
-  });
-  if (!ok || my !== token || !Number.isFinite(el.duration)) { URL.revokeObjectURL(url); return 0; }
-  el.playbackRate = r; el.defaultPlaybackRate = r;
+const load = (t, buf) => new Promise((res) => {
+  const { el } = t.v;
+  t.url = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+  el.oncanplaythrough = () => { el.oncanplaythrough = null; res(true); };
+  el.onerror = () => res(false);
+  el.src = t.url; el.load();
+});
+
+const wire = (t, ctx, robot) => {
   const out = ctx.createGain(); out.gain.value = 0.95;
   const an = ctx.createAnalyser(); an.fftSize = 512;
-  const nodes = [out, an];
+  t.nodes = [t.v.src, out, an];
   if (robot) {
     const dry = ctx.createGain(); dry.gain.value = 0.8;
     const wet = ctx.createGain(); wet.gain.value = 0;
     const lfo = ctx.createOscillator(); lfo.frequency.value = 55;
     const depth = ctx.createGain(); depth.gain.value = 0.35;
     lfo.connect(depth).connect(wet.gain); lfo.start();
-    src.connect(dry).connect(out); src.connect(wet).connect(out);
-    nodes.push(dry, wet, lfo, depth);
-  } else src.connect(out);
+    t.v.src.connect(dry).connect(out); t.v.src.connect(wet).connect(out);
+    t.nodes.push(dry, wet, lfo, depth);
+  } else t.v.src.connect(out);
   out.connect(an).connect(ctx.destination);
-  graph = { el, url, nodes: [src, ...nodes] };
+  return an;
+};
+
+/**
+ * Speaks one line. Calls onShow(karaoke) exactly once, at the moment the caption should appear:
+ * with karaoke=true when audio starts within 700ms, otherwise karaoke=false (full caption).
+ * Resolves { played } once the audio has ended (or, for cut lines, 250ms before its end).
+ */
+export const speak = async (line, { rate = 1, robot = false, cutEarly = false, lateMs = 0 } = {}, onShow = () => {}) => {
+  const my = token;
+  const text = ttsText(line?.text || "");
+  const entry = note({ speaker: line?.name || line?.who, who: line?.who, caption: plain(line?.text || ""), tts: text, voice: line?.who === "bot" ? "robot (filtered)" : line?.who === "tool" ? "critter (pitched)" : "worker (natural)", startAt: performance.now(), renders: 0, karaoke: false, played: false, dur: null, endedAt: null, stoppedAt: null, issue: "" });
+  const show = (k) => { if (entry.renders || my !== token) return; entry.renders++; entry.karaoke = k; onShow(k); };
+  if (!soundStore.get() || !unlockStore.get() || !text) { entry.issue = !soundStore.get() ? "muted" : !unlockStore.get() ? "locked" : "no text"; show(false); return { played: false }; }
+  if (!clips.has(key(line))) prepareVoices([line]);
+  const ctx = getCtx();
+  let t = preloaded.get(key(line));
+  entry.preloaded = !!t;
+  if (t) preloaded.delete(key(line)); else t = ctx && newTake(line);
+  if (!ctx || !t) { entry.issue = "no audio element"; show(false); return { played: false }; }
+  t.entry = entry;
+  active.add(t);
+  const { v } = t, ready = t.ready;
+  let ok = await Promise.race([ready, wait(READY_MS)]);
+  const karaoke = ok === true;
+  if (ok === "timer") { show(false); ok = await Promise.race([ready, wait(Math.max(0, lateMs - READY_MS))]); }
+  if (ok !== true || my !== token || t.dead) { entry.issue = ok === "timer" ? "audio too slow, captions only" : my !== token ? "cancelled" : "audio failed"; release(t); show(false); return { played: false }; }
+  const { el } = v;
+  const pitchy = line.who === "tool";
+  el.preservesPitch = !pitchy; el.mozPreservesPitch = !pitchy; el.webkitPreservesPitch = !pitchy;
+  const r = rate * speedFactor();
+  el.playbackRate = r; el.defaultPlaybackRate = r;
+  const an = wire(t, ctx, robot);
+  const ended = new Promise((res) => { el.onended = () => { entry.endedAt = Math.round(performance.now() - entry.startAt); res("ended"); }; el.onerror = () => res("error"); });
+  setDuck(0.4); music.duck(true);
+  try { await el.play(); } catch { entry.issue = "play() blocked"; release(t); show(false); return { played: false }; }
+  if (my !== token) { release(t); return { played: false }; }
+  const dur = el.duration / r;
+  entry.played = true; entry.dur = Number.isFinite(dur) ? +dur.toFixed(2) : null;
+  if (karaoke) prog = { text: plain(line.text), t0: performance.now(), dur, t };
+  show(karaoke);
   const data = new Uint8Array(an.fftSize);
   const loop = () => {
-    if (my !== token) return;
+    if (!active.has(t)) return;
     an.getByteTimeDomainData(data);
     let sum = 0;
-    for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+    for (let i = 0; i < data.length; i++) { const x = (data[i] - 128) / 128; sum += x * x; }
     desk.setMouth(Math.min(1, Math.sqrt(sum / data.length) * 4));
     requestAnimationFrame(loop);
   };
-  el.onended = () => { if (my === token) { teardown(); setDuck(1); desk.setMouth(0); music.duck(false); prog = { text: "", t0: 0, dur: 0 }; } };
-  setDuck(0.4); music.duck(true);
-  try { await el.play(); } catch { if (my === token) teardown(); return 0; }
-  const dur = el.duration / r;
-  prog = { text: plain(line.text), t0: performance.now(), dur };
   loop();
-  return dur;
+  const safety = Number.isFinite(dur) ? dur * 1000 + 2500 : 20000;
+  if (cutEarly && Number.isFinite(dur)) {
+    ended.then(() => release(t));
+    await Promise.race([ended, wait(Math.max(0, dur * 1000 - 250))]);
+    return { played: true };
+  }
+  const how = await Promise.race([ended, wait(safety)]);
+  if (how !== "ended" && !entry.issue) entry.issue = how === "error" ? "audio error mid-play" : "no ended event (safety timeout)";
+  release(t);
+  return { played: true };
 };

@@ -164,6 +164,37 @@ def wclip(s, n):
     return " ".join(w[:n]).rstrip(",;:-") + ("." if len(w) > n and not re.search(r"[.!?]$", " ".join(w[:n])) else "")
 
 
+def full_line(s) -> str:
+    t = re.sub(r"\s+", " ", str(s or "")).strip()
+    return t if not t or re.search(r"[.!?…—]$", t) else t + "."
+
+
+SHORTEN_PROMPT = """Rewrite each numbered comedy line so it fits its word limit. Keep the joke and meaning.
+Each rewrite must be ONE complete sentence that ends naturally. Never cut a sentence off.
+Reply with JSON only: {"lines": ["rewrite 1", "rewrite 2", ...]} in the same order."""
+
+
+async def shorten_spoken(result: dict):
+    slots = []
+    for t in result.get("tools") or []:
+        slots += [(t, "line", 7), (t, "intro", 8)]
+    for i in range(len(result.get("boss_lines") or [])):
+        slots.append((result["boss_lines"], i, 10))
+    long = [(o, k, n) for o, k, n in slots if len(str(o[k]).split()) > n]
+    if not long:
+        return
+    msg = "\n".join(f"{i + 1}. (max {n} words) {o[k]}" for i, (o, k, n) in enumerate(long))
+    try:
+        got = (extract_json(await llm_once(SHORTEN_PROMPT, msg, 12)) or {}).get("lines") or []
+    except Exception as e:
+        logger.warning("SHORTEN %s", getattr(e, "code", type(e).__name__))
+        return
+    for (o, k, n), new in zip(long, got):
+        new = full_line(new)
+        if new and len(new.split()) <= n + 1:
+            o[k] = new
+
+
 def clip(s, n):
     s = str(s or "").strip()
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
@@ -237,8 +268,8 @@ def sanitize_tools(raw_list, candidates) -> list:
                     "kind": c["kind"],
                     "logo_url": f"/api/logos/{logo}" if logo and (LOGO_DIR / logo).is_file() else "",
                     "task_it_eats": noun_task(r.get("task_it_eats") or c["tasks"][0]),
-                    "threat_score": threat, "days": compute_days(threat), "line": wclip(r.get("line") or "", 7),
-                    "intro": wclip(r.get("intro") or "", 8)})
+                    "threat_score": threat, "days": compute_days(threat), "line": full_line(r.get("line")),
+                    "intro": full_line(r.get("intro"))})
         if len(out) == 3:
             break
     return sorted(out, key=lambda t: t["days"])
@@ -266,7 +297,7 @@ def sanitize(raw: dict, fallback_title: str = "") -> dict:
     while len(rwords) < 5:
         rwords.append(["SYNERGY", "STAKEHOLDERS", "Q3 ROADMAP", "STATUS UPDATE", "PER MY LAST EMAIL"][len(rwords)])
     human = [words(h, 3) for h in (raw.get("human_skills") or []) if str(h).strip()][:3] or ["Reading the room"]
-    lines = [wclip(b, 10) for b in (raw.get("boss_lines") or []) if str(b).strip()][:3]
+    lines = [full_line(b) for b in (raw.get("boss_lines") or []) if str(b).strip()][:3]
     lines += FALLBACK_LINES[len(lines):3]
     tasks = [clip(t, 40) for t in (raw.get("tasks_eaten") or []) if str(t).strip()][:3]
     tasks += FALLBACK_TASKS[len(tasks):3]
@@ -372,7 +403,7 @@ def clean_title(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-async def llm_once(system: str, msg: str) -> str:
+async def llm_once(system: str, msg: str, timeout: float = 0) -> str:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()),
                    system_message=system).with_model("anthropic", "claude-opus-5-5")
 
@@ -385,7 +416,7 @@ async def llm_once(system: str, msg: str) -> str:
                 break
         return "".join(out)
     try:
-        return await asyncio.wait_for(run(), LLM_TIMEOUT)
+        return await asyncio.wait_for(run(), timeout or LLM_TIMEOUT)
     except asyncio.TimeoutError:
         raise StepError("LLM_TIMEOUT")
     except StepError:
@@ -494,6 +525,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         if result["tools"]:
             result["days"] = result["tools"][0]["days"]
             result["replacement_name"] = result["tools"][0]["name"]
+        await shorten_spoken(result)
     result["mode"] = "quick" if quick else "full"
     if not result["is_resume"] or result.get("is_real_job") is False:
         return result
@@ -553,9 +585,19 @@ VOICE_LIMIT, VOICE_WINDOW = 200, 3600
 _voice_usage = {}
 
 
+def tts_clean(text: str) -> str:
+    t = unicodedata.normalize("NFC", str(text or "")).replace("*", "")
+    t = re.sub(r"[\u2018\u2019]", "'", t)
+    t = re.sub(r"[\u201C\u201D]", '"', t)
+    t = re.sub(r"\s*&\s*", " and ", t)
+    t = re.sub(r"(?<=[^\W\d_])/(?=[^\W\d_])", " ", t)
+    t = "".join(c if (c.isalnum() or c.isspace() or c in ".,!?;:'\"()-—…%$€£#+") else " " for c in t)
+    return re.sub(r"\s+", " ", t).strip()[:400]
+
+
 def voice_key(who: str, text: str):
     voice, speed, model, style = VOICES.get(who, VOICES["bot"])
-    text = re.sub(r"\s+", " ", text).strip()[:300]
+    text = tts_clean(text)
     tag = f"{voice}|{speed}|{text}" if model == "tts-1" else f"{model}|{voice}|{style}|{text}"
     return hashlib.sha1(tag.encode()).hexdigest()[:24], voice, speed, model, style, text
 
