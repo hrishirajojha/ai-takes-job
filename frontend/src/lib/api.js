@@ -3,10 +3,9 @@ import axios from "axios";
 export const BACKEND = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND}/api`;
 
-export const analyze = async ({ file, text, jobTitle, initials, teamCode }) => {
+export const analyze = async ({ file, text, jobTitle, teamCode }) => {
   const fd = new FormData();
   if (jobTitle) fd.append("job_title", jobTitle);
-  if (initials) fd.append("initials", initials);
   if (file) fd.append("file", file);
   if (text) fd.append("text", text);
   if (teamCode) fd.append("team_code", teamCode);
@@ -33,11 +32,11 @@ export const tc = (s = "") => { const t = String(s); return t.replace(/\p{L}[\p{
 export const spokenJob = (s = "") => tc(s).replace(/\p{L}[\p{L}&0-9]*/gu, (w) => (/[A-Z].*[A-Z]|^SaaS$/.test(w) ? w : w.toLowerCase()));
 
 export const SAMPLE_SCORES = [
-  { initials: "PLM", job_title: "PLUMBER", days: 9999, sample: true },
-  { initials: "NRS", job_title: "NURSE", days: 8760, sample: true },
-  { initials: "TCH", job_title: "TEACHER", days: 5110, sample: true },
-  { initials: "CHF", job_title: "CHEF", days: 4380, sample: true },
-  { initials: "DEV", job_title: "DEVELOPER", days: 1460, sample: true },
+  { job_title: "PLUMBER", days: 9999, sample: true },
+  { job_title: "NURSE", days: 8760, sample: true },
+  { job_title: "TEACHER", days: 5110, sample: true },
+  { job_title: "CHEF", days: 4380, sample: true },
+  { job_title: "DEVELOPER", days: 1460, sample: true },
 ];
 
 export const padScores = (scores, n = 5) => {
@@ -48,10 +47,10 @@ export const padScores = (scores, n = 5) => {
 
 export const buildRows = (scores, me, limit = 5) => {
   const list = scores.filter((s) => !me || s.id !== me.score_id).map((s) => ({ ...s, me: false }));
-  if (me) list.push({ id: me.score_id, initials: me.initials, job_title: me.job_title, days: me.days, me: true });
+  if (me) list.push({ id: me.score_id, job_title: me.job_title, days: me.days, me: true });
   list.sort((a, b) => b.days - a.days);
   const shown = list.slice(0, limit).map((r, i) => ({ ...r, rank: i }));
-  if (me && !shown.some((r) => r.me)) shown.push({ initials: me.initials, job_title: me.job_title, days: me.days, me: true, sep: true, rank: Math.max(limit, (me.rank || limit + 1) - 1) });
+  if (me && !shown.some((r) => r.me)) shown.push({ job_title: me.job_title, days: me.days, me: true, sep: true, rank: Math.max(limit, (me.rank || limit + 1) - 1) });
   return shown;
 };
 

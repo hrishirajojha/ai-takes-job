@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Toaster } from "./components/ui/sonner";
 import TitleScreen from "./components/game/TitleScreen";
-import InitialsScreen from "./components/game/InitialsScreen";
 import ScanningScreen from "./components/game/ScanningScreen";
 import RevealScreen, { buildScript, resultIntro, sceneTools } from "./components/game/RevealScreen";
 import { dialogue } from "./lib/dialogue";
@@ -9,7 +8,7 @@ import ClockIn, { clockedIn } from "./components/game/ClockIn";
 import { music } from "./lib/music";
 import { unlockStore } from "./lib/sound";
 
-const MUSIC_FOR = { title: "lofi", initials: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
+const MUSIC_FOR = { title: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
 import { prepareVoices } from "./lib/voice";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
@@ -29,7 +28,6 @@ export default function App() {
   const [team, setTeam] = useState(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [pending, setPending] = useState(null);
-  const [initials, setInitials] = useState("YOU");
   const [titleMode, setTitleMode] = useState("quick");
   const [scene, setScene] = useState({});
   const [clocked, setClocked] = useState(clockedIn);
@@ -44,15 +42,13 @@ export default function App() {
   }, [loadScores]);
   useEffect(() => { window.scrollTo(0, 0); }, [phase]);
 
-  const insert = (payload) => { setPending(payload); setTitleMode(payload.jobTitle ? "quick" : "full"); setPhase("initials"); };
 
   const soft = (code, fn) => { try { const p = fn(); if (p?.catch) p.catch((e) => console.warn(`[dbai] ${code}`, e)); } catch (e) { console.warn(`[dbai] ${code}`, e); } };
   const [isRetry, setIsRetry] = useState(false);
-  const start = async (ini, retry = false) => {
+  const start = async (payload, retry = false) => {
     setIsRetry(retry);
-    const payload = { ...pending, initials: ini };
     setPending(payload);
-    setInitials(ini);
+    setTitleMode(payload.jobTitle ? "quick" : "full");
     setResult(null);
     setErrMsg(null);
     setPhase("scanning");
@@ -93,14 +89,13 @@ export default function App() {
     <div className="App">
       <DeskScene {...scene} />
       {!clocked && <ClockIn onDone={() => setClocked(true)} />}
-      {phase === "title" && clocked && <TitleScreen key={titleMode} scores={scores} team={team} onStart={insert} onOverload={overload} initialMode={titleMode} />}
-      {phase === "initials" && <InitialsScreen initial={initials} onDone={start} onBack={() => setPhase("title")} />}
+      {phase === "title" && clocked && <TitleScreen key={titleMode} scores={scores} team={team} onStart={(p) => start(p)} onOverload={overload} initialMode={titleMode} />}
       {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} retry={isRetry} />}
       {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => setPhase("powerups")} onFullScan={fullScan} />}
       {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
       {phase === "notresume" && <NotResumeScreen reason={result?.reason} onRetry={restart} />}
       {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
-      {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending?.initials || initials, true)} onBack={restart} />}
+      {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending, true)} onBack={restart} />}
       {phase === "overload" && <OverloadScreen onRetry={restart} />}
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} team={team} onCreated={onTeamCreated} />
       <Toaster position="top-center" toastOptions={{ style: { fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, fontSize: 15, background: "rgba(30,24,44,.92)", color: "#FFF4EA", border: "1px solid rgba(255,244,234,.2)", borderRadius: 18 } }} />

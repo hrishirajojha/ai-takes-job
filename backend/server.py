@@ -67,7 +67,6 @@ class BaseDocument(BaseModel):
 
 
 class Score(BaseDocument):
-    initials: str
     job_title: str
     days: int
     mode: str = "full"
@@ -104,7 +103,6 @@ You read a person's resume and respond with JSON ONLY. No prose, no markdown fen
 Return exactly this shape:
 {
   "is_resume": true or false,
-  "initials": "3 uppercase letters from their name, else 'YOU'",
   "job_title": "their current or most recent title, short (max 28 chars)",
   "automation_score": 0-100 integer (how much of this job's day-to-day tasks current AI can realistically do today),
   "replacement_name": "a funny fake AI product named after their job, e.g. CampaignGPT Pro v7.2 (max 24 chars)",
@@ -130,7 +128,6 @@ QUICK_PROMPT = SYSTEM_PROMPT.split("Return exactly this shape:")[0].replace(
 {
   "is_real_job": true or false (false if it is not a real job title, is gibberish, a joke, or is offensive),
   "is_resume": true,
-  "initials": "YOU",
   "job_title": "cleaned, standard version of what they typed: fix typos, Title Case, max 30 chars",
   "automation_score": 0-100 integer (how much of this job's typical day-to-day tasks current AI can realistically do today),
   "replacement_name": "a funny fake AI product named after the job, e.g. CampaignGPT Pro v7.2 (max 24 chars)",
@@ -280,9 +277,6 @@ def sanitize(raw: dict, fallback_title: str = "") -> dict:
         return {"is_resume": True, "is_real_job": False}
     if not raw.get("is_resume"):
         return {"is_resume": False}
-    initials = re.sub(r"[^A-Z]", "", str(raw.get("initials", "")).upper())[:3]
-    if len(initials) != 3 or initials == "YOU":
-        initials = friendly_initials()
     try:
         score = max(0, min(100, int(float(raw.get("automation_score", 50)))))
     except (TypeError, ValueError):
@@ -303,7 +297,6 @@ def sanitize(raw: dict, fallback_title: str = "") -> dict:
     tasks += FALLBACK_TASKS[len(tasks):3]
     return {
         "is_resume": True,
-        "initials": initials,
         "job_title": fix_acronyms(clip(fallback_title, 60)) if fallback_title else fix_acronyms(clip(clean_title(raw.get("job_title")) or "Professional", 40)),
         "automation_score": score,
         "replacement_name": clip(raw.get("replacement_name") or "JobGPT Pro v7.2", 24).upper(),
@@ -322,7 +315,6 @@ class StepError(Exception):
         self.code = code
 
 
-FRIENDLY_INITIALS = ["KIT", "ACE", "MOO", "ZIP", "BOB", "JAM", "SKY", "FOX", "OWL", "PIP", "DOT", "RAY", "BEE", "GUS", "LOU", "MAX", "SAM", "TIX", "YAK", "ZED"]
 
 
 UNEMPLOYED_RE = re.compile(r"\b(?:unemployed|jobless|between jobs|job ?seeker|job ?seeking|looking for (?:a )?(?:work|job|new job|opportunit\w*)|"
@@ -347,7 +339,7 @@ def is_unemployed(text: str) -> bool:
     return bool(UNEMPLOYED_RE.search(unicodedata.normalize("NFC", text or "")))
 
 
-async def unemployed_result(content: str, quick: bool, typed: str, initials: Optional[str]) -> dict:
+async def unemployed_result(content: str, quick: bool, typed: str) -> dict:
     pups = GENERIC_HIRE_PUPS
     if not quick:
         try:
@@ -357,10 +349,8 @@ async def unemployed_result(content: str, quick: bool, typed: str, initials: Opt
             pups = got + GENERIC_HIRE_PUPS[len(got):3]
         except Exception as e:
             logger.warning("HIRE_PUPS %s", getattr(e, "code", type(e).__name__))
-    picked = re.sub(r"[^A-Z]", "", (initials or "").upper())[:3]
     return {"is_resume": True, "unemployed": True, "mode": "quick" if quick else "full", "days": None,
             "job_title": fix_acronyms(clip(typed, 60)) if typed else "Job seeker",
-            "initials": picked if len(picked) == 3 and picked != "YOU" else friendly_initials(),
             "power_ups": [dict(p) for p in pups], "tools": [], "human_skills": [], "score_id": None, "rank": None, "team_code": None}
 
 
@@ -393,8 +383,6 @@ def fix_acronyms(s: str) -> str:
     return re.sub(r"[^\W\d_](?:[^\W_]|&)*", word, str(s or ""))
 
 
-def friendly_initials() -> str:
-    return random.choice(FRIENDLY_INITIALS)
 
 
 def clean_title(s: str) -> str:
@@ -464,7 +452,7 @@ async def root():
 @api.post("/analyze")
 async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] = Form(None),
                   team_code: Optional[str] = Form(None), job_title: Optional[str] = Form(None),
-                  initials: Optional[str] = Form(None), request: Request = None):
+                  request: Request = None):
     if not scan_allowed(client_ip(request)):
         logger.warning("RATE_LIMIT analyze")
         raise HTTPException(429, {"code": "RATE_LIMIT"})
@@ -491,7 +479,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         return {"is_resume": False, "reason": "no_text" if file is not None else "too_short", "mode": "full"}
     if is_unemployed(content if quick else content[:1200]):
         try:
-            return await unemployed_result(content, quick, clean_title(job_title) if quick else "", initials)
+            return await unemployed_result(content, quick, clean_title(job_title) if quick else "")
         finally:
             content = None
     try:
@@ -529,18 +517,16 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     result["mode"] = "quick" if quick else "full"
     if not result["is_resume"] or result.get("is_real_job") is False:
         return result
-    picked = re.sub(r"[^A-Z]", "", (initials or "").upper())[:3]
-    result["initials"] = picked if len(picked) == 3 and picked != "YOU" else friendly_initials()
     result["score_id"], result["rank"], result["team_code"] = None, None, None
     try:
         code = (team_code or "").strip().upper() or None
         if code and not await db.teams.find_one({"code": code}):
             code = None
         cap = sum(int(p.get("days_bonus") or (120, 180, 240)[i % 3]) for i, p in enumerate(result.get("power_ups", [])))
-        if not (re.fullmatch(r"[A-Z]{3}", result["initials"]) and result["mode"] in ("quick", "full")
+        if not (result["mode"] in ("quick", "full")
                 and isinstance(result["days"], int) and 0 < result["days"] <= 20000 and 0 < len(result["job_title"]) <= 60):
             raise ValueError("invalid score")
-        score = Score(initials=result["initials"], job_title=result["job_title"], days=result["days"],
+        score = Score(job_title=result["job_title"], days=result["days"],
                       mode=result["mode"], team_code=code, base_days=result["days"], bonus_cap=cap, created_at=now_iso())
         res = await db.scores.insert_one(score.to_mongo())
         result["score_id"] = str(res.inserted_id)
@@ -553,7 +539,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
 
 async def top_scores(query: dict, limit: int):
     cur = db.scores.find(query).sort([("days", -1), ("created_at", 1)]).limit(limit)
-    return [Score.from_mongo(d).model_dump(include={"id", "initials", "job_title", "days", "mode", "created_at"}) for d in await cur.to_list(limit)]
+    return [Score.from_mongo(d).model_dump(include={"id", "job_title", "days", "mode", "created_at"}) for d in await cur.to_list(limit)]
 
 
 @api.get("/leaderboard")
@@ -718,7 +704,7 @@ BOSS = ['.......RR.......', '.......KK.......', '...KKKKKKKKKK...', '..KLLLLLLLL
         '..KLLLLLLLLLLK..', '...KKKKKKKKKK...', '.....KLLLLK.....', '..KKKLLLLLLKKK..', '.KLLLLLLLLLLLLK.',
         '.KKKKKKKKKKKKKK.']
 BOSS_COL = {"L": "#C2C3C7", "K": "#1D2B53", "R": "#FF004D", "G": "#00E436"}
-SAMPLE_ROWS = [("PRI", "DESIGN", 1204), ("RAJ", "SALES", 880), ("MEG", "HR", 655), ("TOM", "FINANCE", 412)]
+SAMPLE_ROWS = [("Designer", 1204), ("Sales Rep", 880), ("HR Manager", 655), ("Accountant", 412)]
 
 
 def fr(size, w=600):
@@ -775,19 +761,18 @@ def render_og(rows, team_name: Optional[str], host: str) -> bytes:
     if team_name:
         d.text((x1 - d.textlength(clip(team_name, 22), font=nu(20)), 56), clip(team_name, 22), font=nu(20), fill="#CFC3DD")
     hy = 108
-    for cx, lbl in [(14, "RANK"), (94, "NAME"), (184, "JOB")]:
+    for cx, lbl in [(14, "RANK"), (94, "JOB")]:
         d.text((x0 + cx, hy), lbl, font=nu(17), fill="#CFC3DD")
     d.text((x1 - 14 - d.textlength("DAYS", font=nu(17)), hy), "DAYS", font=nu(17), fill="#CFC3DD")
     ranks = ["1st", "2nd", "3rd", "4th", "5th"]
     ry = hy + 34
-    for i, (ini, job, days) in enumerate(rows[:5]):
-        me = ini == "YOU" and job == "???"
+    for i, (job, days) in enumerate(rows[:5]):
+        me = job == "???"
         if me or i % 2 == 0:
             d.rounded_rectangle([x0, ry - 6, x1, ry + 44], radius=16, fill="#FFB067" if me else "#1F1A2B")
         col = "#2A1608" if me else "#FFF4EA"
         d.text((x0 + 14, ry), ranks[i], font=fr(28), fill=col if me else ("#FFB067" if i == 0 else "#CFC3DD"))
-        d.text((x0 + 94, ry), ini, font=fr(28), fill=col)
-        d.text((x0 + 184, ry + 2), clip(title_case(job), 18), font=nu(26), fill=col)
+        d.text((x0 + 94, ry + 2), clip(title_case(job), 26), font=nu(26), fill=col)
         ds = f"{days:,}" if isinstance(days, int) else str(days)
         d.text((x1 - 14 - d.textlength(ds, font=fr(28)), ry), ds, font=fr(28), fill=col)
         ry += 58
@@ -804,15 +789,15 @@ def req_host(request: Request) -> str:
 
 @api.get("/og/default.png")
 async def og_default(request: Request):
-    return Response(render_og(SAMPLE_ROWS + [("YOU", "???", "????")], None, req_host(request)), media_type="image/png",
+    return Response(render_og(SAMPLE_ROWS + [("???", "????")], None, req_host(request)), media_type="image/png",
                     headers={"Cache-Control": "public, max-age=3600"})
 
 
 @api.get("/og/team/{code}.png")
 async def og_team(code: str, request: Request):
     t = await get_team_or_404(code)
-    rows = [(s["initials"], s["job_title"], s["days"]) for s in await top_scores({"team_code": t.code}, 5)]
-    rows = rows or [("YOU", "???", "????")]
+    rows = [(s["job_title"], s["days"]) for s in await top_scores({"team_code": t.code}, 5)]
+    rows = rows or [("???", "????")]
     return Response(render_og(rows, t.name, req_host(request)), media_type="image/png", headers={"Cache-Control": "public, max-age=300"})
 
 
@@ -855,8 +840,7 @@ async def startup():
     await db.scores.create_index([("days", -1)])
     await db.scores.create_index("team_code")
     await db.teams.create_index("code", unique=True)
-    async for d in db.scores.find({"initials": "YOU"}, {"_id": 1}):
-        await db.scores.update_one({"_id": d["_id"]}, {"$set": {"initials": friendly_initials()}})
+    await db.scores.update_many({"initials": {"$exists": True}}, {"$unset": {"initials": ""}})
 
 
 @app.on_event("shutdown")

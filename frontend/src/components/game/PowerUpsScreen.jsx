@@ -69,7 +69,7 @@ export default function PowerUpsScreen({ result, team, globalScores, onTeam, onR
   const levelled = picked.length && !un ? { from: result.days, to: total } : null;
   const [rank, setRank] = useState(result.rank);
   const host = appHost();
-  const me = { score_id: result.score_id, initials: result.initials, job_title: result.job_title, days: total, rank };
+  const me = { score_id: result.score_id, job_title: result.job_title, days: total, rank };
   const rows = team ? buildRows(team.scores, un ? null : me) : buildRows(padScores(globalScores.filter((x) => x.id !== result.score_id), 5), un ? null : me);
   const link = shareUrl(team?.code);
   const msg = un ? `AI can't take my job. I don't have one. Hireability: Lv ${level}. Your turn: ${link}` : `Game over. Continue? ${levelled ? `${result.days} days, levelled up to ${total}` : result.days} days before ${result.replacement_name} takes my job as ${tc(result.job_title)}. Can you last longer? ${link}`;

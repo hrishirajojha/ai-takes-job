@@ -133,7 +133,7 @@ export const Caption = ({ line, who, text, fallback, testid = "caption", small =
   if (!body) return null;
   return (
     <div ref={ref} className="bubble-wrap fixed left-0 top-0 z-20 w-max max-w-[min(86vw,420px)] pointer-events-none opacity-0" aria-live="polite">
-      <div key={body} className={`caption bubble fade${small ? " caption-sm" : ""}`} data-testid={testid} data-speaker={speaker}>
+      <div key={body.replace(/\*/g, "")} className={`caption bubble fade${small ? " caption-sm" : ""}`} data-testid={testid} data-speaker={speaker}>
         <span className="who" data-testid={`${testid}-speaker`}>{name}</span>
         <span className="cap-text" data-testid={`${testid}-text`} data-karaoke={line?.karaoke ? "1" : "0"} data-at={line?.at ? Math.round(line.at) : undefined} aria-label={body.replace(/\*/g, "")}><Karaoke text={body} live={!!line?.karaoke} /></span>
         <span ref={tailRef} className="bubble-tail" aria-hidden="true" />

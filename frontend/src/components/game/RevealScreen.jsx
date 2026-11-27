@@ -29,7 +29,24 @@ const INTRO = {
   headset: (n, e) => `${n}! I answer your *${e}.*`,
   brackets: (n, e) => `${n}! I code your *${e}.*`,
 };
-const critterIntro = (x, i) => x.intro || (INTRO[x.kind] || INTRO.bubble)(x.name, lc(x.task_it_eats || "work"), i);
+const DAY_INTROS = [
+  (n, e, d) => `${n}! I take your ${e} in *${d} days.*`,
+  (n, e, d) => `${n}! Your ${e}, gone in *${d} days.*`,
+  (n, e, d) => `${n}! Your ${e}? *${d} days.* Tops.`,
+];
+// Lines that must say a number: built only from a computed days value, and rebuilt if the number is missing.
+const daysOf = (x, r) => {
+  if (Number.isFinite(x?.days) && x.days > 0) return x.days;
+  console.warn("[dbai] DAYS_MISSING", x?.name);
+  return r.days;
+};
+const withDays = (build, d, fallback) => {
+  const text = build(Number(d).toLocaleString("en-US"));
+  if (/\d/.test(text)) return text;
+  console.warn("[dbai] DAYS_MISSING rebuild");
+  return build(Number(fallback).toLocaleString("en-US"));
+};
+const critterIntro = (x, i, r) => withDays((d) => DAY_INTROS[i % 3](x.name, lc(x.task_it_eats || "work"), d), daysOf(x, r), r.days);
 
 const unemployedScript = () => {
   const you = (text, o = {}) => ({ who: "you", name: "You", text, ...o });
@@ -59,12 +76,12 @@ export const buildScript = (r) => {
     you("Rude—", { gag: "snap" }),
     t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { shot: "tools", sfx: "badum", dur: 1.1 }) : null,
     ...t.flatMap((x, i) => [
-      { who: "tool", name: x.name, idx: i, text: critterIntro(x, i), act: "pop1", shot: "tools", dur: 1.4 },
+      { who: "tool", name: x.name, idx: i, text: critterIntro(x, i, r), act: "pop1", shot: "tools", dur: 1.4 },
       i < t.length - 1 ? { shot: "tools", ...[you("Who invited you?"), you("That's *my* job.", { gag: "snap" }), ai("My *cousins.*", { gag: "happy" })][(i + r.days) % 3] } : null,
     ]),
     main
-      ? { who: "tool", name: main.name, idx: 0, text: `*${days} days.* Bye!`, act: "land", sfx: "kaching", gag: "punch highfive facepalm", dur: 2.6 }
-      : ai(`*${days} days.* Bye!`, { sfx: "kaching", gag: "punch happy facepalm", dur: 2.2 }),
+      ? { who: "tool", name: main.name, idx: 0, text: withDays((d) => `${main.name}. *${d} days.* Then… bye!`, daysOf(main, r), r.days), act: "land", sfx: "kaching", gag: "punch highfive facepalm", dur: 2.6 }
+      : ai(`*${days} days.* Then… bye!`, { sfx: "kaching", gag: "punch happy facepalm", dur: 2.2 }),
     you("Can I appeal?", { gag: "snap" }),
     ai("*No.*", { gag: "sip punch", sfx: "badum", dur: 1.4 }),
   ].filter((l) => l && l.text);
@@ -164,7 +181,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
 
   return (
     <Screen testid="reveal-screen">
-      <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline-block truncate max-w-[30vw] align-middle" data-testid="reveal-hud-player">{result.initials} · {tc(result.job_title)}</span>} />
+      <TopBar testid="reveal-hud" extra={window.innerWidth < 640 ? null : <span className="font-fred text-[14px] text-[var(--muted)] hidden sm:inline-block truncate max-w-[30vw] align-middle" data-testid="reveal-hud-player">{tc(result.job_title)}</span>} />
       {done && <div ref={capRef} className="lp-capfix h-[64px] sm:h-[72px] shrink-0" aria-hidden="true" />}
       {done && <Caption small line={line} fallback="Rounding down. Sorry." testid="result-caption" />}
       <div className="flex-1" />

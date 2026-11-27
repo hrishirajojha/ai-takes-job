@@ -34,7 +34,7 @@ export const TeamDialog = ({ open, onOpenChange, team, onCreated }) => {
       <DialogContent data-testid="team-dialog" className="glass !rounded-[28px] text-[var(--fg)] max-w-[560px] w-[calc(100%-24px)] p-5 md:p-7 [&>button]:text-[var(--fg)]">
         <DialogTitle className="font-fred font-semibold text-[24px]">Challenge your team</DialogTitle>
         <DialogDescription className="text-[16px] text-[var(--muted)]">
-          Make a team code. Everyone who plays from your link joins your office hi-score table. We only keep initials, job title and days.
+          Make a team code. Everyone who plays from your link joins your office hi-score table. We only keep job title and days.
         </DialogDescription>
         {!team ? (
           <div className="flex flex-col gap-3 mt-2">

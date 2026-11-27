@@ -23,7 +23,6 @@ export const TYPING = [
 export const PAPER = [[["bot", "Ooh. *Paperwork.*", { gag: "happy" }]]];
 
 export const INITIALS = [
-  [["you", "Real initials?"], ["bot", "I *know* them.", { gag: "happy" }]],
   [["you", "Can I put BOB?"], ["bot", "Are you Bob?"], ["you", "…*No.*", { gag: "facepalm" }]],
   [["bot", "Most people pick something rude."], ["you", "I'm a *professional.*"]],
 ];

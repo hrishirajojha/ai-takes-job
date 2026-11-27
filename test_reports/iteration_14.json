@@ -1,0 +1,134 @@
+{
+  "summary": "Voice/caption sync audit (iteration 17 request; last report on disk was iteration_13). Backend: 5/5 pytest pass (voice batch cleans 'Café & bar 🎨 “quotes”' to the same clip id as 'Café and bar \"quotes\"'; mp3 200 audio/mpeg; bad key 404; Quick Play 'Video Editor' tools[].line, tools[].intro and boss_lines all end with . ! ? … or —). Frontend, desktop 1440x900, 4 browser runs: Flow 1 Quick Play 'Video Editor' with lamp intro, 36 voiced lines. Flow 2 Full Scan resume.pdf with dbai-clocked=1, 36 lines. Unemployed Quick Play + mute. 502 LLM_TIMEOUT + retry. Passing: every logged line has renders==1. No caption ever switched from full text to word-by-word (no data-karaoke change, no full-then-partial kw). Every data-karaoke='0' caption had all span.kw as kw-on on first render. Each speaker gets the right voice (you=worker natural/ash, bot=robot filtered/sage, tool=critter pitched/fable). No line was silent without a logged reason. The critter chorus '…Wrong desk.' played to the end. The retry line 'My bad. Running it back.' played and the flow reached the reveal. Mute gives issue 'muted', karaoke 0, renders 1, and dialogue keeps going. '—' lines (Rude—, 'That's kind of the problem—') were cut as designed. Bugs found: (1) the TitleScreen 7s start timer navigates away mid-dialogue, cutting 'I'm a <job>.' and dropping 'Oh. I've read about you.'. Reproduced in 3/3 Quick Plays. (2) Some captions still render twice: the fallback caption is plain text but the intro line has *markup*, so the bubble remounts with the same sentence. Seen on the share step ('Go on. Tell the office.', with the speaker label switching from The AI to the critter) and on unemployed power-ups ('Each one levels you up.'). (3) After stopVoice(), speak() does not resolve until its safety timer fires, which gives about 2.8s of dead air before the next screen's intro. (4) Safety timer is wall-clock (dur+2.5s). In this headless env playback runs at about 0.54x real time (probe: a 1.51s clip took 2.79s), so every line with audio longer than about 2.5s logs 'no ended event (safety timeout)' and gets paused before its end. Probably env-only, but it breaks the guarantee that every line plays to its last word on CPU-starved devices.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "server startup", "issue": "backend.err.log has historical KeyError: 'EMERGENT_LLM_KEY' on some reloads, and the key is not in backend/.env (os.environ['EMERGENT_LLM_KEY'] at server.py:39). The current process is healthy and analyze/TTS work, so the key comes from the process env. Confirm it is set in deployment."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "TitleScreen.submit (TitleScreen.jsx:107-109)", "issue": "setTimeout(start, 7000) calls onStart regardless of dialogue state. That unmounts the title screen and dialogue.stop() cuts the line playing at that moment. Flow 1: 'I'm a video editor.' had played 7.5s with audio and was stopped (stoppedAt 7500); 'Oh. I've read about you.' was never spoken. Unemployed: 'Oh. I've read about you.' stopped at 1.9s. Retry run: same line stopped at 0.9s with renders 0, so it was never shown. run() first waits up to 15s for the previous line (`speaking`), so 7s is often not enough. Nothing was tapped in any of these.", "selector": "[data-testid='quick-play-start-button']", "priority": "HIGH"},
+      {"component": "Caption fallback vs intro markup (ShareStep.jsx:26, PowerUpStep.jsx:119)", "issue": "The caption renders twice. The fallback 'Go on. Tell the office.' (speaker The AI) shows first. When the intro line 'Go on. Tell the *office.*' (speaker = critter) starts, body !== fallback because of the asterisks, so the <div key={body}> remounts: the same sentence fades in again with a different speaker label. Seen in Flow 1 and Flow 2. Same pattern with unemployed 'Each one levels you up.' vs 'Each one levels you *up.*'. 'Take these. Quick.' has no markup and correctly rendered once. Fix: use the same text and speaker as the intro for the fallback, key the bubble on plain(body), or hide the fallback while an intro is pending.", "selector": "[data-testid='share-caption-text'], [data-testid='powerup-caption-text']", "priority": "HIGH"},
+      {"component": "voice.js speak() after stopVoice()", "issue": "release()/drop() sets el.onended=null, so the `ended` promise never settles. speak() then waits on Promise.race([ended, wait(safety)]) until dur*1000+2500 (or 20s if the duration is unknown). dialogue.run() awaits `speaking` (capped at 15s) before the next screen's intro. Measured: after 'next' stopped '+340 days. Fine.', the share intro started 2.8s later in both flows. Also, when the safety timer fires on an already-stopped take, the log issue is overwritten to 'no ended event (safety timeout)' even though stoppedAt was set by the user. Fix: resolve a stored resolver inside drop(), and do not set issue when entry.stoppedAt != null.", "selector": "n/a", "priority": "MEDIUM"},
+      {"component": "voice.js safety timeout", "issue": "safety = dur*1000+2500 measured on the wall clock. In this headless env media playback runs slower than real time (probe: plain HTMLAudio 1.512s clip took 2.792s from play() to ended). So every line with audio longer than about 2.5s was paused before 'ended': Flow 1 7 lines, Flow 2 8 lines, for example 'Final_v7_REAL_final.mp4 is not a naming convention.', 'Okay. Marketing Mix Modeling. I'm in.'. To keep 'plays to the last word' on slow devices, base the safety on progress: at the deadline, if !el.ended and el.currentTime is still advancing, extend; give up only if currentTime stalls for more than 2s.", "selector": "n/a", "priority": "MEDIUM"},
+      {"component": "TitleScreen article()", "issue": "Typing 'unemployed' makes the worker say 'I'm an unemployed.'. Special-case unemployed titles ('I'm unemployed.').", "selector": "n/a", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Returning session (dbai-clocked=1)", "issue": "Landing intro lines 0-3 play captions-only with issue 'locked' because there has been no gesture yet. After the first tap unlocks audio, the intro is not replayed (voice:replay dispatched but no replay entry logged). Minor: those 4 lines are never voiced for returning users.", "affected_selectors": ["[data-testid='title-caption-text']"]}
+    ],
+    "design_issues": [
+      {"screen": "Result card", "issues": ["Fallback 'Rounding down. Sorry.' flashes about 1.4s before the voiced '826 days. Okay. Fine.' replaces it: two different captions back to back."]}
+    ]
+  },
+  "per_line_tables": {
+    "legend": "full: Y=ended event fired; CUT-OK='—' line; USER=stopped by user action (continue/next/mute); SAFETY=paused by wall-clock safety before ended (env slow playback); NAV=cut by app navigation (bug); CAP=audio too slow, captions only (env). once: Y=renders 1 and one DOM caption; TWICE=same sentence re-mounted.",
+    "flow1_quick_play_video_editor": [
+      "0|The new hire|robot|CAP|Y|audio too slow",
+      "1|You|worker|Y (late audio, k0)|Y|-",
+      "2|The new hire|robot|Y|Y|-",
+      "3|The new hire|robot|Y|Y|-",
+      "4|You 'I'm a video editor.'|worker|NAV (stoppedAt 7500)|Y|7s start timer",
+      "-|The new hire 'Oh. I've read about you.'|robot|NEVER PLAYED|-|dropped by 7s timer",
+      "5|The AI 'Three letters. For the hi-scores.'|robot|Y|Y|-",
+      "6|The AI 'Looking up your job.'|robot|CAP|Y|-",
+      "7|You 'It's a real job.'|worker|Y|Y|-",
+      "8|The AI 'For now.'|robot|Y|Y|-",
+      "9|The AI 'Done. Brace yourself.'|robot|CAP|Y|-",
+      "10|You 'Okay. Scan me.'|worker|Y|Y|-",
+      "11|The AI 'Done.'|robot|Y|Y|-",
+      "12|The AI 'Final_v7_REAL_final.mp4 is not a naming convention.'|robot|SAFETY|Y|tts 'Final v7 REAL final.mp4'",
+      "13|You 'Rude—'|worker|CUT-OK|Y|-",
+      "14|The AI 'Meet your replacements.'|robot|Y|Y|-",
+      "15|Descript intro|critter|Y|Y|-",
+      "16|You 'That's my job.'|worker|SAFETY|Y|-",
+      "17|OpusClip intro|critter|Y|Y|-",
+      "18|The AI 'My cousins.'|robot|Y|Y|-",
+      "19|Runway intro|critter|Y|Y|-",
+      "20|Descript '826 days. Bye!'|critter|Y|Y|-",
+      "21|You 'Can I appeal?'|worker|Y|Y|-",
+      "22|The AI 'No.'|robot|Y|Y|-",
+      "23|You '826 days. Okay. Fine.'|worker|SAFETY|Y|-",
+      "24|The AI 'Want power-ups?'|robot|Y|Y|-",
+      "25|The AI 'Take these. Quick.'|robot|CAP|Y (fallback same element)|-",
+      "26|The AI 'Before I change my mind.'|robot|Y|Y|-",
+      "27|You 'Davinci Resolve. Easy. Probably.'|worker|SAFETY|Y|-",
+      "28|The AI '+150 days. Fine.'|robot|Y|Y|-",
+      "29|Descript 'Hey, that's my thing!'|critter|Y|Y|-",
+      "30|You 'AI-Assisted Edit. Easy. Probably.'|worker|SAFETY|Y|-",
+      "31|The AI '+220 days. Fine.'|robot|Y|Y|-",
+      "32|Descript 'I was going to do that!'|critter|Y|Y|-",
+      "33|You 'Narrative Story? I can learn that.'|worker|SAFETY|Y|-",
+      "34|The AI '+340 days. Fine.'|robot|USER (next)|Y|log mislabelled safety timeout",
+      "35|Descript 'Go on. Tell the office.'|critter|Y|TWICE|fallback (The AI) then voiced (Descript); 2.8s dead air before it"
+    ],
+    "flow2_full_scan_resume_pdf": [
+      "0-3|landing intro|robot/worker|silent: locked (no gesture, clocked=1)|Y|not replayed after unlock",
+      "4|You 'Why are you at my desk?'|worker|CAP|Y|-",
+      "5|The new hire 'Our desk.'|robot|Y|Y|-",
+      "6|The new hire 'Ooh. Paperwork.'|robot|CAP|Y|-",
+      "7|The AI 'Three letters...'|robot|CAP|Y|-",
+      "8|The AI 'Reading your resume.'|robot|CAP|Y|-",
+      "9|You 'It's a bit outdated.'|worker|Y|Y|-",
+      "10|The AI 'So is your job.'|robot|Y|Y|-",
+      "11|The AI 'Done. Brace yourself.'|robot|CAP|Y|-",
+      "12|You 'Okay. Scan me.'|worker|SAFETY|Y|-",
+      "13|The AI 'Done.'|robot|Y|Y|-",
+      "14|The AI 'Your weekly status update now updates itself. Weekly.'|robot|SAFETY|Y|-",
+      "15|You 'Rude—'|worker|CUT-OK|Y|-",
+      "16|The AI 'Meet your replacements.'|robot|Y|Y|-",
+      "17|Jasper intro|critter|SAFETY|Y|-",
+      "18|The AI 'My cousins.'|robot|Y|Y|-",
+      "19|ChatGPT intro|critter|Y|Y|-",
+      "20|You 'Who invited you?'|worker|Y|Y|-",
+      "21|Surfer SEO intro|critter|SAFETY|Y|-",
+      "22|Jasper '530 days. Bye!'|critter|Y|Y|-",
+      "23|You 'Can I appeal?'|worker|Y|Y|-",
+      "24|The AI 'No.'|robot|Y|Y|-",
+      "25|You '530 days. Okay. Fine.'|worker|SAFETY|Y|-",
+      "26|The AI 'Want power-ups?'|robot|USER (continue)|Y|log mislabelled",
+      "27|The AI 'Take these. Quick.'|robot|Y (late, k0)|Y|-",
+      "28|The AI 'Before I change my mind.'|robot|Y|Y|-",
+      "29|You 'AI Content Ops? I can learn that.'|worker|SAFETY|Y|-",
+      "30|The AI '+150 days. Annoying.'|robot|Y|Y|-",
+      "31|You 'Okay. Marketing Mix Modeling. I'm in.'|worker|SAFETY|Y|-",
+      "32|The AI '+260 days. Fine.'|robot|Y|Y|-",
+      "33|You 'Customer Discovery. Easy. Probably.'|worker|SAFETY|Y|-",
+      "34|The AI 'Ugh. +340 days.'|robot|USER (next)|Y|log mislabelled",
+      "35|Jasper 'Go on. Tell the office.'|critter|Y|TWICE|fallback (The AI) then voiced (Jasper); 2.8s dead air"
+    ],
+    "unemployed_and_mute": [
+      "'I'm an unemployed.'|worker|CAP|Y|grammar",
+      "'Oh. I've read about you.'|robot|NAV stoppedAt 1909|Y|7s timer",
+      "'Yeah. That's kind of the problem—'|worker|CUT-OK|Y|-",
+      "'You're unbeatable. Nothing to replace.'|robot|SAFETY|Y|-",
+      "'…Wrong desk.' (The critters)|critter|Y endedAt 1997|Y|-",
+      "'I'll take it.'|worker|USER (mute)|Y|-",
+      "muted 'Each one levels you up.'|robot|muted, k0, renders 1|TWICE (fallback plain vs *up.*)|-",
+      "muted 'Resume: updated. Finally.'|worker|muted, k0|Y|dialogue advanced"
+    ],
+    "error_retry": [
+      "502 LLM_TIMEOUT -> error screen 'Something went sideways.' code LLM_TIMEOUT -> retry-button -> scanning 'My bad. Running it back.' (CAP, renders 1) -> 'It's a real job.' -> 'For now.' -> reveal reached. In this run too, 'Oh. I've read about you.' was cut by the 7s timer at 0.9s with renders 0."
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_it17_voice_clean_fullline.py", "/app/test_reports/pytest/it17.xml"],
+  "action_items": [
+    "TitleScreen.jsx:109 remove or relax the hard setTimeout(start, 7000). Start the analyze request in parallel if needed, but navigate only after dialogue.say(...) resolves, with a long fallback only for a real stall. Today it cuts 'I'm a <job>.' and drops 'Oh. I've read about you.' in every Quick Play.",
+    "ShareStep.jsx:26 and PowerUpStep.jsx:119: stop the double caption. Make the fallback identical to the intro (same *markup* and speaker), key the bubble on plain text, or suppress the fallback until the intro line shows.",
+    "voice.js: when a take is dropped, settle its `ended` promise so speak() returns right away after stopVoice(). This removes about 2.8s of dead air at screen changes. Do not overwrite entry.issue with 'no ended event' when entry.stoppedAt is set.",
+    "voice.js: make the safety timeout progress-based (extend while el.currentTime is advancing) so slow or CPU-starved playback is never paused before its last word.",
+    "Minor: replay the landing intro after the first unlock when dbai-clocked=1; 'I'm an unemployed.' grammar."
+  ],
+  "critical_code_review_comments": [
+    "voice.js line 147: when stopVoice runs during the 700ms/lateMs wait, issue is set to 'audio too slow' instead of 'cancelled', because the ok==='timer' check comes first. Check my!==token first.",
+    "ScenePlayer cleanup and dialogue.stop both call the global stopVoice(), so either one stops lines the other owns. It works today because screens do not overlap, but it is fragile.",
+    "Karaoke falls back to the full text when el.duration is not finite (blob MP3 with an unknown duration). Fine, but then entry.karaoke=true is logged while the UI shows the full text."
+  ],
+  "updated_files": ["/app/backend/tests/test_it17_voice_clean_fullline.py"],
+  "success_rate": {"backend": "100% (5/5)", "frontend": "about 70%: renders==1, no karaoke switch, voices, mute, retry and unemployed chorus pass; the 7s navigation cut, double caption on 2 screens and post-stop dead air fail"},
+  "seed_data_creation": "3 scores with initials TST were created by the UI runs (ids 6b095b7f176fdb90744fd459, 6b095cf5176fdb90744fd45a, 6b095f23176fdb90744fd45b) and deleted by id. The pytest Quick Play deletes its own score_id.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To observe captions use '.cap-text' (scanning uses data-testid 'scan-current-line-text', which does not match $='caption-text'). Install a MutationObserver via add_init_script. Use window.__dbaiVoiceLog for each line; startAt is performance.now(). Set sessionStorage 'dbai-clocked'='1' and click [data-testid='wordmark'] to unlock audio (landing lines before that log 'locked'). Headless media playback runs at about 0.54x real time, so 'safety timeout' entries are partly env-related. About 5 analyze calls were used this iteration (pytest 1, flow1, flow2, unemployed, retry; the 502 was mocked). Each flow takes about 4 minutes.",
+  "rca of the issue": "Cut-off sentences: (a) TitleScreen 7s hard navigation timer; (b) wall-clock safety timer in speak() that pauses audio still playing. Double caption: Caption keys the bubble on raw text, and the fallback strings lack the *emphasis* markup of the matching intro lines, so the same sentence mounts twice. Dead air: speak() is not settled when a take is released by stopVoice."
+}

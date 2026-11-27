@@ -74,7 +74,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { desk.setScores(padScores(scores).map((r) => ({ initials: r.initials, mine: isMine(r), job: shortJob(r.job_title), days: Number(r.days).toLocaleString("en-US") }))); }, [scores]);
+  useEffect(() => { desk.setScores(padScores(scores).map((r) => ({ mine: isMine(r), job: shortJob(r.job_title), days: Number(r.days).toLocaleString("en-US") }))); }, [scores]);
   useEffect(() => { frame(zoom ? "monitor" : "title"); if (zoom) dialogue.react("hiscores"); }, [zoom]);
 
   const takeFile = async (f) => {
@@ -105,8 +105,9 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     desk.setNameplate(j);
     let go = false;
     const start = () => { if (!go) { go = true; onStart({ jobTitle: j }); } };
-    dialogue.say([["you", `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]]).then(start);
-    timers.current.push(setTimeout(start, 7000));
+    const noJob = /unemploy|jobless|between jobs|looking for|laid off|open to work|no job|job ?seek/i.test(j);
+    dialogue.say([["you", noJob ? "I'm between jobs." : `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]]).then(start);
+    timers.current.push(setTimeout(start, 20000));
   };
 
   return (

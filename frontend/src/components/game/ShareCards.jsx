@@ -28,7 +28,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <span style={{ ...F, fontWeight: 400, fontSize: 52, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
-          <span style={{ ...F, fontSize: 34, background: "rgba(30,24,44,.8)", padding: "12px 28px", borderRadius: 999 }}>{r.initials}</span>
+          <span style={{ ...F, fontSize: 30, background: "rgba(30,24,44,.8)", padding: "12px 28px", borderRadius: 999, maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tc(r.job_title)}{un ? "" : ` · ${n(days)} days`}</span>
         </div>
         {un ? null : tools.length ? (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
@@ -76,7 +76,7 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
   );
 });
 
-const GRID = { display: "grid", gridTemplateColumns: "88px 80px minmax(0,1fr) 110px", gap: 16, alignItems: "center" };
+const GRID = { display: "grid", gridTemplateColumns: "88px minmax(0,1fr) 130px", gap: 16, alignItems: "center" };
 
 export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
   <div ref={ref} style={{ width: 1200, height: 627, display: "grid", gridTemplateColumns: "520px minmax(0,1fr)", background: "#120E1C", color: "#FFF4EA", fontFamily: "'Exo 2', system-ui, sans-serif", fontWeight: 800, overflow: "hidden" }}>
@@ -95,11 +95,11 @@ export const LinkCard = forwardRef(({ rows, host, title, still }, ref) => (
         <span style={{ ...F, fontSize: 34 }}>Office hi-scores</span>
         <span style={{ fontSize: 20, color: "#CFC3DD" }}>{title}</span>
       </div>
-      <div style={{ ...GRID, fontSize: 17, color: "#CFC3DD", textTransform: "uppercase", padding: "0 14px" }}><span>Rank</span><span>Name</span><span>Job</span><span style={{ textAlign: "right" }}>Days</span></div>
+      <div style={{ ...GRID, fontSize: 17, color: "#CFC3DD", textTransform: "uppercase", padding: "0 14px" }}><span>Rank</span><span>Job</span><span style={{ textAlign: "right" }}>Days</span></div>
       {rows.map((r, i) => (
         <div key={i} style={{ ...GRID, fontSize: 28, padding: "8px 14px", borderRadius: 16, background: r.me ? "#FFB067" : i % 2 ? "transparent" : "rgba(255,244,234,.05)", color: r.me ? "#2A1608" : "#FFF4EA" }}>
-          <span style={{ ...F, whiteSpace: "nowrap" }}>{ordinal(r.rank ?? i)}</span><span style={F}>{r.initials}</span>
-          <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{tc(r.job_title)}</span>
+          <span style={{ ...F, whiteSpace: "nowrap" }}>{ordinal(r.rank ?? i)}</span>
+          <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{tc(r.job_title)}{r.me ? " (you)" : ""}</span>
           <span style={{ ...F, textAlign: "right" }}>{n(r.days)}</span>
         </div>
       ))}

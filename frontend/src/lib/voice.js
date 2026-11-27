@@ -8,8 +8,22 @@ const BASE_RATE = 1.12;
 const READY_MS = 700;
 const clips = new Map();
 export const plain = (t = "") => t.replace(/\*/g, "");
-// Text actually sent to TTS: no emoji/symbols, plain quotes, "&" spoken as "and".
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const under1000 = (n) => {
+  const h = Math.floor(n / 100), r = n % 100;
+  const rest = r < 20 ? (r || h ? (r ? ONES[r] : "") : "zero") : `${TENS[Math.floor(r / 10)]}${r % 10 ? `-${ONES[r % 10]}` : ""}`;
+  return [h ? `${ONES[h]} hundred` : "", rest].filter(Boolean).join(" ");
+};
+export const numWords = (n) => {
+  if (n >= 1e6) return String(n);
+  const th = Math.floor(n / 1000), r = n % 1000;
+  return [th ? `${under1000(th)} thousand` : "", r || !th ? under1000(r) : ""].filter(Boolean).join(" ");
+};
+// Text actually sent to TTS: numbers as words (caption keeps digits), ∞ as "forever", no emoji/symbols, plain quotes, "&" as "and".
 export const ttsText = (t = "") => plain(t).normalize("NFC")
+  .replace(/∞/g, " forever ")
+  .replace(/\d{1,3}(?:,\d{3})+|\d+/g, (m) => numWords(Number(m.replace(/,/g, ""))))
   .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
   .replace(/\s*&\s*/g, " and ").replace(/(\p{L})\/(\p{L})/gu, "$1 $2")
   .replace(/[^\p{L}\p{N}\s.,!?;:'"()\-—…%$€£#+]/gu, " ")
@@ -50,6 +64,7 @@ const idle = () => { if (!active.size) { setDuck(1); desk.setMouth(0); music.duc
 const drop = (t) => {
   if (t.dead) return;
   t.dead = true;
+  t.settle?.("dropped");
   const { el } = t.v;
   el.onended = null; el.onerror = null; el.oncanplaythrough = null;
   try { el.pause(); } catch { /* noop */ }
@@ -151,7 +166,18 @@ export const speak = async (line, { rate = 1, robot = false, cutEarly = false, l
   const r = rate * speedFactor();
   el.playbackRate = r; el.defaultPlaybackRate = r;
   const an = wire(t, ctx, robot);
-  const ended = new Promise((res) => { el.onended = () => { entry.endedAt = Math.round(performance.now() - entry.startAt); res("ended"); }; el.onerror = () => res("error"); });
+  const ended = new Promise((res) => { t.settle = res; el.onended = () => { entry.endedAt = Math.round(performance.now() - entry.startAt); res("ended"); }; el.onerror = () => res("error"); });
+  // Safety net only fires once playback has stopped advancing, so slow playback is never cut before its last word.
+  const stalled = () => new Promise((res) => {
+    let last = -1, still = 0;
+    const iv = setInterval(() => {
+      if (t.dead) { clearInterval(iv); res("dropped"); return; }
+      const c = el.currentTime;
+      still = c > last ? 0 : still + 1; last = c;
+      if (still >= 10) { clearInterval(iv); res("timer"); }
+    }, 250);
+    ended.then(() => clearInterval(iv));
+  });
   setDuck(0.4); music.duck(true);
   try { await el.play(); } catch { entry.issue = "play() blocked"; release(t); show(false); return { played: false }; }
   if (my !== token) { release(t); return { played: false }; }
@@ -169,14 +195,13 @@ export const speak = async (line, { rate = 1, robot = false, cutEarly = false, l
     requestAnimationFrame(loop);
   };
   loop();
-  const safety = Number.isFinite(dur) ? dur * 1000 + 2500 : 20000;
   if (cutEarly && Number.isFinite(dur)) {
     ended.then(() => release(t));
     await Promise.race([ended, wait(Math.max(0, dur * 1000 - 250))]);
     return { played: true };
   }
-  const how = await Promise.race([ended, wait(safety)]);
-  if (how !== "ended" && !entry.issue) entry.issue = how === "error" ? "audio error mid-play" : "no ended event (safety timeout)";
+  const how = await Promise.race([ended, stalled()]);
+  if (how !== "ended" && how !== "dropped" && !entry.issue && entry.stoppedAt == null) entry.issue = how === "error" ? "audio error mid-play" : "playback stalled";
   release(t);
   return { played: true };
 };

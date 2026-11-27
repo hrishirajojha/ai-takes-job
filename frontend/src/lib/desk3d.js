@@ -188,11 +188,12 @@ export function mountDesk(canvas) {
       const y = 84 + i * 46;
       if (i % 2 === 0) { c.fillStyle = "rgba(255,244,234,.07)"; c.fillRect(16, y - 9, 480, 42); }
       c.fillStyle = i === 0 ? "#FFB067" : "#CFC3DD"; c.fillText(String(i + 1), 28, y);
-      c.fillStyle = "#FFF4EA"; c.fillText(r.initials, 62, y);
-      if (r.mine) { c.font = '600 14px "Exo 2", system-ui, sans-serif'; c.fillStyle = "#FFB067"; c.fillText("(you)", 64, y + 25); c.font = '700 25px "Exo 2", system-ui, sans-serif'; }
+      if (r.mine) { c.fillStyle = "rgba(255,176,103,.28)"; c.fillRect(16, y - 9, 480, 42); }
+      const tag = r.mine ? " (you)" : "";
       let job = r.job;
-      while (c.measureText(job).width > 250 && job.length > 3) job = job.slice(0, -1);
-      c.fillText(job === r.job ? job : `${job.trimEnd()}…`, 136, y);
+      while (c.measureText(job + tag).width > 330 && job.length > 3) job = job.slice(0, -1);
+      c.fillStyle = r.mine ? "#FFB067" : "#FFF4EA";
+      c.fillText((job === r.job ? job : `${job.trimEnd()}…`) + tag, 62, y);
       c.textAlign = "right"; c.fillStyle = "#7CE0B5"; c.fillText(r.days, 490, y); c.textAlign = "left";
     });
     lbTex.needsUpdate = true;
