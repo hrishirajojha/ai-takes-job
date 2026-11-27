@@ -727,7 +727,7 @@ export function mountDesk(canvas) {
         it.halo.scale.setScalar(hov ? 0.95 : 0.75);
         if (!red) { it.g.position.y += Math.sin(t * 2 + i) * 0.04; it.m.rotation.y += dt * 0.8; it.m.rotation.x *= 0.9; }
       } else if (it.phase === "fly") {
-        const q = Math.min(1, (t - it.t0) / 0.7);
+        const q = Math.min(1, (t - it.t0) / 0.6);
         it.g.position.lerpVectors(it.from, chest, ease(q)); it.g.position.y += Math.sin(q * Math.PI) * 0.35;
         it.g.scale.setScalar(Math.max(0.001, IS * (1 - q * 0.75)));
         it.m.rotation.y += dt * 8;
@@ -871,7 +871,7 @@ export function mountDesk(canvas) {
     popOne: (i) => { const k = tokens[i]; if (k && k.state === "hidden") { k.chimed = false; k.state = "pop"; k.t0 = t; } },
     critterGag: () => tokens.forEach((k, j) => { k.chimed = j > 0; k.state = "pop"; k.t0 = t + (reduced() ? 0 : j * 0.12); k.shrugT = t + (reduced() ? 0 : 0.9); }),
     hideTools: () => tokens.forEach((k, j) => { if (k.state === "float" || k.state === "pop") { k.state = "hop"; k.t0 = t + (reduced() ? 0 : j * 0.1); } }),
-    popTools: () => tokens.forEach((k, j) => { k.chimed = false; k.state = "pop"; k.t0 = t + (reduced() ? 0 : 0.25 + j * 0.55); }),
+    popTools: () => tokens.forEach((k, j) => { k.chimed = false; k.state = "pop"; k.t0 = t + (reduced() ? 0 : j * 0.2); }),
     landMain: () => {
       tokens.forEach((k) => { if (k.state !== "float") { k.state = "float"; k.grp.scale.setScalar(1); k.grp.position.copy(k.home); } });
       if (tokens[0]) { tokens[0].state = "land"; tokens[0].t0 = t; }

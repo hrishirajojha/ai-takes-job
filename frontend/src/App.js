@@ -10,6 +10,7 @@ import { unlockStore } from "./lib/sound";
 
 const MUSIC_FOR = { title: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
 import { prepareVoices } from "./lib/voice";
+import { FIXED_LINES } from "./lib/lines";
 import PowerUpsScreen from "./components/game/PowerUpsScreen";
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
@@ -32,6 +33,8 @@ export default function App() {
   const [scene, setScene] = useState({});
   const [clocked, setClocked] = useState(clockedIn);
   useEffect(() => { music.setMode(MUSIC_FOR[phase] || "calm"); }, [phase]);
+  useEffect(() => { prepareVoices(FIXED_LINES); }, []);
+  const [shareFirst, setShareFirst] = useState(false);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
@@ -90,9 +93,9 @@ export default function App() {
       <DeskScene {...scene} />
       {!clocked && <ClockIn onDone={() => setClocked(true)} />}
       {phase === "title" && clocked && <TitleScreen key={titleMode} scores={scores} team={team} onStart={(p) => start(p)} onOverload={overload} initialMode={titleMode} />}
-      {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} retry={isRetry} />}
-      {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => setPhase("powerups")} onFullScan={fullScan} />}
-      {phase === "powerups" && result && <PowerUpsScreen result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
+      {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} say={pending?.say} retry={isRetry} />}
+      {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => { setShareFirst(false); setPhase("powerups"); }} onShare={() => { setShareFirst(true); setPhase("powerups"); }} onFullScan={fullScan} />}
+      {phase === "powerups" && result && <PowerUpsScreen initialStep={shareFirst ? "B" : "A"} result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
       {phase === "notresume" && <NotResumeScreen reason={result?.reason} onRetry={restart} />}
       {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
       {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending, true)} onBack={restart} />}

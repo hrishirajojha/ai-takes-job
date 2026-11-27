@@ -56,9 +56,9 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     desk.setMode("title"); desk.talk(null); desk.slump(false); desk.hideItems(); desk.clearTools(); desk.clearPaper();
     desk.setNameplate("YOUR JOB HERE"); frame("title");
     desk.setHandlers({ onTap: null, onItem: null, onDesk: () => !busyRef.current && fileRef.current?.click(), onMonitor: () => { sfx.click(); setZoom(true); } });
-    const ask = initialMode === "full" ? (window.innerWidth < 560 ? "Upload your resume PDF. I'll read it." : "Drop your resume on the desk. I'll read it.") : "What's your job?";
-    dialogue.screen("title", { botName: "The new hire", intro: [...LANDING_INTRO, ["bot", ask, { punch: false }]], idle: LANDING, reactions: { typing: TYPING, paper: PAPER, hiscores: HISCORES } });
-    later(2600, () => {
+    const intro = initialMode === "full" ? [["bot", window.innerWidth < 560 ? "Upload your resume. I'll read it." : "Drop your resume on the desk."]] : LANDING_INTRO;
+    dialogue.screen("title", { botName: "The new hire", intro, idle: LANDING, idleAfter: 15000, idleMax: 1, reactions: { typing: TYPING, paper: PAPER, hiscores: HISCORES } });
+    later(250, () => {
       setAsked(true);
       if (initialMode === "full") { desk.deskGlow(true); later(1800, () => desk.deskGlow(false)); }
     });
@@ -82,8 +82,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) return toast.error("PDF only, please.");
     if (f.size > 8 * 1024 * 1024) return toast.error("That file is over 8MB.");
     sfx.coin(); setBusy(true); setZoom(false); desk.deskGlow(false);
-    dialogue.react("paper");
-    await desk.dropPaper();
+    desk.dropPaper();
     onStart({ file: f });
   };
 
@@ -103,11 +102,8 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     sfx.coin(); setBusy(true); setJob(""); clearTimeout(typingT.current);
     const sj = spokenJob(j);
     desk.setNameplate(j);
-    let go = false;
-    const start = () => { if (!go) { go = true; onStart({ jobTitle: j }); } };
     const noJob = /unemploy|jobless|between jobs|looking for|laid off|open to work|no job|job ?seek/i.test(j);
-    dialogue.say([["you", noJob ? "I'm between jobs." : `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]]).then(start);
-    timers.current.push(setTimeout(start, 20000));
+    onStart({ jobTitle: j, say: [["you", noJob ? "I'm between jobs." : `I'm ${article(sj)} ${sj}.`], ["bot", "Oh. I've *read* about you.", { gag: "happy" }]] });
   };
 
   return (

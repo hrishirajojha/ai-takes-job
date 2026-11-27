@@ -79,9 +79,10 @@ const pickFrom = (list = []) => {
 const scheduleIdle = () => {
   clearTimeout(idleT);
   if (!pool.idle || idleCount >= (pool.idleMax ?? IDLE_MAX)) return;
-  const wait = pool.gap ? pool.gap[0] : IDLE_AFTER - (Date.now() - lastAct);
+  const after = pool.idleAfter ?? IDLE_AFTER;
+  const wait = pool.gap ? pool.gap[0] : after - (Date.now() - lastAct);
   idleT = setTimeout(() => {
-    if (!pool.gap && Date.now() - lastAct < IDLE_AFTER) return scheduleIdle();
+    if (!pool.gap && Date.now() - lastAct < after) return scheduleIdle();
     const ex = pickFrom(pool.idle);
     if (ex) { idleCount++; run(toLines(ex), "idle"); }
   }, Math.max(200, wait));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SkipForward } from "lucide-react";
+import { FastForward } from "lucide-react";
 import { Caption } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { useReducedMotion } from "../../lib/hooks";
@@ -88,7 +88,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
   useEffect(() => {
     desk.resetTools();
     setIdx(-1);
-    const tm = setTimeout(() => setIdx(0), reduced ? 0 : 900);
+    const tm = setTimeout(() => setIdx(0), reduced ? 0 : 250);
     return () => { clearTimeout(tm); desk.talk(null); desk.mood(""); desk.setHandlers({ onTap: null }); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playKey]);
@@ -104,13 +104,13 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     desk.setHandlers({ onTap: next });
     desk.setShot(l.shot || l.who, 0);
     desk.mood(l.mood);
-    if (l.act === "pop") desk.popTools();
+    if (l.act === "pop") { desk.setShot("tools", 0); desk.popTools(); }
     if (l.act === "pop1") desk.popOne(l.idx);
     if (l.act === "critters") desk.critterGag();
     if (l.act === "hide") desk.hideTools();
     if (l.act === "land") { desk.landMain(); setTimeout(() => { sfx.thud(); music.sting(); }, reduced ? 0 : 850); }
     let alive = true, tm;
-    const extra = l.coins && !reduced ? 1600 : 0;
+    const extra = l.coins && !reduced ? 700 : 0;
     const cut = /—$/.test(l.text.trim()) && idx + 1 < script.length;
     const k = fastStore.get() ? 0.5 : 1;
     const t0 = performance.now();
@@ -124,7 +124,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
     sp.then((r) => {
       if (!alive) return;
       const el = performance.now() - t0;
-      const base = r.played ? (cut ? 0 : 120 * k) : Math.max(0, silentMs(l.text) - el + (cut ? -250 : 0));
+      const base = r.played ? (cut ? 0 : (l.gapMs ?? 120) * k) : Math.max(0, silentMs(l.text) - el + (cut ? -250 : 0));
       tm = setTimeout(next, Math.max(base, (l.dur || 0) * 1000 * k - el) + extra * k);
     });
     return () => { alive = false; clearTimeout(tm); stopVoice(); };
@@ -140,7 +140,7 @@ export const ScenePlayer = ({ script, tools = [], playKey, onDone }) => {
       {tools.every((t) => t.days) && <ToolTags tools={tools} />}
       <span className="fixed left-4 bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] z-20 text-[15px] text-[var(--fg)] bg-[rgba(26,20,38,.82)] rounded-full px-4 py-2 pointer-events-none hidden sm:inline" data-testid="tap-hint">Tap to continue</span>
       <div className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+16px)] z-20 flex gap-2 pointer-events-auto" data-testid="dialogue-controls">
-        <button className="pill" onClick={() => { sfx.click(); desk.setHandlers({ onTap: null }); setIdx(script.length); }} data-testid="dialogue-skip-button"><SkipForward size={16} /> Skip</button>
+        <button className="pill" onClick={() => { sfx.click(); desk.setHandlers({ onTap: null }); setIdx(script.length); }} data-testid="dialogue-skip-button">Skip <FastForward size={16} className="fill-current" /></button>
         <button className="pill" onClick={() => { sfx.click(); next(); }} data-testid="dialogue-next-button">Next</button>
       </div>
     </>

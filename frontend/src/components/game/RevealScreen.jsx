@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, RotateCcw, ScanLine } from "lucide-react";
+import { RotateCcw, ScanLine, Share2, Zap } from "lucide-react";
 import { Caption, QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { tc } from "../../lib/api";
@@ -7,7 +7,7 @@ import { logoSrc, TOOL_DISCLAIMER } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
 import { music } from "../../lib/music";
-import { RESULT, UNEMP_RESULT, UNEMP_RESULT_INTRO } from "../../lib/lines";
+import { REACT_YOU, RESULT, UNEMP_RESULT, UNEMP_RESULT_INTRO } from "../../lib/lines";
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -18,21 +18,12 @@ export const sceneTools = (r) => (r?.unemployed ? GENERIC.map(([name, kind, colo
 
 const lc = (s = "") => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 
-export const resultIntro = (r) => r.unemployed ? UNEMP_RESULT_INTRO : [["you", `${r.days.toLocaleString("en-US")} days. Okay. *Fine.*`, { gag: "facepalm", punch: false }], ["bot", "Want power-ups?"], ["you", "*Obviously.*", { gag: "snap" }]];
+export const resultIntro = (r) => (r.unemployed ? UNEMP_RESULT_INTRO : []);
 
-const INTRO = {
-  clapper: (n, e) => `${n}! I make your ${e}. *Action!*`,
-  snip: (n, e) => `${n} here. Snip snip, your *${e}.*`,
-  bubble: (n, e, i) => (i ? `${n}! I handle your *${e}.*` : `${n}! I type faster than *you…*`),
-  brush: (n, e) => `${n}! I paint your *${e}.*`,
-  chart: (n, e) => `${n}! I crunch your *${e}.*`,
-  headset: (n, e) => `${n}! I answer your *${e}.*`,
-  brackets: (n, e) => `${n}! I code your *${e}.*`,
-};
 const DAY_INTROS = [
-  (n, e, d) => `${n}! I take your ${e} in *${d} days.*`,
-  (n, e, d) => `${n}! Your ${e}, gone in *${d} days.*`,
-  (n, e, d) => `${n}! Your ${e}? *${d} days.* Tops.`,
+  (n, d) => `${n}! *${d} days.*`,
+  (n, d) => `${n}. Give me *${d} days.*`,
+  (n, d) => `${n}! *${d} days.* Tops.`,
 ];
 // Lines that must say a number: built only from a computed days value, and rebuilt if the number is missing.
 const daysOf = (x, r) => {
@@ -46,7 +37,7 @@ const withDays = (build, d, fallback) => {
   console.warn("[dbai] DAYS_MISSING rebuild");
   return build(Number(fallback).toLocaleString("en-US"));
 };
-const critterIntro = (x, i, r) => withDays((d) => DAY_INTROS[i % 3](x.name, lc(x.task_it_eats || "work"), d), daysOf(x, r), r.days);
+const critterIntro = (x, i, r) => withDays((d) => DAY_INTROS[i % 3](x.name, d), daysOf(x, r), r.days);
 
 const unemployedScript = () => {
   const you = (text, o = {}) => ({ who: "you", name: "You", text, ...o });
@@ -70,20 +61,13 @@ export const buildScript = (r) => {
   const ai = (text, o = {}) => ({ who: "bot", name: "The AI", text, ...o });
   const main = t[0];
   return [
-    you("Okay. Scan me."),
-    ai("*Done.*", { gag: "flash happy", sfx: "flash", dur: 1.2 }),
-    ai(bl[0] || "Your job is mostly meetings.", { coins: r.resume_words?.length ? r.resume_words : null }),
-    you("Rude—", { gag: "snap" }),
-    t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { shot: "tools", sfx: "badum", dur: 1.1 }) : null,
-    ...t.flatMap((x, i) => [
-      { who: "tool", name: x.name, idx: i, text: critterIntro(x, i, r), act: "pop1", shot: "tools", dur: 1.4 },
-      i < t.length - 1 ? { shot: "tools", ...[you("Who invited you?"), you("That's *my* job.", { gag: "snap" }), ai("My *cousins.*", { gag: "happy" })][(i + r.days) % 3] } : null,
-    ]),
+    ai(bl[0] || "Your job is mostly meetings.", { gag: "flash happy", sfx: "flash", coins: r.resume_words?.length ? r.resume_words : null }),
+    t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { act: "pop", shot: "tools", sfx: "badum", gapMs: 100 }) : null,
+    ...t.map((x, i) => ({ who: "tool", name: x.name, idx: i, text: critterIntro(x, i, r), shot: "tools", gapMs: 100 })),
     main
-      ? { who: "tool", name: main.name, idx: 0, text: withDays((d) => `${main.name}. *${d} days.* Then… bye!`, daysOf(main, r), r.days), act: "land", sfx: "kaching", gag: "punch highfive facepalm", dur: 2.6 }
-      : ai(`*${days} days.* Then… bye!`, { sfx: "kaching", gag: "punch happy facepalm", dur: 2.2 }),
-    you("Can I appeal?", { gag: "snap" }),
-    ai("*No.*", { gag: "sip punch", sfx: "badum", dur: 1.4 }),
+      ? { who: "tool", name: main.name, idx: 0, text: withDays((d) => `${main.name}. *${d} days.* Then… bye!`, daysOf(main, r), r.days), act: "land", sfx: "kaching", gag: "punch highfive facepalm", dur: 1.4 }
+      : ai(`*${days} days.* Then… bye!`, { sfx: "kaching", gag: "punch happy facepalm", dur: 1.2 }),
+    you(REACT_YOU[r.days % REACT_YOU.length], { gag: "facepalm" }),
   ].filter((l) => l && l.text);
 };
 
@@ -109,7 +93,7 @@ const UnempHead = ({ result }) => (
   </>
 );
 
-const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
+const ResultCard = ({ result, onContinue, onShare, onReplay, onFullScan, cardRef }) => {
   const t = result.tools || [];
   const un = !!result.unemployed;
   const who = t[0]?.name || result.replacement_name;
@@ -130,10 +114,13 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
         </div>
       </div>
       <div className="mt-2.5 max-[379px]:mt-2 sm:mt-4 [@media(max-height:720px)]:sm:mt-2.5 flex flex-col gap-2 max-[379px]:gap-1.5" data-testid="reveal-details">
-        <button ref={fitLabel} className={`${btn} pill-primary`} onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button">Power-ups <ArrowRight size={18} className="shrink-0" /></button>
         <div className="flex flex-col min-[380px]:flex-row gap-2">
-          <button ref={fitLabel} className={btn} onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={16} className="shrink-0" /> Scan my resume</button>
-          <button ref={fitLabel} className={btn} onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={16} className="shrink-0" /> Watch again</button>
+          <button ref={fitLabel} className={`${btn} pill-primary`} onClick={() => { sfx.click(); onShare(); }} data-testid="result-share-button"><Share2 size={17} className="shrink-0" /> Share</button>
+          <button ref={fitLabel} className={btn} onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button"><Zap size={17} className="shrink-0" /> Power-ups</button>
+        </div>
+        <div className="flex items-center justify-center gap-5 text-[14px] sm:text-[15px] text-[var(--muted)]">
+          <button className="underline underline-offset-4 min-h-[36px] inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={14} /> Watch again</button>
+          {result.mode === "quick" && <button className="underline underline-offset-4 min-h-[36px] inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={14} /> Scan my resume</button>}
         </div>
       </div>
       <p className="text-[14px] sm:text-[15px] leading-[1.4] text-[var(--muted)] lp-wrap text-center mt-2 sm:mt-3 [@media(max-height:720px)]:sm:mt-2 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">{un ? "For fun. Not career advice." : "For fun. Not career advice. Not affiliated with the tools shown."}</span></p>
@@ -141,7 +128,7 @@ const ResultCard = ({ result, onContinue, onReplay, onFullScan, cardRef }) => {
   );
 };
 
-export default function RevealScreen({ result, setScene, onContinue, onFullScan }) {
+export default function RevealScreen({ result, setScene, onContinue, onShare, onFullScan }) {
   const script = useMemo(() => buildScript(result), [result]);
   const [done, setDone] = useState(false);
   const [playKey, setPlayKey] = useState(0);
@@ -185,7 +172,7 @@ export default function RevealScreen({ result, setScene, onContinue, onFullScan 
       {done && <div ref={capRef} className="lp-capfix h-[64px] sm:h-[72px] shrink-0" aria-hidden="true" />}
       {done && <Caption small line={line} fallback="Rounding down. Sorry." testid="result-caption" />}
       <div className="flex-1" />
-      {done && <ResultCard result={result} onContinue={onContinue} onReplay={replay} onFullScan={onFullScan} cardRef={cardRef} />}
+      {done && <ResultCard result={result} onContinue={onContinue} onShare={onShare} onReplay={replay} onFullScan={onFullScan} cardRef={cardRef} />}
     </Screen>
   );
 }

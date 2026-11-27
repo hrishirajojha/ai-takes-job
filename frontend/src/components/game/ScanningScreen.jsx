@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Caption, Screen, TopBar, frame } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { dialogue, useLine } from "../../lib/dialogue";
-import { SCAN, SCAN_DONE, SCAN_QUICK, SCAN_RESUME, retryLine } from "../../lib/lines";
+import { SCAN_QUICK, SCAN_RESUME, retryLine } from "../../lib/lines";
 
-export default function ScanningScreen({ ready, onFinish, quick, retry = false }) {
+export default function ScanningScreen({ ready, onFinish, quick, say, retry = false }) {
   const line = useLine();
   const [log, setLog] = useState([]);
   const [n, setN] = useState(0);
@@ -13,17 +13,18 @@ export default function ScanningScreen({ ready, onFinish, quick, retry = false }
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
-    dialogue.after(() => dialogue.say(SCAN_DONE).then(() => onFinish()));
+    dialogue.stop("scan");
+    onFinish();
   };
 
   useEffect(() => {
     desk.setMode("scan"); frame("bot", 0, 0);
-    const base = quick ? SCAN_QUICK : SCAN_RESUME;
-    dialogue.screen("scan", { intro: retry ? [["bot", retryLine(), { gag: "happy" }], ...base.slice(1)] : base, idle: SCAN, gap: [350, 450] });
+    const base = say || (quick ? SCAN_QUICK : SCAN_RESUME);
+    dialogue.screen("scan", { intro: retry ? [["bot", retryLine(), { gag: "happy" }], base[1]] : base.slice(0, 2) });
     return () => { dialogue.stop("scan"); desk.setMode("idle"); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (ready && n >= 3) finish(); }, [ready, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready) finish(); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (line && line !== stale.current) { setLog((l) => [...l, line.text.replace(/\*/g, "")].slice(-6)); setN((x) => x + 1); } }, [line]);
 
   const current = line?.text || (quick ? "Looking up your job title." : "Reading your resume.");

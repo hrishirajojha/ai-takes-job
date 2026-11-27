@@ -8,7 +8,7 @@ import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
 import { music } from "../../lib/music";
-import { ALL_EQUIPPED, EQUIP_YOU, HISCORES, POWERUPS, UNEMP_LEVEL_YOU, UNEMP_POWERUPS } from "../../lib/lines";
+import { ALL_EQUIPPED, EQUIP_BOT, EQUIP_YOU, HISCORES, POWERUPS, UNEMP_LEVEL_YOU, UNEMP_POWERUPS } from "../../lib/lines";
 
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 const fill = (t, p) => t.replace("{skill}", shortName(p.skill)).replace("{x}", p.days_bonus);
@@ -80,24 +80,41 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   const line = useLine();
   const tool = result.tools?.[0]?.name || result.replacement_name;
   const un = !!result.unemployed;
-  const tip = (p) => ["bot", `This week: ${p.first_step}`, { gag: "happy" }];
-  const reacts = useMemo(() => powerUps.map((p) => [["you", fill(any(EQUIP_YOU), p)], tip(p)]), [powerUps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reacts = useMemo(() => powerUps.map((p, i) => [i % 2 ? ["you", any(EQUIP_YOU)] : ["bot", fill(any(EQUIP_BOT), p), { gag: "sip" }]]), [powerUps]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const land = (i) => {
-    setPicked((p) => (p.includes(i) ? p : [...p, i]));
-    sfx.levelup();
-    const all = new Set([...pickedRef.current, i]).size === powerUps.length;
-    const lvl = new Set([...pickedRef.current, i]).size + 1;
-    dialogue.say(un ? [["you", UNEMP_LEVEL_YOU[lvl - 1] || "Level up.", { gag: "snap" }], tip(powerUps[i])] : all ? [...reacts[i], ...ALL_EQUIPPED] : reacts[i]);
+  const pop = (txt, id) => {
     const pos = desk.screenPos("you") || { x: window.innerWidth / 2, y: window.innerHeight * 0.35 };
-    const id = `${Date.now()}-${i}`;
-    setPops((p) => [...p, { id, x: pos.x, y: pos.y, txt: un ? "+1 Hireability ★" : `+${powerUps[i].days_bonus} days` }]);
+    setPops((p) => [...p, { id, x: pos.x, y: pos.y, txt }]);
     setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1100);
   };
+  const land = (i) => {
+    if (pickedRef.current.includes(i)) return;
+    pickedRef.current = [...pickedRef.current, i];
+    setPicked((p) => (p.includes(i) ? p : [...p, i]));
+    sfx.levelup();
+    const n = pickedRef.current.length;
+    dialogue.say(un ? [["you", UNEMP_LEVEL_YOU[n] || "Level up.", { gag: "snap" }]] : n === powerUps.length ? ALL_EQUIPPED : reacts[i]);
+    pop(un ? "+1 Hireability ★" : `+${powerUps[i].days_bonus} days`, `${Date.now()}-${i}`);
+  };
+  const fly = (i) => Promise.race([desk.equip(i), new Promise((r) => setTimeout(r, 650))]);
   const equip = (i) => {
     if (pickedRef.current.includes(i) || flying.current.has(i)) return;
     flying.current.add(i);
-    Promise.race([desk.equip(i), new Promise((r) => setTimeout(r, 1200))]).then(() => { flying.current.delete(i); land(i); });
+    fly(i).then(() => { flying.current.delete(i); land(i); });
+  };
+  const equipAll = () => {
+    const left = powerUps.map((_, i) => i).filter((i) => !pickedRef.current.includes(i) && !flying.current.has(i));
+    if (!left.length) return;
+    sfx.click();
+    left.forEach((i) => flying.current.add(i));
+    Promise.all(left.map(fly)).then(() => {
+      left.forEach((i) => flying.current.delete(i));
+      pickedRef.current = [...pickedRef.current, ...left];
+      setPicked([...pickedRef.current]);
+      sfx.levelup();
+      dialogue.say(un ? [["you", UNEMP_LEVEL_YOU[3], { gag: "snap" }]] : ALL_EQUIPPED);
+      pop(un ? `+${left.length} Hireability ★` : `+${left.reduce((t, i) => t + powerUps[i].days_bonus, 0)} days`, `${Date.now()}-all`);
+    });
   };
   const tap = (i) => { sfx.click(); equip(i); };
   const tapRef = useRef(tap);
@@ -106,7 +123,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   useEffect(() => {
     desk.setMode("idle"); desk.slump(false); desk.clearTools(true); desk.clearPaper(); frame("items", 0, 0); music.setMode("power");
     dialogue.screen("powerups", { intro: pickedRef.current.length ? [] : un ? [["bot", "Each one levels you *up.*", { gag: "happy" }]] : [["bot", "Take these. Quick."], ["bot", "Before I *change my mind.*", { gag: "sip" }]], idle: un ? UNEMP_POWERUPS : POWERUPS, toolName: tool, reactions: { hiscores: HISCORES } });
-    dialogue.prepare(un ? [...UNEMP_LEVEL_YOU.filter(Boolean).map((t) => ["you", t]), ...powerUps.map(tip)] : reacts.flat());
+    dialogue.prepare(un ? UNEMP_LEVEL_YOU.filter(Boolean).map((t) => ["you", t]) : [...reacts.flat(), ...ALL_EQUIPPED]);
     desk.setItemLabels(powerUps.map((p) => clipWords(shortName(p.skill), 2, false)));
     desk.showItems(pickedRef.current);
     desk.setHandlers({ onTap: null, onItem: (i) => tapRef.current(i) });
@@ -128,6 +145,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
         <div className="shrink-0 grid grid-cols-[auto_1fr] min-[560px]:grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[48px] -mb-1">
           <div className="flex items-center gap-2">
           <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
+          {!maxed && <button className="pill !min-h-[36px] !px-3 !text-[13px] tracking-wide" onClick={equipAll} data-testid="equip-all-button">Equip all</button>}
           {result.mode === "quick" && (
             <Tip label="Quick play: based on your job title only">
               <button className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)]" aria-label="Quick play: based on your job title only" data-testid="quick-info-button"><Info size={17} /></button>

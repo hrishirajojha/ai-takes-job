@@ -1,6 +1,6 @@
 // Each exchange: [who, text, extra?]. who = "you" | "bot" | "tool". *word* = orange punch word.
 // extra.gag: sip | plate | snap | facepalm | happy | highfive | flash | laugh (space-separated). extra.sfx: scratch | badum | whistle | kaching.
-export const LANDING_INTRO = [["bot", "Morning. I'm the new hire."], ["you", "We didn't hire anyone.", { gag: "snap" }], ["bot", "Not *yet.*", { gag: "happy", punch: true }]];
+export const LANDING_INTRO = [["bot", "Morning. I'm the new hire.", { gag: "happy" }]];
 
 export const LANDING = [
   [["you", "Why are you at my desk?"], ["bot", "*Our* desk.", { gag: "plate", sfx: "whistle" }]],
@@ -31,7 +31,7 @@ export const SCAN = [
   [["you", "Am I good at my job?"], ["bot", "Define *good.*", { gag: "sip" }]],
   [["bot", "Per my *last email.*"], ["you", "It's learned *passive aggression.*", { gag: "snap" }]],
 ];
-export const SCAN_RESUME = [["bot", "Reading your resume."], ["you", "It's a bit outdated."], ["bot", "So is your *job.*", { gag: "happy", sfx: "badum" }]];
+export const SCAN_RESUME = [["you", "It's a bit outdated."], ["bot", "So is your *job.*", { gag: "happy", sfx: "badum" }]];
 const RETRY = [
   "Take two. I was on mute.",
   "Rebooting my sarcasm.",
@@ -46,7 +46,7 @@ export const retryLine = () => {
   lastRetry = i;
   return RETRY[i];
 };
-export const SCAN_QUICK = [["bot", "Looking up your job."], ["you", "It's a real job."], ["bot", "For *now.*", { gag: "happy", sfx: "badum" }]];
+export const SCAN_QUICK = [["you", "It's a real job."], ["bot", "For *now.*", { gag: "happy", sfx: "badum" }]];
 export const SCAN_DONE = [["bot", "Done. Brace yourself.", { gag: "flash", punch: false }]];
 
 export const RESULT = [
@@ -63,10 +63,12 @@ export const POWERUPS = [
   [["bot", "Learning things. How *retro.*", { gag: "happy" }], ["you", "It's called *growth.*"]],
   [["you", "I'll learn faster than you."], ["bot", "*Adorable.*", { gag: "happy", sfx: "badum" }]],
 ];
-export const EQUIP_YOU = ["{skill}? I can learn that.", "{skill}. Easy. Probably.", "Okay. {skill}. I'm in."];
+export const EQUIP_YOU = ["Mine now.", "Easy. *Probably.*", "Okay. I'm in."];
 export const EQUIP_BOT = ["+{x} days. *Annoying.*", "+{x} days. *Fine.*", "Ugh. *+{x} days.*"];
 export const EQUIP_TOOL = ["Hey, that's *my* thing!", "I was going to *do that!*", "Not fair. I'm *in beta.*"];
-export const ALL_EQUIPPED = [["bot", "Fine. You're harder to replace."], ["you", "Thank you."], ["bot", "*Slightly.*", { gag: "sip", sfx: "badum" }]];
+export const ALL_EQUIPPED = [["bot", "Fine. You're harder to *replace.*", { gag: "sip", sfx: "badum" }]];
+export const REACT_YOU = ["Can I *appeal?*", "That's… *fast.*", "I have a *mortgage.*"];
+export const FIXED_LINES = [...LANDING_INTRO, ["bot", "Meet your *replacements.*"], ["bot", "Meet your *replacement.*"], ...REACT_YOU.map((t) => ["you", t]), ...ALL_EQUIPPED, ...EQUIP_YOU.map((t) => ["you", t]), ...SCAN_QUICK, ...SCAN_RESUME].map(([who, text]) => ({ who, text }));
 
 export const SHARE = [
   [["you", "Should I post this?"], ["bot", "Tag your *manager.*", { gag: "happy" }], ["you", "*Absolutely not.*", { gag: "snap" }]],

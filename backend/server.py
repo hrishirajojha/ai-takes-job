@@ -172,11 +172,13 @@ Reply with JSON only: {"lines": ["rewrite 1", "rewrite 2", ...]} in the same ord
 
 
 async def shorten_spoken(result: dict):
-    slots = []
-    for t in result.get("tools") or []:
-        slots += [(t, "line", 7), (t, "intro", 8)]
-    for i in range(len(result.get("boss_lines") or [])):
-        slots.append((result["boss_lines"], i, 10))
+    bl = result.get("boss_lines") or []
+    short = [b for b in bl if len(str(b).split()) <= 10]
+    if not bl or short:
+        if short and short[0] != bl[0]:
+            bl.remove(short[0]); bl.insert(0, short[0])
+        return
+    slots = [(bl, 0, 10)]
     long = [(o, k, n) for o, k, n in slots if len(str(o[k]).split()) > n]
     if not long:
         return
@@ -487,6 +489,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     except Exception as e:
         logger.error("TOOL_MATCH %s", type(e).__name__)
         candidates = []
+    t_llm = time.perf_counter()
     try:
         raw = await ask_boss(content, quick, candidates)
     except StepError as e:
@@ -513,7 +516,9 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         if result["tools"]:
             result["days"] = result["tools"][0]["days"]
             result["replacement_name"] = result["tools"][0]["name"]
+        t_short = time.perf_counter()
         await shorten_spoken(result)
+        logger.info("ANALYZE_MS llm=%d shorten=%d", (t_short - t_llm) * 1000, (time.perf_counter() - t_short) * 1000)
     result["mode"] = "quick" if quick else "full"
     if not result["is_resume"] or result.get("is_real_job") is False:
         return result

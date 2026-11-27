@@ -49,13 +49,13 @@ const canShareFiles = () => {
 const isPhone = () => window.matchMedia("(max-width: 559px), (pointer: coarse)").matches;
 const toBlob = async (url) => (await fetch(url)).blob();
 
-export default function PowerUpsScreen({ result, team, globalScores, onTeam, onRestart, onFullScan }) {
+export default function PowerUpsScreen({ initialStep = "A", result, team, globalScores, onTeam, onRestart, onFullScan }) {
   const portraitRef = useRef(null);
   const linkRef = useRef(null);
   const storyRef = useRef(null);
   const [critter, setCritter] = useState(null);
   const cached = useRef(null);
-  const [step, setStep] = useState("A");
+  const [step, setStep] = useState(initialStep);
   const [busy, setBusy] = useState(false);
   const [scoresOpen, setScoresOpen] = useState(false);
   const [picked, setPicked] = useState([]);

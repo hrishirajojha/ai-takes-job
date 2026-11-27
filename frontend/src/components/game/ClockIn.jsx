@@ -36,7 +36,7 @@ export default function ClockIn({ onDone }) {
     setTimeout(() => sfx.chime(), 450);
     try { sessionStorage.setItem("dbai-clocked", "1"); } catch { /* private */ }
     setGone(true);
-    setTimeout(onDone, 900);
+    setTimeout(onDone, 300);
   };
   useEffect(() => {
     const k = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
