@@ -46,7 +46,7 @@ async function playLine(l, my, next, upcoming = []) {
   const t0 = performance.now();
   const cut = /—$/.test(plain(l.text).trim()) && !!next;
   const skipped = new Promise((r) => { skipNow = () => { skipNow = null; r("skip"); }; });
-  const sp = speak(l, { cutEarly: cut, lateMs: silentMs(l.text) }, (karaoke) => {
+  const sp = speak(l, { cutEarly: cut, lateMs: silentMs(l.text), readyMs: kind === "idle" || kind === "react" ? 1500 : undefined }, (karaoke) => {
     if (my !== gen) return;
     setLine({ ...l, karaoke, at: performance.now() });
     desk.talk(l.who, l.name);
@@ -124,7 +124,7 @@ export const dialogue = {
   react(key, { ifQuiet = false } = {}) {
     if (ifQuiet && queue.length && kind !== "idle") return Promise.resolve(false);
     const ex = pickFrom(pool.reactions?.[key]);
-    return ex ? run(toLines(ex)) : Promise.resolve(false);
+    return ex ? run(toLines(ex), "react") : Promise.resolve(false);
   },
   // Lets the current line and any opening (first) lines finish, drops the rest, then calls fn.
   finishCurrent(fn) { if (queue.length) { queue = [queue[0], ...queue.slice(1).filter((l) => l.first)]; pool.next = fn; } else fn(); },

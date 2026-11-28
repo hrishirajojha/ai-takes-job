@@ -61,7 +61,7 @@ export const buildScript = (r) => {
   const ai = (text, o = {}) => ({ who: "bot", name: "The AI", text, ...o });
   const main = t[0];
   return [
-    ai(bl[0] || "Your job is mostly meetings.", { gag: "flash happy", sfx: "flash", coins: r.resume_words?.length ? r.resume_words : null }),
+    ai(bl[0] || "Your job is mostly meetings.", { first: true, gag: "flash happy", sfx: "flash", coins: r.resume_words?.length ? r.resume_words : null }),
     t.length ? ai(t.length > 1 ? "Meet your *replacements.*" : "Meet your *replacement.*", { act: "pop", shot: "tools", sfx: "badum", gapMs: 100 }) : null,
     ...t.map((x, i) => ({ who: "tool", name: x.name, idx: i, text: critterIntro(x, i, r), shot: "tools", gapMs: 100 })),
     main

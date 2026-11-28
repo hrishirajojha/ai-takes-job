@@ -170,7 +170,7 @@ const wire = (t, ctx, robot) => {
  * with karaoke=true when audio starts within 700ms, otherwise karaoke=false (full caption).
  * Resolves { played } once the audio has ended (or, for cut lines, 250ms before its end).
  */
-export const speak = async (line, { cutEarly = false, lateMs = 0 } = {}, onShow = () => {}) => {
+export const speak = async (line, { cutEarly = false, lateMs = 0, readyMs = READY_MS } = {}, onShow = () => {}) => {
   const { rate, robot } = (VOICE_FX[line?.who] || VOICE_FX.bot)(line || {});
   const my = token;
   const text = ttsText(line?.text || "");
@@ -192,9 +192,9 @@ export const speak = async (line, { cutEarly = false, lateMs = 0 } = {}, onShow 
   const { v } = t, ready = t.ready;
   // The first lines after the lamp tap get extra time to arrive instead of starting silently.
   const first = line.first || sinceUnlock() < 5000;
-  let ok = await Promise.race([ready, wait(first ? FIRST_READY_MS : READY_MS)]);
+  let ok = await Promise.race([ready, wait(first ? FIRST_READY_MS : readyMs)]);
   const karaoke = ok === true;
-  if (ok === "timer") { show(false); ok = await Promise.race([ready, wait(Math.max(0, (first ? Math.max(lateMs, 5000) : lateMs) - READY_MS))]); }
+  if (ok === "timer") { show(false); ok = await Promise.race([ready, wait(Math.max(0, (first ? Math.max(lateMs, 5000) : lateMs) - (first ? FIRST_READY_MS : readyMs)))]); }
   if (ok !== true || my !== token || t.dead) { entry.issue = ok === "timer" ? "audio too slow, captions only" : my !== token ? "cancelled" : "audio failed"; release(t); show(false); return { played: false }; }
   if (t.k !== key(line)) { entry.issue = "audio belongs to another line, captions only"; release(t); show(false); return { played: false }; }
   const { el } = v;
