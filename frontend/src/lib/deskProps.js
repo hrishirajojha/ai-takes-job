@@ -115,8 +115,12 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
 
   const redraw = () => { drawStuff(); drawPoster(); };
   redraw();
+  const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+  const targets = { poster, clock, cooler };
   return {
     redraw,
+    // Which tappable prop (poster, clock, cooler) the ray hits, if any.
+    hit: (ray) => Object.keys(targets).find((k) => shown(targets[k]) && ray.intersectObject(targets[k], true).length) || null,
     setPortrait: (p) => { clutter.visible = !p; },
     update: (t, dt, mode, red) => {
       const fast = mode === "scan";

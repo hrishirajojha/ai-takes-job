@@ -2,7 +2,7 @@ import re
 import difflib
 
 PROFESSION_ALIASES = {
-    "video editor": ["video", "videos", "editing", "filmmaker", "videographer", "youtube", "motion graphics", "post-production", "content creator", "video editor"],
+    "video editor": ["video", "videos", "editing", "filmmaker", "ugc", "creator", "influencer", "tiktok", "tiktoker", "youtuber", "streamer", "vlogger", "videographer", "youtube", "motion graphics", "post-production", "content creator", "video editor"],
     "designer": ["design", "designer", "ux", "ui", "graphic", "illustrator", "art director", "creative director", "visual"],
     "marketer": ["marketing", "marketer", "growth", "seo", "campaign", "campaigns", "social media", "brand manager", "advertising", "cmo", "demand gen"],
     "writer": ["writer", "copywriter", "copywriting", "journalist", "author", "communications", "pr", "editorial", "content writer", "blog"],
@@ -14,7 +14,7 @@ PROFESSION_ALIASES = {
     "legal": ["lawyer", "legal", "attorney", "paralegal", "counsel", "solicitor", "compliance", "contracts"],
     "data analyst": ["data", "analyst", "analytics", "bi", "business intelligence", "data scientist", "sql", "dashboards", "reporting"],
     "photographer": ["photographer", "photography", "photo", "photos", "retoucher", "retouching"],
-    "musician": ["music", "musician", "composer", "audio", "sound designer", "podcast", "voiceover", "voice-over", "music producer"],
+    "musician": ["music", "musician", "singer", "vocalist", "songwriter", "rapper", "dj", "band", "composer", "audio", "sound designer", "podcast", "voiceover", "voice-over", "music producer"],
     "translator": ["translator", "translation", "localization", "localisation", "interpreter", "subtitles"],
     "teacher": ["teacher", "teaching", "tutor", "lecturer", "professor", "instructional", "education", "trainer", "curriculum"],
     "healthcare": ["doctor", "nurse", "nursing", "medical", "clinician", "physician", "gp", "radiologist", "pharmacist", "dentist", "therapist", "medical scribe", "healthcare", "surgeon", "paramedic"],
@@ -39,6 +39,8 @@ KIND_BY_PROFESSION = {
     "healthcare": "headset", "driver": "chart", "chef": "snip", "real estate": "chart", "architect": "brush", "retail": "headset", "manufacturing": "brackets",
     "marketer": "chart", "writer": "bubble", "translator": "bubble", "legal": "bubble", "teacher": "bubble",
 }
+# Used when a job matches no profession, so every job still meets 3 replacements.
+GENERIC_TOOLS = ("ChatGPT", "Gemini", "Microsoft 365 Copilot", "Claude", "Perplexity")
 TOOL_KINDS = ("clapper", "snip", "bubble", "brush", "brackets", "headset", "chart")
 
 
@@ -294,4 +296,6 @@ def candidate_tools(text: str, limit: int = 12):
         if s:
             scored.append((s, -i, t))
     scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    if not scored:
+        return [t for t in AI_TOOLS if t["name"] in GENERIC_TOOLS][:limit]
     return [t for _, _, t in scored[:limit]]

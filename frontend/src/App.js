@@ -6,11 +6,12 @@ import RevealScreen, { buildScript, resultIntro, sceneTools } from "./components
 import { dialogue } from "./lib/dialogue";
 import ClockIn, { clockedIn } from "./components/game/ClockIn";
 import { music } from "./lib/music";
-import { unlockStore } from "./lib/sound";
+import { sfx, unlockStore } from "./lib/sound";
+import { desk } from "./lib/desk3d";
 
 const MUSIC_FOR = { title: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
 import { clipsReady, prepareVoices } from "./lib/voice";
-import { FIXED_LINES } from "./lib/lines";
+import { FIXED_LINES, PROP_JOKES } from "./lib/lines";
 
 // Intro voices are requested before the 3D scene starts loading.
 prepareVoices(FIXED_LINES.slice(0, 1));
@@ -38,6 +39,17 @@ export default function App() {
   const [clocked, setClocked] = useState(clockedIn);
   useEffect(() => { music.setMode(MUSIC_FOR[phase] || "calm"); }, [phase]);
   const [shareFirst, setShareFirst] = useState(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const propSeen = useRef({});
+  const onProp = useCallback((k) => {
+    if (!["title", "powerups"].includes(phaseRef.current) || dialogue.busy()) return;
+    const list = PROP_JOKES[k]; const i = (propSeen.current[k] = ((propSeen.current[k] ?? -1) + 1) % list.length);
+    sfx.click(); dialogue.say([["bot", list[i], { gag: "happy" }]]);
+  }, []);
+  useEffect(() => { prepareVoices(Object.values(PROP_JOKES).flat().map((text) => ({ who: "bot", text }))); }, []);
+  // Re-applied per screen so it survives the 3D scene mounting late.
+  useEffect(() => { desk.setHandlers({ onProp }); }, [phase, clocked, onProp]);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);

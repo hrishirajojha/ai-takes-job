@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { BookOpen, Check, Clock, Cpu, Star, Wrench } from "lucide-react";
 import { desk } from "../../lib/desk3d";
 
@@ -28,6 +28,28 @@ const tileName = (s) => {
   const parts = clipWords(titleCase(s), 3, false).split(" ");
   while (parts.length > 1 && SMALL.includes(parts[parts.length - 1].toLowerCase())) parts.pop();
   return parts.join(" ");
+};
+
+// Shrinks the tile name (down to 10px, tighter tracking) until it fits in 2 lines with no word cut.
+const FitName = ({ text, testid }) => {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = ""; el.style.letterSpacing = "";
+      const lh = () => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2;
+      const over = () => el.scrollHeight > lh() * 2 + 1 || el.scrollWidth > el.clientWidth + 1;
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      if (over()) el.style.letterSpacing = "0em";
+      while (over() && fs > 10) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [text]);
+  return <span ref={ref} className="font-fred text-[13px] min-[560px]:text-[16px] leading-tight w-full [overflow-wrap:normal] [hyphens:manual]" data-testid={testid}>{text}</span>;
 };
 
 // 3D-looking item chip matching the scene's chip / book / wrench items.
@@ -62,7 +84,7 @@ const Tile = ({ p, i, picked, onTap, un }) => {
       style={{ "--glow": `${col}aa`, background: picked ? `${col}1f` : "rgba(255,244,234,.05)", border: `2px solid ${col}${picked ? "" : "88"}`, boxShadow: `0 0 18px -8px ${col}` }}
     >
       <ItemIcon i={i} col={col} picked={picked} />
-      <span className="font-fred text-[13px] min-[560px]:text-[16px] leading-tight line-clamp-2 [overflow-wrap:anywhere]" data-testid={`powerup-skill-${i}`}>{tileName(p.skill)}</span>
+      <FitName text={tileName(p.skill)} testid={`powerup-skill-${i}`} />
       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[14px] min-[560px]:text-[15px] font-body tnum" style={{ background: `${col}26`, color: col }} data-testid={`powerup-bonus-${i}`}>
         {un ? <><Star size={13} className="fill-current" /> +1</> : <><Clock size={13} strokeWidth={2.6} /> +{p.days_bonus}</>}
       </span>

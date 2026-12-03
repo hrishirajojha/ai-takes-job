@@ -102,3 +102,10 @@ export const UNEMP_POWERUPS = [
   [["bot", "Each one levels you up."], ["you", "Like a *game.*", { gag: "snap" }]],
   [["you", "Which one first?"], ["bot", "Any. They all *count.*", { gag: "happy" }]],
 ];
+
+// Tapping a room prop: one deadpan robot line each (mocks the job, never the player).
+export const PROP_JOKES = {
+  poster: ["Employee of the month. Every month.", "I don't take breaks. HR *loves* me.", "They printed it before I *started.*"],
+  clock: ["I don't clock out. I just *update.*", "Time flies. So do *jobs.*", "Lunch break? I've heard of it."],
+  cooler: ["Water-cooler chat? I sync over *wifi.*", "The office gossip is a dashboard *now.*", "I don't drink. I just stay *cool.*"],
+};

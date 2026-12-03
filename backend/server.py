@@ -247,9 +247,15 @@ def noun_task(text: str) -> str:
     return " ".join(w) if w else "busywork"
 
 
-def sanitize_tools(raw_list, candidates) -> list:
+def sanitize_tools(raw_list, candidates, base_threat: int = 50) -> list:
     by_name = {c["name"].lower(): c for c in candidates}
     out, seen = [], set()
+    raw_list = [r for r in (raw_list or []) if isinstance(r, dict)]
+    # Fill up to 3 from the candidates if the AI picked fewer, so every job meets its replacements.
+    for i, c in enumerate([c for c in candidates if c["name"].lower() not in {str(r.get("tool_name", "")).strip().lower() for r in raw_list}]):
+        if len(raw_list) >= 3:
+            break
+        raw_list.append({"tool_name": c["name"], "task_it_eats": c["tasks"][0], "threat_score": max(5, base_threat - 8 * (i + 1))})
     for r in raw_list or []:
         if not isinstance(r, dict):
             continue
@@ -517,7 +523,11 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         result["job_title"] = title_case(result["job_title"])
     if result.get("is_resume") and result.get("is_real_job") is not False:
         try:
-            result["tools"] = sanitize_tools(raw.get("replacements"), candidates)
+            try:
+                base = int(float(raw.get("automation_score", 50)))
+            except (TypeError, ValueError):
+                base = 50
+            result["tools"] = sanitize_tools(raw.get("replacements"), candidates, base)
         except Exception as e:
             logger.error("TOOL_MATCH %s", type(e).__name__)
             result["tools"] = []
