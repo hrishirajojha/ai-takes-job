@@ -1,4 +1,4 @@
-:root { --f-body: "Belgiano Fix", "Belgiano Serif", Georgia, serif; --f-head: "Robot World", "Audiowide", system-ui, sans-serif; --f-bot: "Computer Robot", "Exo 2", system-ui, sans-serif; --f-human: "Creativo", "Exo 2", system-ui, sans-serif; }
+:root { --f-body: "Belgiano Fix", "Belgiano Serif", Georgia, serif; --f-head: "Russo One", system-ui, sans-serif; --f-bot: "Computer Robot", "Exo 2", system-ui, sans-serif; --f-human: "Patrick Hand", "Exo 2", system-ui, sans-serif; }
 
 @tailwind base;
 @tailwind components;
@@ -61,8 +61,8 @@ body {
 .font-body { font-family: var(--f-body) !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; line-height: 1.4; }
 .tnum { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--accent); color: var(--ink); }
-.font-fred { font-family: var(--f-head); font-weight: 400 !important; letter-spacing: 0.06em; text-transform: uppercase; }
-.wordmark { text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--f-head); font-weight: 400; }
+.font-fred { font-family: var(--f-head); font-weight: 400 !important; letter-spacing: 0.03em; text-transform: uppercase; }
+.wordmark { text-transform: uppercase; letter-spacing: 0.03em; font-family: var(--f-head); font-weight: 400; }
 
 .glass {
   background: var(--panel);
@@ -107,7 +107,7 @@ body {
   font-family: var(--f-head);
   font-weight: 400;
   font-size: max(14px, 0.6em);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--accent);
   margin-bottom: 0.1em;
@@ -116,7 +116,7 @@ body {
 .pill {
   font-family: var(--f-head);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   font-weight: 400;
   font-size: 15px;
   min-height: 48px;

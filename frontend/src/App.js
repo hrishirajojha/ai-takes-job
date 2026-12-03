@@ -9,7 +9,7 @@ import { music } from "./lib/music";
 import { unlockStore } from "./lib/sound";
 
 const MUSIC_FOR = { title: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
-import { prepareVoices } from "./lib/voice";
+import { clipsReady, prepareVoices } from "./lib/voice";
 import { FIXED_LINES } from "./lib/lines";
 
 // Intro voices are requested before the 3D scene starts loading.
@@ -59,6 +59,7 @@ export default function App() {
     setErrMsg(null);
     setPhase("scanning");
     let r;
+    const t0 = performance.now();
     try {
       r = await analyze({ ...payload, teamCode: team?.code });
     } catch (e) {
@@ -68,10 +69,19 @@ export default function App() {
       setPhase("error");
       return;
     }
+    const tAi = performance.now();
     if (r.score_id) soft("SCORE_REMEMBER", () => rememberScore(r.score_id));
-    setResult(r);
     soft("SCENE", () => setScene({ tools: sceneTools(r), days: r.unemployed ? "∞" : r.days }));
-    if (r.days || r.unemployed) soft("VOICE", () => prepareVoices(buildScript(r)));
+    if (r.days || r.unemployed) {
+      // The reveal starts once the first 2 lines' audio is ready; the rest generate while it plays.
+      const script = buildScript(r);
+      soft("VOICE", () => { prepareVoices(script.slice(0, 2)); prepareVoices(script.slice(2)); });
+      await clipsReady(script.slice(0, 2), 3000);
+    }
+    const t = { ...(r.timing || {}), request: Math.round(tAi - t0), voice: Math.round(performance.now() - tAi), total: Math.round(performance.now() - t0), mode: r.mode };
+    (window.__dbaiScanTimings = window.__dbaiScanTimings || []).push(t);
+    console.info("[dbai] SCAN_TIMING", JSON.stringify(t));
+    setResult(r);
     if (r.days || r.unemployed) soft("DIALOGUE", () => dialogue.prepare(resultIntro(r)));
     if (r.is_resume && r.team_code) soft("TEAM", () => getTeam(r.team_code).then(setTeam));
   };

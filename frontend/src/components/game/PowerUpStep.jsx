@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Heart, Info, ScanLine, Share2 } from "lucide-react";
 import { EMERGENT_LOGO, EMERGENT_URL } from "../../lib/api";
-import { Caption, Hearts, frame, humanSafe } from "./Ui";
+import { Caption, Hearts, frame } from "./Ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
@@ -38,7 +38,7 @@ const SkillTags = ({ skills, area }) => {
     <div ref={ref} className="fixed left-0 top-0 z-10 flex flex-col flex-wrap justify-center items-end gap-2 max-w-[calc(100vw-16px)] pointer-events-none opacity-0" data-testid="ai-cant-eat-strip" aria-label="Skills AI can't eat">
       {skills.slice(0, window.innerWidth < 560 ? 2 : 3).map((s, i) => (
         <span key={i} className="tag font-human !text-[15px] !static !opacity-100 inline-flex items-center gap-1.5" data-testid={`human-skill-${i}`}>
-          <Heart size={12} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {humanSafe(clipWords(s, 3, false))}
+          <Heart size={12} className="text-[#FF7FB0] fill-[#FF7FB0]" /> {clipWords(s, 3, false)}
         </span>
       ))}
     </div>

@@ -1,3 +1,4 @@
+import { buildProps } from "./deskProps";
 const SHOTS = {
   wide: { pos: [0.15, 1.95, 5.2], look: [0.1, 1.55, 0], fov: 30 },
   you: { pos: [-0.1, 2.25, 3.6], look: [-0.42, 1.98, -0.35], fov: 28 },
@@ -39,8 +40,8 @@ export const drawBadge = (c, name, col, logo) => {
     x.drawImage(logo, W / 2 - (iw * sc) / 2, strip + (H - strip) / 2 - (ih * sc) / 2, iw * sc, ih * sc);
     return;
   }
-  let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Robot World", "Audiowide", system-ui, sans-serif';
-  while (x.measureText(name).width > W - 12 && fs > 16) { fs -= 2; x.font = fs + 'px "Robot World", "Audiowide", system-ui, sans-serif'; }
+  let fs = name.length > 8 ? 30 : 34; x.font = fs + 'px "Russo One", system-ui, sans-serif';
+  while (x.measureText(name).width > W - 12 && fs > 16) { fs -= 2; x.font = fs + 'px "Russo One", system-ui, sans-serif'; }
   x.fillStyle = "#17111C"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(name, W / 2, strip + (H - strip) / 2 + 2);
 };
 
@@ -48,7 +49,7 @@ let api = null;
 const noop = () => {};
 export const desk = new Proxy({}, { get: (_, k) => (api && api[k]) || noop });
 
-const fontsReady = () => (document.fonts ? document.fonts.ready.then(() => Promise.all(['32px "Robot World"', '32px "Computer Robot"', '32px "Audiowide"', '32px "Belgiano Serif"', '32px "Creativo"'].map((f) => document.fonts.load(f)))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
+const fontsReady = () => (document.fonts ? document.fonts.ready.then(() => Promise.all(['32px "Russo One"', '32px "Computer Robot"', '32px "Belgiano Serif"', '32px "Patrick Hand"'].map((f) => document.fonts.load(f)))).catch(() => null).then(() => document.fonts.ready) : Promise.resolve());
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (k) => 1 - Math.pow(1 - k, 3);
 const easeBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -161,6 +162,8 @@ export function mountDesk(canvas) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const leaf = mesh(facet(new THREE.IcosahedronGeometry(0.13, 0), 0.03), mat(i % 2 ? "#4FA060" : "#3C8A4E"), [-1.45 + Math.cos(a) * 0.1, 1.36 + (i % 3) * 0.07, 0.25 + Math.sin(a) * 0.1]); leaf.scale.set(0.8, 1.4, 0.8); leaf.rotation.set(rnd(), a, rnd() * 0.6); }
   [["#4C6FD1", 0.08], ["#F2A23A", 0.07], ["#9B5DE5", 0.06]].forEach((b, i) => { mesh(new THREE.BoxGeometry(0.5, b[1], 0.34), mat(b[0]), [-1.3, 1.04 + i * 0.075, -0.3]).rotation.y = 0.1 * (i - 1); });
 
+  const props = buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet });
+
   // monitor (code or leaderboard)
   const codeTex = canvasTex(320, 200, (g) => {
     g.fillStyle = "#141A38"; g.fillRect(0, 0, 320, 200);
@@ -182,7 +185,7 @@ export function mountDesk(canvas) {
     const c = lb.getContext("2d");
     c.fillStyle = "#141A38"; c.fillRect(0, 0, 512, 320);
     c.textBaseline = "top"; c.textAlign = "left";
-    c.fillStyle = "#FFB067"; c.font = '34px "Robot World", "Audiowide", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 40, 22);
+    c.fillStyle = "#FFB067"; c.font = '34px "Russo One", system-ui, sans-serif'; c.fillText("LONGEST SURVIVORS", 40, 22);
     c.font = '25px "Computer Robot", "Exo 2", system-ui, sans-serif';
     lbRows.slice(0, 5).forEach((r, i) => {
       const y = 84 + i * 46;
@@ -221,7 +224,7 @@ export function mountDesk(canvas) {
   const drawNeon = () => {
     const c = neonCan.getContext("2d"); c.clearRect(0, 0, 1024, 300); c.textAlign = "center"; c.textBaseline = "middle";
     [["DAYS BEFORE AI", "#FFFFFF", "#9FD8FF", 92], ["TAKES YOUR JOB", "#FFB067", "#FF7A2E", 212]].forEach(([txt, col, glow, y]) => {
-      c.font = '86px "Robot World", "Audiowide", system-ui, sans-serif'; c.shadowColor = glow; c.shadowBlur = 28; c.fillStyle = col;
+      c.font = '86px "Russo One", system-ui, sans-serif'; c.shadowColor = glow; c.shadowBlur = 28; c.fillStyle = col;
       c.fillText(txt, 512, y); c.shadowBlur = 10; c.fillText(txt, 512, y);
     });
     neonTex.needsUpdate = true;
@@ -232,7 +235,7 @@ export function mountDesk(canvas) {
   const fitNeon = () => { const small = window.innerWidth < 1500; neon.scale.setScalar(small ? 0.6 : 0.78); neon.position.set(small ? -1.25 : 0.6, small ? 3.22 : 3.2, -1.7); };
   fitNeon(); window.addEventListener("resize", fitNeon);
   // sleep Zs
-  const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Robot World", "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
+  const zTex = canvasTex(64, 64, (g) => { g.fillStyle = "#FFF4EA"; g.font = 'bold 48px "Russo One", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Z", 32, 34); });
   const zs = [0, 1, 2].map((i) => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); z.userData.o = i / 3; scene.add(z); return z; });
   const lampLight = new THREE.SpotLight(L("#FFC995"), 2.2, 6, 0.9, 0.7, 1.5);
   lampLight.position.set(-0.95, 1.85, -0.5); lampLight.target.position.set(-0.1, 1.0, 0.35);
@@ -248,7 +251,7 @@ export function mountDesk(canvas) {
     c.fillStyle = "#2A1A14"; c.fillRect(0, 0, 512, 128);
     c.strokeStyle = "#D9A441"; c.lineWidth = 8; c.strokeRect(8, 8, 496, 112);
     let fs = 56;
-    const f = () => { c.font = `${fs}px "Robot World", "Audiowide", system-ui, sans-serif`; };
+    const f = () => { c.font = `${fs}px "Russo One", system-ui, sans-serif`; };
     f(); while (c.measureText(plateText).width > 456 && fs > 20) { fs -= 2; f(); }
     c.fillStyle = "#F4D58D"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(plateText, 256, 68);
     npTex.needsUpdate = true;
@@ -286,9 +289,9 @@ export function mountDesk(canvas) {
   const drawBadge = () => {
     const g = badgeCan.getContext("2d");
     g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, 128, 160); g.fillStyle = "#5B63F0"; g.fillRect(0, 0, 128, 36);
-    g.fillStyle = "#FFFFFF"; g.font = '18px "Robot World", "Audiowide", system-ui, sans-serif'; g.textAlign = "center"; g.fillText("STAFF", 64, 26);
+    g.fillStyle = "#FFFFFF"; g.font = '18px "Russo One", system-ui, sans-serif'; g.textAlign = "center"; g.fillText("STAFF", 64, 26);
     g.fillStyle = "#C98A5E"; g.beginPath(); g.arc(64, 78, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = "#D2483A"; g.fillRect(42, 56, 44, 14);
-    g.fillStyle = "#17111C"; g.font = `${staffDays.length > 4 ? 17 : 21}px "Robot World", "Audiowide", system-ui, sans-serif`; g.fillText("#" + (staffDays || "???"), 64, 140);
+    g.fillStyle = "#17111C"; g.font = `${staffDays.length > 4 ? 17 : 21}px "Russo One", system-ui, sans-serif`; g.fillText("#" + (staffDays || "???"), 64, 140);
     badgeTex.needsUpdate = true;
   };
   drawBadge();
@@ -540,6 +543,7 @@ export function mountDesk(canvas) {
 
   const placeCamera = () => {
     const portrait = camera.aspect < 1;
+    props.setPortrait(portrait);
     const lp = w > h && h <= 500;
     const fit = (st.rect ? Math.min(st.rect.max, Math.max(1, h / Math.max(80, st.rect.bottom - st.rect.top))) : 1) * (lp ? 1.2 : 1);
     const extra = (portrait ? 1.5 : 1) * (EXTRA[st.shot] || [1, 1])[portrait ? 1 : 0] * fit;
@@ -593,6 +597,7 @@ export function mountDesk(canvas) {
     const k = red ? 1 : 1 - Math.pow(0.025, dt);
     camPos.lerp(tmp.set(...s.pos), k); camLook.lerp(tmp2.set(...s.look), k); camFov += (s.fov - camFov) * k;
     placeCamera();
+    props.update(t, dt, st.mode, red);
 
     const talking = st.talking;
     st.botIn = red ? 1 : Math.min(1, st.botIn + dt / 1.6);
@@ -844,7 +849,7 @@ export function mountDesk(canvas) {
     if (composer) composer.render(dt); else renderer.render(scene, camera);
     raf = requestAnimationFrame(tick);
   };
-  fontsReady().then(() => { drawPlate(); drawScores(); drawBadge(); drawNeon(); });
+  fontsReady().then(() => { drawPlate(); drawScores(); drawBadge(); drawNeon(); props.redraw(); });
   tick();
 
 

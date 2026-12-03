@@ -69,6 +69,8 @@ soundStore.subscribe(() => {
   else if (pending.length) { const p = pending; pending = []; prepareVoices(p); }
 });
 
+// Resolves once these lines' clips are fetched and decoded (or failed), capped at ms.
+export const clipsReady = (lines, ms) => Promise.race([Promise.all(lines.map((l) => clips.get(key(l)) || null)), wait(ms)]);
 export const prepareVoices = (lines) => {
   if (!soundStore.get()) { pending = [...pending, ...lines].slice(-60); return; }
   const need = lines.filter((l) => l?.text && ttsText(l.text) && !clips.has(key(l)));

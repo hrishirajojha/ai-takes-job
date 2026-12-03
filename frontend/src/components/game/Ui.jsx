@@ -130,14 +130,11 @@ const Karaoke = ({ text, live = false }) => {
   ));
 };
 
-// Creativo has no glyphs for these (it shows a watermark), so human display text swaps them; TTS text is untouched.
-export const humanSafe = (t = "") => String(t).replace(/…/g, "...").replace(/[–—]/g, "-").replace(/∞/g, "forever");
-
 export const Caption = ({ line, who, text, fallback, testid = "caption", small = false, place }) => {
   const ref = useRef(null), tailRef = useRef(null);
   const speaker = line?.who || "bot", name = line?.name || who || "The AI";
   const raw = line?.text || text || fallback;
-  const body = speaker === "you" && raw ? humanSafe(raw) : raw;
+  const body = raw;
   useBubble(ref, tailRef, speaker, line?.who === "tool" ? line.name : null, place);
   if (!body) return null;
   return (

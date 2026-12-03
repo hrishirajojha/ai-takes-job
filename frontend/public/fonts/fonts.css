@@ -1,7 +1,5 @@
-@font-face { font-family: "Robot World"; src: url("./RobotWorld.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Robot World"; src: url("./RobotWorld-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Russo One"; src: url("https://customer-assets-eiarnc6j.emergentagent.net/job_ai-takes-job--5zm8tzlw/artifacts/0bd42a33ffda0c17_RussoOne.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Computer Robot"; src: url("./ComputerRobot.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Creativo"; src: url("./Creativo.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Creativo"; src: url("./Creativo-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Patrick Hand"; src: url("https://customer-assets-eiarnc6j.emergentagent.net/job_ai-takes-job--5zm8tzlw/artifacts/7d9335b5bd531cd8_PatrickHand.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Belgiano Serif"; src: url("https://customer-assets-eiarnc6j.emergentagent.net/job_ai-takes-job--5zm8tzlw/artifacts/2fa47d88f73bdace_BelgianoSerif.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Belgiano Fix"; src: local("Georgia"), local("Times New Roman"), local("Liberation Serif"), local("DejaVu Serif"), local("Noto Serif"); unicode-range: U+0027, U+003A; font-display: swap; }

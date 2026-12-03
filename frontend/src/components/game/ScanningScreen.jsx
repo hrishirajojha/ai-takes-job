@@ -27,7 +27,7 @@ export default function ScanningScreen({ ready, onFinish, quick, say, retry = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (ready) finish(); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (line && line !== stale.current) { setLog((l) => [...l, line.text.replace(/\*/g, "")].slice(-6)); setN((x) => x + 1); } }, [line]);
+  useEffect(() => { if (line && line !== stale.current) { setLog((l) => [...l, { t: line.text.replace(/\*/g, ""), who: line.who }].slice(-6)); setN((x) => x + 1); } }, [line]);
 
   const current = line?.text || (quick ? "Looking up your job title." : "Reading your resume.");
   return (
@@ -43,7 +43,7 @@ export default function ScanningScreen({ ready, onFinish, quick, say, retry = fa
         <div className="h-2 rounded-full bg-[rgba(255,244,234,.08)] overflow-hidden">
           <div className="h-full rounded-full bg-[var(--cyan)] transition-[width] duration-700" style={{ width: `${Math.min(96, 8 + n * 9)}%` }} />
         </div>
-        {log.slice(-4, -1).map((l, i) => <span key={`${l}-${i}`} className="text-[14px] sm:text-[15px] text-[var(--muted)] opacity-80">{l}</span>)}
+        {log.slice(-4, -1).map((l, i) => <span key={`${l.t}-${i}`} className={`text-[var(--muted)] opacity-80 ${l.who === "you" ? "font-human text-[18px] sm:text-[19px] leading-tight" : "text-[14px] sm:text-[15px]"}`}>{l.t}</span>)}
       </section>
     </Screen>
   );

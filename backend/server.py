@@ -393,9 +393,12 @@ def clean_title(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-async def llm_once(system: str, msg: str, timeout: float = 0) -> str:
+LLM_MODEL = "claude-haiku-5-5"
+
+
+async def llm_once(system: str, msg: str, timeout: float = 0, max_tokens: int = 1600) -> str:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()),
-                   system_message=system).with_model("anthropic", "claude-opus-5-5")
+                   system_message=system).with_model("anthropic", LLM_MODEL).with_params(max_tokens=max_tokens, extra_body={"thinking": {"type": "disabled"}})
 
     async def run():
         out = []
@@ -421,17 +424,18 @@ async def ask_boss(text: str, quick: bool = False, candidates=None) -> dict:
     label = "JOB TITLE TYPED" if quick else "RESUME TEXT"
     cands = "\n".join(f"- {c['name']}: {', '.join(c['tasks'])}" for c in candidates or []) or "(none)"
     msg = f"{label}:\n\"\"\"\n{text}\n\"\"\"\n\nCANDIDATE AI TOOLS:\n{cands}\n\nRespond with JSON only."
+    mt = 1100 if quick else 1800
     try:
-        raw_text = await llm_once(system, msg)
+        raw_text = await llm_once(system, msg, max_tokens=mt)
     except StepError as e:
         logger.warning("%s on first try, retrying", e.code)
-        raw_text = await llm_once(system, msg)
+        raw_text = await llm_once(system, msg, max_tokens=mt)
     try:
         data = extract_json(raw_text)
     except (ValueError, json.JSONDecodeError):
         logger.warning("JSON_PARSE on first try, retrying")
         try:
-            data = extract_json(await llm_once(system, msg + "\n\nReturn ONLY valid JSON matching the schema."))
+            data = extract_json(await llm_once(system, msg + "\n\nReturn ONLY valid JSON matching the schema.", max_tokens=mt + 400))
         except (ValueError, json.JSONDecodeError):
             raise StepError("JSON_PARSE")
     if not isinstance(data, dict):
@@ -484,6 +488,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
             return await unemployed_result(content, quick, clean_title(job_title) if quick else "")
         finally:
             content = None
+    t0 = time.perf_counter()
     try:
         candidates = candidate_tools(content)
     except Exception as e:
@@ -500,6 +505,7 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         raise HTTPException(502, {"code": "LLM_ERROR"})
     finally:
         content = None
+    t_ai = time.perf_counter()
     if quick and raw.get("is_real_job") is not False:
         raw["is_resume"] = True
     try:
@@ -516,10 +522,11 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         if result["tools"]:
             result["days"] = result["tools"][0]["days"]
             result["replacement_name"] = result["tools"][0]["name"]
-        t_short = time.perf_counter()
         await shorten_spoken(result)
-        logger.info("ANALYZE_MS llm=%d shorten=%d", (t_short - t_llm) * 1000, (time.perf_counter() - t_short) * 1000)
     result["mode"] = "quick" if quick else "full"
+    ms = lambda a, b: round((b - a) * 1000)
+    timing = {"ai": ms(t_llm, t_ai), "match": ms(t0, t_llm) + ms(t_ai, time.perf_counter())}
+    logger.info("SCAN_MS mode=%s model=%s ai=%d match=%d", result["mode"], LLM_MODEL, timing["ai"], timing["match"])
     if not result["is_resume"] or result.get("is_real_job") is False:
         return result
     result["score_id"], result["rank"], result["team_code"] = None, None, None
@@ -539,6 +546,9 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         result["team_code"] = code
     except Exception as e:
         logger.error("DB_SAVE %s", type(e).__name__)
+    timing["server_total"] = ms(t0, time.perf_counter())
+    result["timing"] = timing
+    logger.info("SCAN_MS total=%d", timing["server_total"])
     return result
 
 

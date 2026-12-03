@@ -27,9 +27,18 @@ export const ordinal = (i) => {
   return `${n}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
 };
 const ACRO = new Set(["AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "SEO", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "SDR", "BDR", "II", "III", "IV", "R&D", "B2B", "SAAS", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"]);
-const word = (keep) => (w) => { const u = w.toUpperCase(); return u === "SAAS" ? "SaaS" : ACRO.has(u) ? u : keep ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
-export const tc = (s = "") => { const t = String(s); return t.replace(/\p{L}[\p{L}&0-9]*/gu, word(t !== t.toUpperCase())); };
-export const spokenJob = (s = "") => tc(s).replace(/\p{L}[\p{L}&0-9]*/gu, (w) => (/[A-Z].*[A-Z]|^SaaS$/.test(w) ? w : w.toLowerCase()));
+const SMALL_W = new Set(["of", "and", "the", "for", "at", "in", "to", "a", "an", "on", "or"]);
+const word = (w, i) => {
+  const u = w.toUpperCase();
+  if (u === "SAAS") return "SaaS";
+  if (ACRO.has(u)) return u;
+  if (/\p{Ll}/u.test(w) && /\p{Lu}/u.test(w.slice(1))) return w;
+  if (i > 0 && SMALL_W.has(w.toLowerCase())) return w.toLowerCase();
+  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+};
+// Title Case for job titles; acronyms stay in caps and mixed-case words (iOS, McKinsey) are kept.
+export const tc = (s = "") => { let i = 0; return String(s).replace(/\p{L}[\p{L}&0-9]*/gu, (w) => word(w, i++)); };
+export const spokenJob = (s = "") => tc(s);
 
 export const SAMPLE_SCORES = [
   { job_title: "PLUMBER", days: 9999, sample: true },
