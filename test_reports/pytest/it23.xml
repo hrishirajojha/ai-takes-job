@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="13.641" timestamp="2026-12-03T13:55:34.581872+00:00" hostname="agent-env-5b3f6312-3950-4bcd-93df-85686ea25515"><testcase classname="tests.test_it23_fallback_tools" name="test_job_gets_three_tools[Singer]" time="5.882" /><testcase classname="tests.test_it23_fallback_tools" name="test_job_gets_three_tools[UGC Creator]" time="4.645" /><testcase classname="tests.test_it23_fallback_tools" name="test_job_gets_three_tools[Astronaut]" time="3.006"><failure message="AssertionError: [3102, 3376, 3376]&#10;assert 2 == 3&#10; +  where 2 = len({3102, 3376})&#10; +    where {3102, 3376} = set([3102, 3376, 3376])">job = 'Astronaut'
+
+    @pytest.mark.parametrize("job", ["Singer", "UGC Creator", "Astronaut"])
+    def test_job_gets_three_tools(job):
+        r = requests.post(f"{BASE_URL}/api/analyze", data={"job_title": job}, timeout=60)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        print(job, d.get("days"), [(t["name"], t["days"], t["task_it_eats"]) for t in d.get("tools", [])], d.get("timing"))
+        tools = d["tools"]
+        assert len(tools) == 3
+        for t in tools:
+            assert t["name"] and isinstance(t["days"], int) and t["task_it_eats"]
+        days = [t["days"] for t in tools]
+&gt;       assert len(set(days)) == 3, days
+E       AssertionError: [3102, 3376, 3376]
+E       assert 2 == 3
+E        +  where 2 = len({3102, 3376})
+E        +    where {3102, 3376} = set([3102, 3376, 3376])
+
+tests/test_it23_fallback_tools.py:21: AssertionError</failure></testcase></testsuite></testsuites>

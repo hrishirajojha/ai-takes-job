@@ -277,6 +277,13 @@ def sanitize_tools(raw_list, candidates, base_threat: int = 50) -> list:
                     "intro": full_line(r.get("intro"))})
         if len(out) == 3:
             break
+    # Each critter gets its own number: a repeated score is nudged down until its days differ.
+    used = set()
+    for t in sorted(out, key=lambda t: -t["threat_score"]):
+        while t["days"] in used and t["threat_score"] > 0:
+            t["threat_score"] = max(0, t["threat_score"] - 8)
+            t["days"] = compute_days(t["threat_score"])
+        used.add(t["days"])
     return sorted(out, key=lambda t: t["days"])
 
 

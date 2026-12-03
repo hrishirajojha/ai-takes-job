@@ -581,7 +581,7 @@ export function mountDesk(canvas) {
     if (st.onMonitor && ray.intersectObject(mon, true).length) return st.onMonitor();
     if (st.onDesk && ray.intersectObjects([deskTop, deskBody, paper, plate], true).length) return st.onDesk();
     const prop = st.onProp && props.hit(ray);
-    if (prop) return st.onProp(prop);
+    if (prop && st.onProp(prop)) return;
     if (st.onTap) st.onTap();
   };
   canvas.addEventListener("click", pick);

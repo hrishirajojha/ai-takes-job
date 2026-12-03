@@ -25,7 +25,7 @@ export const shortName = (s) => {
   return parts.join(" ");
 };
 const tileName = (s) => {
-  const parts = clipWords(titleCase(s), 3, false).split(" ");
+  const parts = clipWords(titleCase(s), 4, false).split(" ");
   while (parts.length > 1 && SMALL.includes(parts[parts.length - 1].toLowerCase())) parts.pop();
   return parts.join(" ");
 };
@@ -37,11 +37,14 @@ const FitName = ({ text, testid }) => {
     const el = ref.current;
     if (!el) return;
     const fit = () => {
-      el.style.fontSize = ""; el.style.letterSpacing = "";
+      el.style.fontSize = ""; el.style.letterSpacing = ""; el.style.textTransform = "";
       const lh = () => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2;
       const over = () => el.scrollHeight > lh() * 2 + 1 || el.scrollWidth > el.clientWidth + 1;
       let fs = parseFloat(getComputedStyle(el).fontSize);
       if (over()) el.style.letterSpacing = "0em";
+      while (over() && fs > 11) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+      // Mixed case is narrower than caps, so it's the last step before the smallest size.
+      if (over()) el.style.textTransform = "none";
       while (over() && fs > 10) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
     };
     fit();

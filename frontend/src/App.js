@@ -43,9 +43,11 @@ export default function App() {
   phaseRef.current = phase;
   const propSeen = useRef({});
   const onProp = useCallback((k) => {
-    if (!["title", "powerups"].includes(phaseRef.current) || dialogue.busy()) return;
+    if (!["title", "powerups"].includes(phaseRef.current)) return false;
+    if (dialogue.busy()) return true;
     const list = PROP_JOKES[k]; const i = (propSeen.current[k] = ((propSeen.current[k] ?? -1) + 1) % list.length);
     sfx.click(); dialogue.say([["bot", list[i], { gag: "happy" }]]);
+    return true;
   }, []);
   useEffect(() => { prepareVoices(Object.values(PROP_JOKES).flat().map((text) => ({ who: "bot", text }))); }, []);
   // Re-applied per screen so it survives the 3D scene mounting late.
