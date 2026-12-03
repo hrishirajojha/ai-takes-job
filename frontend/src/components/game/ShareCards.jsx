@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
-import { Heart } from "lucide-react";
+import { Compass, Heart } from "lucide-react";
 import { EMERGENT_LOGO, ordinal, tc } from "../../lib/api";
-import { UNEMP_LEVELS } from "../../lib/lines";
+import { UNEMP_LEVELS, isExplorer } from "../../lib/lines";
 import { logoSrc, TokenCoin, TOOL_DISCLAIMER } from "./TokenCoin";
 
 const F = { fontFamily: "'Russo One', system-ui, sans-serif", fontWeight: 400, letterSpacing: "0.03em", textTransform: "uppercase" };
@@ -26,6 +26,11 @@ export const PortraitCard = forwardRef(({ r, host, levelled, still, tall = false
     <div ref={ref} style={{ width: 1080, height: tall ? 1920 : 1350, background: "#120E1C", color: "#FFF4EA", fontFamily: "'Belgiano Fix', 'Belgiano Serif', Georgia, serif", fontWeight: 400, fontSynthesis: "none", lineHeight: 1.4, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
       <div style={{ height: tall ? 1080 : 720, position: "relative", background: bgOf(still) }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(18,14,28,.6) 0%, rgba(18,14,28,0) 28%, rgba(18,14,28,0) 60%, #120E1C 100%)" }} />
+        {isExplorer() && (
+          <span data-testid="explorer-badge" style={{ ...F, position: "absolute", top: 190, left: 60, display: "flex", alignItems: "center", gap: 12, fontSize: 24, color: "#120E1C", background: "#7CE0B5", padding: "10px 22px 10px 14px", borderRadius: 999, boxShadow: "0 8px 24px rgba(0,0,0,.45)" }}>
+            <Compass size={30} strokeWidth={2.6} /> Office Explorer
+          </span>
+        )}
         <div style={{ position: "absolute", top: 52, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <span style={{ ...F, fontWeight: 400, fontSize: 52, lineHeight: 1.05 }}>Days Before AI<br /><span style={{ color: "#FFB067" }}>Takes Your Job</span></span>
           <span style={{ ...F, fontSize: 26, background: "rgba(30,24,44,.8)", padding: "12px 26px", borderRadius: 28, maxWidth: 460, display: "flex", flexDirection: "column", alignItems: "flex-end", textAlign: "right", lineHeight: 1.2 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 408 }}>{tc(r.job_title)}</span>{un ? null : <span style={{ color: "#FFB067", fontFamily: "'Belgiano Fix', 'Belgiano Serif', Georgia, serif", fontWeight: 400, letterSpacing: 0, textTransform: "none", fontVariantNumeric: "tabular-nums" }}>{n(days)} days</span>}</span>

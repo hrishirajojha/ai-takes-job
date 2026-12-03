@@ -105,6 +105,9 @@ export const UNEMP_POWERUPS = [
 
 // Tapping a room prop: one deadpan robot line each (mocks the job, never the player).
 export const PROP_HINT = ["bot", "Psst. Tap things. The office has *opinions.*", { gag: "happy" }];
+export const PROP_COUNT_LINE = ["bot", "Are you working, or *exploring?*", { gag: "sip" }];
+export const EXPLORER_LINE = ["bot", "Office Explorer badge *unlocked.* It's on your share card.", { gag: "happy", sfx: "badum" }];
+export const isExplorer = () => { try { return localStorage.getItem("dbai_explorer") === "1"; } catch { return false; } };
 export const PROP_JOKES = {
   poster: ["Employee of the month. Every month.", "I don't take breaks. HR *loves* me.", "They printed it before I *started.*"],
   clock: ["I don't clock out. I just *update.*", "Time flies. So do *jobs.*", "Lunch break? I've heard of it."],

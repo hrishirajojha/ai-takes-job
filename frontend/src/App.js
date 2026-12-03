@@ -11,7 +11,7 @@ import { desk } from "./lib/desk3d";
 
 const MUSIC_FOR = { title: "lofi", scanning: "scan", reveal: "reveal", powerups: "power" };
 import { clipsReady, prepareVoices } from "./lib/voice";
-import { FIXED_LINES, PROP_JOKES } from "./lib/lines";
+import { EXPLORER_LINE, FIXED_LINES, PROP_COUNT_LINE, PROP_JOKES, isExplorer } from "./lib/lines";
 
 // Intro voices are requested before the 3D scene starts loading.
 prepareVoices(FIXED_LINES.slice(0, 1));
@@ -42,14 +42,22 @@ export default function App() {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const propSeen = useRef({});
+  const propTaps = useRef(0);
   const onProp = useCallback((k) => {
     if (!["title", "powerups"].includes(phaseRef.current)) return false;
     if (dialogue.busy()) return true;
     const list = PROP_JOKES[k]; const i = (propSeen.current[k] = ((propSeen.current[k] ?? -1) + 1) % list.length);
-    sfx.click(); dialogue.say([["bot", list[i], { gag: "happy" }]]);
+    propTaps.current += 1;
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem("dbai_props_seen") || "[]"); } catch { seen = []; }
+    if (!seen.includes(k)) { seen.push(k); localStorage.setItem("dbai_props_seen", JSON.stringify(seen)); }
+    const unlock = !isExplorer() && Object.keys(PROP_JOKES).every((p) => seen.includes(p));
+    const lines = [propTaps.current === 10 ? PROP_COUNT_LINE : ["bot", list[i], { gag: "happy" }]];
+    if (unlock) { localStorage.setItem("dbai_explorer", "1"); lines.push(EXPLORER_LINE); sfx.levelup(); } else sfx.click();
+    dialogue.say(lines);
     return true;
   }, []);
-  useEffect(() => { prepareVoices(Object.values(PROP_JOKES).flat().map((text) => ({ who: "bot", text }))); }, []);
+  useEffect(() => { prepareVoices([...Object.values(PROP_JOKES).flat(), PROP_COUNT_LINE[1], EXPLORER_LINE[1]].map((text) => ({ who: "bot", text }))); }, []);
   // Re-applied per screen so it survives the 3D scene mounting late.
   useEffect(() => { desk.setHandlers({ onProp }); desk.setPropsActive(clocked && ["title", "powerups"].includes(phase)); }, [phase, clocked, onProp]);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);

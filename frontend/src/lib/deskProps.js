@@ -16,7 +16,7 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
   box(4.1, 0.014, 1.7, "#3A2140", [0, 0.008, -0.1]);
 
   // left: tall plant, filing cabinet, "YOUR STUFF" box
-  const plantPot = new THREE.Group(); plantPot.position.set(-3.55, 0, -2.6); all.add(plantPot);
+  const plantPot = new THREE.Group(); plantPot.position.set(-3.2, 0, -2.85); all.add(plantPot);
   put(facet(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 8), 0), pm("#C46A4A"), [0, 0.21, 0], plantPot);
   put(new THREE.CylinderGeometry(0.02, 0.025, 0.9, 5), pm("#5A3A22"), [0, 0.85, 0], plantPot);
   for (let i = 0; i < 9; i++) {
