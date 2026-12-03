@@ -585,6 +585,20 @@ export function mountDesk(canvas) {
     if (st.onTap) st.onTap();
   };
   canvas.addEventListener("click", pick);
+  // Hover glow + pointer cursor over tappable props (mouse only).
+  let hoverRaf = 0;
+  canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || hoverRaf) return;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      const r = canvas.getBoundingClientRect();
+      const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const k = st.propsActive ? props.hit(ray) : null;
+      props.setHover(k);
+      canvas.style.cursor = k ? "pointer" : "";
+    });
+  });
+  canvas.addEventListener("pointerleave", () => { props.setHover(null); canvas.style.cursor = ""; });
 
   const toScreen = (v) => {
     v.project(camera);
@@ -913,6 +927,7 @@ export function mountDesk(canvas) {
     slump: (v) => { st.slump = v ? 1 : 0; },
     laugh: (sec = 2.4) => { st.laughUntil = t + sec; },
     setHandlers: (hs) => Object.assign(st, hs),
+    setPropsActive: (v) => { st.propsActive = v; if (!v) { props.setHover(null); canvas.style.cursor = ""; } },
     showItems: (equipped = []) => items.forEach((it, i) => {
       if (equipped.includes(i)) { if (!["orbit", "badge", "fly", "fade"].includes(it.phase)) { it.phase = reduced() ? "badge" : "orbit"; it.g.scale.setScalar(0.5); } return; }
       if (it.phase === "show" || it.phase === "in") return;

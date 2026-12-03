@@ -100,28 +100,41 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
   });
 
   // warm string lights sagging along the window's top bar
+  const lights = new THREE.Group(); all.add(lights);
   const bulbs = [], pts = [];
   for (let i = 0; i <= 26; i++) {
     const u = i / 26, x = -2.8 + u * 5.6, y = 3.16 - Math.sin(u * Math.PI * 3) ** 2 * 0.12;
     pts.push(new THREE.Vector3(x, y, -3.08));
     if (i % 2 === 0) {
       const m = glowMat(["#FFD27A", "#FFB067", "#FFE6B0"][i % 3], 1.2);
-      const b = put(new THREE.SphereGeometry(0.032, 6, 4), m, [x, y - 0.04, -3.06]);
+      const b = put(new THREE.SphereGeometry(0.032, 6, 4), m, [x, y - 0.04, -3.06], lights);
       b.userData.ph = i * 1.7; bulbs.push(b);
     }
   }
   const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#3A2A30" }));
-  all.add(wire);
+  lights.add(wire);
+  const lightsHit = put(new THREE.BoxGeometry(5.7, 0.32, 0.1), new THREE.MeshBasicMaterial(), [0, 3.1, -3.06], lights);
+  lightsHit.material.visible = false;
 
   const redraw = () => { drawStuff(); drawPoster(); };
   redraw();
   const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
-  const targets = { poster, clock, cooler };
+  const targets = { poster, clock, cooler, stand, plant: plantPot, lights };
+  // Soft warm glow on the hovered prop, so players find what's tappable.
+  const glowT = new THREE.Color("#FFB067").convertSRGBToLinear();
+  let hovered = null;
+  const glowOf = (k) => { const ms = []; targets[k].traverse((o) => { if (o.isMesh && o.material?.emissive && o !== lightsHit) ms.push(o.material); }); return ms; };
+  const glowMats = {};
+  const setGlow = (k, v) => (glowMats[k] = glowMats[k] || glowOf(k)).forEach((m) => {
+    if (!m.userData.e0) m.userData.e0 = { c: m.emissive.clone(), i: m.emissiveIntensity };
+    if (v > 0) { m.emissive.copy(glowT); m.emissiveIntensity = m.userData.e0.i > 0.5 ? m.userData.e0.i + v * 4 : v; } else { m.emissive.copy(m.userData.e0.c); m.emissiveIntensity = m.userData.e0.i; }
+  });
   return {
     redraw,
     // Which tappable prop (poster, clock, cooler) the ray hits, if any.
     hit: (ray) => Object.keys(targets).find((k) => shown(targets[k]) && ray.intersectObject(targets[k], true).length) || null,
     setPortrait: (p) => { clutter.visible = !p; },
+    setHover: (k) => { if (k === hovered) return; if (hovered) setGlow(hovered, 0); hovered = k; },
     update: (t, dt, mode, red) => {
       const fast = mode === "scan";
       if (!red) {
@@ -129,8 +142,9 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
         minH.rotation.z -= dt * (fast ? 2.4 : 0.02);
         hourH.rotation.z -= dt * (fast ? 0.2 : 0.002);
         bubbles.forEach((b) => { const q = (t * 0.22 + b.userData.o) % 1; b.position.y = 0.95 + q * 0.4; b.material.opacity = 0.8 * Math.sin(q * Math.PI); });
-        bulbs.forEach((b) => { b.material.emissiveIntensity = 0.9 + 0.5 * Math.sin(t * 0.9 + b.userData.ph); });
+        bulbs.forEach((b) => { b.material.emissiveIntensity = (hovered === "lights" ? 2.2 : 0.9) + 0.5 * Math.sin(t * 0.9 + b.userData.ph); });
       }
+      if (hovered && hovered !== "lights") setGlow(hovered, red ? 0.25 : 0.2 + 0.1 * Math.sin(t * 4));
     },
   };
 }

@@ -108,4 +108,7 @@ export const PROP_JOKES = {
   poster: ["Employee of the month. Every month.", "I don't take breaks. HR *loves* me.", "They printed it before I *started.*"],
   clock: ["I don't clock out. I just *update.*", "Time flies. So do *jobs.*", "Lunch break? I've heard of it."],
   cooler: ["Water-cooler chat? I sync over *wifi.*", "The office gossip is a dashboard *now.*", "I don't drink. I just stay *cool.*"],
+  stand: ["The coat stays. The job *doesn't.*", "I don't get cold. I get *updates.*", "Hang your coat. Not your *hopes.*"],
+  plant: ["It can't be automated. *Yet.*", "It photosynthesizes. I *optimize.*", "The last thing here that still *grows.*"],
+  lights: ["Mood lighting for your exit *interview.*", "They blink. I *don't.*", "Festive. Like a *restructure.*"],
 };

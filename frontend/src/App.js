@@ -51,7 +51,7 @@ export default function App() {
   }, []);
   useEffect(() => { prepareVoices(Object.values(PROP_JOKES).flat().map((text) => ({ who: "bot", text }))); }, []);
   // Re-applied per screen so it survives the 3D scene mounting late.
-  useEffect(() => { desk.setHandlers({ onProp }); }, [phase, clocked, onProp]);
+  useEffect(() => { desk.setHandlers({ onProp }); desk.setPropsActive(clocked && ["title", "powerups"].includes(phase)); }, [phase, clocked, onProp]);
   useEffect(() => unlockStore.subscribe(() => { if (unlockStore.get()) music.start(); }), []);
 
   const loadScores = useCallback(() => getLeaderboard().then(setScores).catch(() => {}), []);
