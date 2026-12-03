@@ -130,6 +130,7 @@ export const dialogue = {
   finishCurrent(fn) { if (queue.length) { queue = [queue[0], ...queue.slice(1).filter((l) => l.first)]; pool.next = fn; } else fn(); },
   after(fn) { if (queue.length) pool.next = fn; else fn(); },
   busy: () => queue.length > 0,
+  idleFor: () => Date.now() - lastAct,
   skip() { if (skipNow) { stopVoice(); skipNow(); } },
   prepare(lines) { prepareVoices(toLines(lines)); },
   // Only the screen that owns the dialogue may stop it.

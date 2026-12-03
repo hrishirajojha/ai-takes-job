@@ -10,7 +10,7 @@ import { isMine, padScores, spokenJob, tc } from "../../lib/api";
 import { useReducedMotion } from "../../lib/hooks";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
-import { HISCORES, LANDING, LANDING_INTRO, PAPER, TYPING } from "../../lib/lines";
+import { HISCORES, LANDING, PROP_HINT, LANDING_INTRO, PAPER, TYPING } from "../../lib/lines";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 const article = (j) => (/^[A-Z]{2}/.test(j) ? (/^[AEFHILMNORSX]/.test(j) ? "an" : "a") : /^[aeiou]/i.test(j) ? "an" : "a");
@@ -100,6 +100,17 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
     const sj = spokenJob(j);
     return /unemploy|jobless|between jobs|looking for|laid off|open to work|no job|job ?seek/i.test(j) ? "I'm between jobs." : `I'm ${article(sj)} ${sj}.`;
   };
+  // One-time hint (per browser) after 20s of no activity on the title screen.
+  useEffect(() => {
+    if (localStorage.getItem("dbai_prop_hint")) return undefined;
+    const iv = setInterval(() => {
+      if (busyRef.current || dialogue.busy() || dialogue.idleFor() < 20000) return;
+      clearInterval(iv);
+      localStorage.setItem("dbai_prop_hint", "1");
+      dialogue.say([PROP_HINT]);
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
   const submit = (e) => {
     e.preventDefault();
     const j = job.trim();
