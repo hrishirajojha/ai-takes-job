@@ -147,3 +147,9 @@ Funny, mobile-first 1980s-arcade web app. Users upload a resume PDF (or paste te
 - Lamp tap: the line waits for a running AudioContext, then 150ms. First lines wait 1.5s before the caption, then up to 5s for audio. Intro clips are requested at module load. The job line is prefetched while typing and preloaded on submit. When the result is ready, the scan screen lets the current line finish (3.5s cap).
 - 2026-11-27: Voice audit. Fixed finishCurrent dropping the opening "first" lines when the scan returns; the cap is now 7s. Report: iteration_21.json.
 - 2026-11-28: Typing, idle and reaction lines wait 1.5s for their voice before showing the caption (readyMs). The reveal roast line is marked first, so it waits 1.5s, then up to 5s for audio. Real-Safari audit is still pending; WebKit is not available in the test env.
+
+## 2026-12-03: Fonts, faster scan, room props
+- Fonts: Russo One for headings (0.03em spacing) and Patrick Hand for the worker, both from public artifact URLs in fonts.css. Robot World and Creativo files and humanSafe removed. tc() and the server title_case now always Title Case, keeping acronyms and mixed-case words. Analyze saves job_title in title case.
+- Scan: claude-haiku-5-5 with thinking disabled; max_tokens 1100 for quick, 1800 for resume. The response includes timing {ai, match, server_total}, and the SCAN_MS log line records it. The client waits for the first 2 reveal clips (3s cap) and logs window.__dbaiScanTimings.
+- Props in lib/deskProps.js: side walls, poster, clock (faster during scan), corkboard, string lights, rug, plant, cabinet with a YOUR STUFF crate on top, cooler with bubbles, coat stand, paper boxes. Clutter is hidden in portrait.
+- Open: Singer and UGC Creator get 0 critters (no catalog candidates); the rug is barely visible; long tile names clamp on phones.

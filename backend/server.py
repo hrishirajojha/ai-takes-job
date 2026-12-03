@@ -352,7 +352,7 @@ async def unemployed_result(content: str, quick: bool, typed: str) -> dict:
         except Exception as e:
             logger.warning("HIRE_PUPS %s", getattr(e, "code", type(e).__name__))
     return {"is_resume": True, "unemployed": True, "mode": "quick" if quick else "full", "days": None,
-            "job_title": fix_acronyms(clip(typed, 60)) if typed else "Job seeker",
+            "job_title": title_case(clip(typed, 60)) if typed else "Job seeker",
             "power_ups": [dict(p) for p in pups], "tools": [], "human_skills": [], "score_id": None, "rank": None, "team_code": None}
 
 
@@ -513,6 +513,8 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
     except Exception as e:
         logger.error("analyze failed: SANITIZE %s", type(e).__name__)
         raise HTTPException(502, {"code": "SANITIZE"})
+    if result.get("job_title"):
+        result["job_title"] = title_case(result["job_title"])
     if result.get("is_resume") and result.get("is_real_job") is not False:
         try:
             result["tools"] = sanitize_tools(raw.get("replacements"), candidates)
@@ -745,13 +747,24 @@ ACRONYMS = {"AI", "UGC", "HR", "UX", "UI", "IT", "QA", "VP", "PR", "PM", "ML", "
             "II", "III", "IV", "R&D", "B2B", "GTM", "CRM", "ERP", "FP&A", "DEVOPS"}
 
 
+SMALL_WORDS = {"of", "and", "the", "for", "at", "in", "to", "a", "an", "on", "or"}
+
+
 def title_case(s: str) -> str:
-    if str(s) != str(s).upper():
-        return fix_acronyms(s)
+    n = [0]
     def word(m):
-        u = m.group(0).upper()
-        return "SaaS" if u == "SAAS" else u if u in ACRONYMS else m.group(0).capitalize()
-    return re.sub(r"[^\W\d_](?:[^\W_]|&)*", word, str(s))
+        w, u = m.group(0), m.group(0).upper()
+        i = n[0]; n[0] += 1
+        if u == "SAAS":
+            return "SaaS"
+        if u in ACRONYMS:
+            return u
+        if any(c.islower() for c in w) and any(c.isupper() for c in w[1:]):
+            return w
+        if i and w.lower() in SMALL_WORDS:
+            return w.lower()
+        return w.capitalize()
+    return re.sub(r"[^\W\d_](?:[^\W_]|&)*", word, str(s or ""))
 
 
 def render_og(rows, team_name: Optional[str], host: str) -> bytes:

@@ -1,0 +1,44 @@
+{
+  "summary": "Tested fonts (Russo One / Patrick Hand), title-casing, Haiku scan speed, the reveal voice gate, room props and the phone regression. Used 9 scans: 3 via the API (dentist, hr manager, 400-character pasted resume) and 6 in the UI (singer, ugc creator, barista, dentist, unemployed, blorpt zingwax). Fonts: headings use \"Russo One\", system-ui, sans-serif, uppercase, letter-spacing 0.03em (0.39px at 13px, 0.45px at 15px, 0.9px at 30px). Worker captions use Patrick Hand at 23px on phones; bot captions use Computer Robot; body text uses Belgiano. document.fonts.check returns true for all 4 fonts. Patrick Hand and Russo One both contain the … and — glyphs, and lines like 'That's… fast.' render correctly. Found and fixed a stale <link rel=preload> for RobotWorld.woff2 in public/index.html: the dev server answered it with 200 and an 89KB HTML page, and the console warned about an unused preload. It now preloads RussoOne.woff2, and after a frontend restart there are no RobotWorld or Creativo requests. No Creativo requests at any point. Title-casing works: the caption and scan log show \"I'm a Singer.\" (scan log line has class font-human, Patrick Hand). Nameplate shows SINGER / UGC CREATOR. Result card and HUD show 'UGC Creator'. 'hr manager' comes back from the API as 'HR manager' and the frontend tc() shows 'HR Manager'. Scan speed (server_total): dentist 5618ms over the 5000ms target, hr 3875, resume 3672 (8000 target), singer 2812, ugc 3201, barista 4601, dentist (UI) 4443. Backend logs from the main agent's earlier runs: 4267, 4271, 4034 (full), 3301. The schema is intact: 3 tools (2 for the resume), 3 power_ups, 3 boss_lines, days is an int. Client timings in slow headless Chromium: singer request 2980 / voice 3116 / total 6095; ugc 3810 / 4082 / 7893; barista 5092 / 2610 / 7702; dentist 4983 / 4008 / 8991. The voice wait (the 3s cap plus render) adds 2.6-4.1s, so the client total misses 5s even when the server is fast. Reveal voice: in all 3 runs where it was logged, the roast line and 'Meet your replacements.' played with no issue. 'audio too slow, captions only' appeared only on pre-scan lines (opening line, 'I'm a UGC Creator.', 'I'm a Dentist.') while the page was still loading slowly. Props at 1440x900: visible are the EMPLOYEE OF THE MONTH poster, clock, corkboard, string lights, tall plant, filing cabinet with open drawer, water cooler, coat stand with scarf and paper boxes. They do not cover the worker, robot, captions, input or power-up panel. The YOUR STUFF crate and the rug could not be clearly seen in any view. Clock speed-up during scanning is confirmed in code only (secH 14 rad/s in scan mode vs 1.05): the scan camera zooms in, so the clock is off-screen. Phones (390x844, 360x740): clutter is hidden (only the desk plant and mug, plus cooler and plant on the wide result view), the page never scrolls (844x390 / 740x360), no prop sits behind a panel. Full phone regression passes: lamp, job, reveal, result card, Share opens the share step, Power-ups, Equip all (days 1,068 to 1,778, hearts fill), Emergent banner href is correct with target=_blank, unemployed mode shows ∞ with the leaderboard unchanged, hi-scores sheet opens, music and mute toggle. The 'THAT'S NOT A JOB.' title fits (299/299, no overflow).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/analyze", "issue": "Quick-play server_total went over the 5s target on 1 of 7 measured scans (dentist 5618ms, almost all of it ai=5616ms). The other scans took 2.8-4.6s. Haiku latency varies, and p90 is close to the target."},
+      {"endpoint": "POST /api/analyze", "issue": "job_title is returned in the user's casing ('dentist', 'HR manager') and saved to the leaderboard that way. Display is correct only because the frontend tc() and the server-side title_case in the share image fix it. Any other consumer would see lowercase titles."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "public/index.html", "issue": "Stale preload of /fonts/RobotWorld.woff2. The file is deleted, so the SPA fallback returned HTML and the console warned about an unused preload. FIXED by testing agent: it now preloads RussoOne.woff2.", "selector": "link[rel=preload]", "priority": "LOW (fixed)"}
+    ],
+    "integration_issues": [
+      {"flow": "Scan timing (client)", "issue": "Client total is 6.1-9.0s for quick play in headless Chromium: request 3-5s plus the voice gate 2.6-4.1s. The clipsReady cap is 3s but measured voice time goes over it (up to 4.1s), probably because of render and timer slowness at headless 1-4fps. Check on a real device that the voice gate respects the 3s cap.", "affected_selectors": ["window.__dbaiScanTimings"]}
+    ],
+    "design_issues": [
+      {"screen": "Power-ups tiles (390x844)", "issues": ["The wider Russo One at 13px makes long tile names clamp with an ellipsis: 'SPECIALTY COFFEE…' (Specialty Coffee Sensory) and 'Café Operations Management' clamp to 2 lines. Consider 12px or a tighter letter-spacing on phone tiles."]},
+      {"screen": "Share step (390x844)", "issues": ["The 'SHARE MY GAME OVER' button label wraps to 2 lines. It fits, but it is tight."]},
+      {"screen": "Scan log (phones)", "issues": ["The worker line in the scan log is 18px on phones (text-[18px]), below the 20px minimum asked for human dialogue. The live caption is fine at 23px."]},
+      {"screen": "AI-can't-eat chips", "issues": ["The Patrick Hand chips are 15px, and clipWords(3) gives cut-off phrases ('Reading a stressed', 'Latte art with')."]},
+      {"screen": "Desktop 1440x900 props", "issues": ["The YOUR STUFF crate (crate at -2.35,0,-1.55) and the rug could not be clearly seen in the title, result or power-up views. They are probably hidden by the desk front or the bottom panel, so the 'YOUR STUFF' label is never readable. The tall plant and poster sit at the left screen edge on the title view, which is acceptable."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_it22_haiku_speed.py", "/app/test_reports/pytest/it22.xml", "/app/test_reports/pytest/it22_timings.jsonl"],
+  "action_items": [
+    "Optional: lower the quick-play prompt or max_tokens (1100) a little, or add a timeout and retry, to keep Haiku p90 under 5s (one scan took 5.6s).",
+    "Make the YOUR STUFF crate and rug visible on desktop (move the crate further forward or left of the desk front, or check the camera framing), or drop them.",
+    "Scan log worker line: use text-[20px] on phones to meet the 20px minimum.",
+    "Phone power-up tiles: tune font size or letter-spacing so common 3-word skills don't clamp with an ellipsis.",
+    "Check on a real phone that clipsReady(…, 3000) really caps the voice wait at ~3s (headless measured up to 4.1s)."
+  ],
+  "critical_code_review_comments": [
+    "server.py: the timing dict leaves out server_total on early returns (not-a-job / non-resume results). That is fine, but the client then records undefined server_total for those scans.",
+    "ScanningScreen.jsx: the log shows only slice(-4,-1), so the newest line is never in the log. This is by design (the caption shows it), but the log can be empty while the caption changes.",
+    "deskProps.js: clock speed-up is checked as mode === 'scan'. It is correct, but it can't be seen during the scan because the scan camera framing cuts the clock off."
+  ],
+  "updated_files": ["/app/frontend/public/index.html", "/app/backend/tests/test_it22_haiku_speed.py"],
+  "success_rate": {"backend": "75% (3/4 pytest. 1 failure: dentist quick 5618ms over the 5s target)", "frontend": "95%"},
+  "seed_data_creation": "None. Scans created leaderboard score rows (dentist x2, HR manager, Senior Dentist, singer, ugc creator, barista) as normal app behaviour. There is no score-delete API, so they remain. They are not TEST_-prefixed and are not top-5.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "About 15 of the 30 daily scans (per IP) have been used today, counting the main agent's and this run's. Lamp tap: click the canvas centre (390x844: 195,300; 1440x900: 720,450). Set REACT_APP_BACKEND_URL in the env before running pytest (it is not exported by default). __dbaiVoiceLog entries have fields who/caption/played/issue. __dbaiScanTimings has ai/match/server_total/request/voice/total. The frontend was restarted to pick up the index.html preload change."
+}

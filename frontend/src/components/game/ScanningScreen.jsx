@@ -43,7 +43,7 @@ export default function ScanningScreen({ ready, onFinish, quick, say, retry = fa
         <div className="h-2 rounded-full bg-[rgba(255,244,234,.08)] overflow-hidden">
           <div className="h-full rounded-full bg-[var(--cyan)] transition-[width] duration-700" style={{ width: `${Math.min(96, 8 + n * 9)}%` }} />
         </div>
-        {log.slice(-4, -1).map((l, i) => <span key={`${l.t}-${i}`} className={`text-[var(--muted)] opacity-80 ${l.who === "you" ? "font-human text-[18px] sm:text-[19px] leading-tight" : "text-[14px] sm:text-[15px]"}`}>{l.t}</span>)}
+        {log.slice(-4, -1).map((l, i) => <span key={`${l.t}-${i}`} className={`text-[var(--muted)] opacity-80 ${l.who === "you" ? "font-human text-[20px] leading-tight" : "text-[14px] sm:text-[15px]"}`}>{l.t}</span>)}
       </section>
     </Screen>
   );

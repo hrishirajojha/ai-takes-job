@@ -38,7 +38,7 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
     g.fillStyle = "#2A1A12"; g.font = '34px "Russo One", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText("YOUR STUFF", 128, 50); stuffTex.needsUpdate = true;
   };
-  const crate = new THREE.Group(); crate.position.set(-2.35, 0, -1.55); crate.rotation.y = 0.25; clutter.add(crate);
+  const crate = new THREE.Group(); crate.position.set(-2.85, 1.05, -2.38); crate.rotation.y = 0.18; clutter.add(crate);
   box(0.62, 0.4, 0.44, "#B8875A", [0, 0.2, 0], crate);
   put(new THREE.PlaneGeometry(0.56, 0.21), new THREE.MeshStandardMaterial({ map: stuffTex, flatShading: true, roughness: 0.9, color: new THREE.Color(0.8, 0.8, 0.8) }), [0, 0.22, 0.222], crate);
   box(0.62, 0.02, 0.2, "#A27548", [0, 0.44, 0.24], crate).rotation.x = -0.9;
