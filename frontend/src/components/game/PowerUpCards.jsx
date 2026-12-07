@@ -17,6 +17,12 @@ export const clipWords = (s = "", n, dots = true) => {
   const w = s.trim().split(/\s+/);
   return w.length > n ? `${w.slice(0, n).join(" ").replace(/[,.;:]$/, "")}${dots ? "…" : ""}` : s;
 };
+// First n words with no dangling connector or possessive at the end ("Judgment calls on" -> "Judgment calls").
+export const tidyWords = (x = "", n = 3) => {
+  const w = x.trim().split(/\s+/).slice(0, n);
+  while (w.length > 1 && (SMALL.includes(w[w.length - 1].toLowerCase()) || /^(from|into|your|their|its)$/i.test(w[w.length - 1]) || /['’]s$/i.test(w[w.length - 1]))) w.pop();
+  return w.join(" ");
+};
 export const shortName = (s) => {
   const w = titleCase(s).split(" ");
   let out = w[0];
@@ -26,8 +32,8 @@ export const shortName = (s) => {
   return parts.join(" ");
 };
 const tileName = (s) => {
-  const parts = clipWords(titleCase(s), 4, false).split(" ");
-  while (parts.length > 1 && SMALL.includes(parts[parts.length - 1].toLowerCase())) parts.pop();
+  const parts = titleCase(s).split(" ");
+  while (parts.length > 1 && (SMALL.includes(parts[parts.length - 1].toLowerCase()) || /['’]s$/i.test(parts[parts.length - 1]))) parts.pop();
   return parts.join(" ");
 };
 
@@ -95,8 +101,8 @@ const Tile = ({ p, i, picked, onTap, un }) => {
       style={{ "--glow": `${col}aa`, backgroundColor: picked ? `${col}1a` : "rgba(255,244,234,.04)", backgroundImage: `repeating-linear-gradient(135deg, ${col}0f 0 10px, transparent 10px 22px)`, border: `2px solid ${col}${picked ? "" : "88"}`, boxShadow: `0 0 18px -8px ${col}` }}
     >
       <Icon aria-hidden="true" className="absolute -right-6 -bottom-7 w-[120px] h-[120px] pointer-events-none" style={{ color: col, opacity: 0.08 }} strokeWidth={1.6} />
-      <span className="flex items-center justify-center"><ItemIcon i={i} col={col} picked={picked} /></span>
-      <span className="relative flex flex-col items-center min-[560px]:items-start gap-1 min-w-0 w-full min-[560px]:pl-1">
+      <span className="relative z-10 flex items-center justify-center"><ItemIcon i={i} col={col} picked={picked} /></span>
+      <span className="relative z-10 flex flex-col items-center min-[560px]:items-start gap-1 min-w-0 w-full min-[560px]:pl-1">
         <FitName text={tileName(p.skill)} testid={`powerup-skill-${i}`} />
         <span className="inline-flex items-baseline gap-1.5" style={{ color: col }} data-testid={`powerup-bonus-${i}`}>
           {un ? <><Star size={18} className="fill-current self-center" /><b className="font-fred text-[28px] min-[560px]:text-[32px] leading-none font-normal">+1</b><span className="font-body text-[14px]">level</span></>
@@ -107,7 +113,7 @@ const Tile = ({ p, i, picked, onTap, un }) => {
         </span>
         <Stars n={(i % 3) + 1} col={col} />
       </span>
-      {picked && <span className="pu-stamp absolute right-3 bottom-3 font-fred text-[15px] min-[560px]:text-[16px] px-2 py-0.5 rounded-md border-[3px] pointer-events-none" style={{ color: col, borderColor: col }} data-testid={`powerup-stamp-${i}`}>Equipped</span>}
+      {picked && <span className="pu-stamp z-0 absolute right-3 bottom-3 font-fred text-[15px] min-[560px]:text-[16px] px-2 py-0.5 rounded-md border-[3px] pointer-events-none" style={{ color: col, borderColor: col }} data-testid={`powerup-stamp-${i}`}>Equipped</span>}
     </button>
   );
 };

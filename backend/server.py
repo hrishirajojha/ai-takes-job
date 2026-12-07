@@ -214,9 +214,18 @@ def extract_json(text: str) -> dict:
     return json.loads(t[a: b + 1])
 
 
+DANGLING = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with", "your", "their", "its"}
+
+
 def words(s, n):
     w = str(s or "").split()
-    return " ".join(w[:n]).rstrip(",;:-") if len(w) > n else " ".join(w)
+    if len(w) <= n:
+        return " ".join(w)
+    # Cut at n words, then drop dangling connectors and possessives so no phrase ends mid-thought.
+    w = w[:n]
+    while len(w) > 1 and (w[-1].lower().strip(",;:-") in DANGLING or re.search(r"['’]s$", w[-1])):
+        w.pop()
+    return " ".join(w).rstrip(",;:-")
 
 
 FALLBACK_LINES = ["Your status update is now my status update.", "I attended your 9am, 10am and 11am. Simultaneously.",
@@ -305,7 +314,7 @@ def sanitize(raw: dict, fallback_title: str = "") -> dict:
     pups = []
     for p in (raw.get("power_ups") or [])[:3]:
         if isinstance(p, dict):
-            pups.append({"skill": clip(words(p.get("skill"), 4), 40).upper(), "why": words(p.get("why"), 12),
+            pups.append({"skill": clip(words(p.get("skill"), 6), 40).upper(), "why": words(p.get("why"), 12),
                          "first_step": words(p.get("first_step"), 9), "days_bonus": bonus(p.get("days_bonus"))})
     pups += FALLBACK_PUPS[len(pups):3]
     rwords = [clip(w, 18).upper() for w in (raw.get("resume_words") or []) if str(w).strip()][:5]
@@ -365,7 +374,7 @@ async def unemployed_result(content: str, quick: bool, typed: str) -> dict:
     if not quick:
         try:
             data = extract_json(await llm_once(HIRE_PROMPT, f"RESUME TEXT:\n\"\"\"\n{content}\n\"\"\"\n\nRespond with JSON only."))
-            got = [{"skill": clip(words(p.get("skill"), 4), 40).upper(), "why": words(p.get("why"), 12), "first_step": words(p.get("first_step"), 9)}
+            got = [{"skill": clip(words(p.get("skill"), 6), 40).upper(), "why": words(p.get("why"), 12), "first_step": words(p.get("first_step"), 9)}
                    for p in (data.get("power_ups") or []) if isinstance(p, dict) and p.get("skill")][:3]
             pups = got + GENERIC_HIRE_PUPS[len(got):3]
         except Exception as e:

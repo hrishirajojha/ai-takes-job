@@ -1,0 +1,61 @@
+{
+  "summary": "Frontend-only check of the result card redesign, the trading-card power-ups, the native share and static voices. I ran 4 browser sessions (Accountant, Graphic Designer and Barista on Quick Play, plus unemployed) and resized the same page between 1440x900, 1280x720, 390x844 and 360x740. Almost everything works: card height limits, no scrolling, required elements visible, unemployed mode, power-up tiles with check badge, stamp and days meter, Equip all, the Emergent pill, the native share with its PNG, the desktop share sheet, static voices and the 390x844 regression. The open issues are content and design: names and phrases are cut mid-phrase, the EQUIPPED stamp covers the stars, the stat bar and the 'days' label, and some icon sizes differ from the spec. I could not confirm that the ring number counts up, because headless rendering was too slow (1-4 fps).",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "/api/scan (quick) -> tasks_eaten", "issue": "server.py:317 cuts tasks_eaten[0] at 40 characters, mid-word, and adds '…'. The frontend threat() then shows the cut text in the threat tag: Accountant got 'Bank reconciliations and transaction co…'. The threat tag should be at most 5 whole words. Fix: use wclip (word-based) for tasks_eaten, or cut by words before cutting by characters."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PowerUpCards Tile stamp", "issue": "The diagonal EQUIPPED stamp (absolute right-3 bottom-3) sits on top of stars 2 and 3, the end of the stat bar and the 'days' label at 1440x900 and 1280x720 (see the Equip all screenshots). It hides the rarity info. Suggested fix: anchor the stamp over the faded icon area, or lower its z-index or opacity behind the bar and stars.", "selector": "[data-testid^=powerup-stamp-]", "priority": "MEDIUM"},
+      {"component": "PowerUpCards tileName", "issue": "The 4-word clip still cuts names into fragments: 'Art Direction and Creative', 'Brand Systems and Design', 'Client Facilitation and Workshop'. The backend already limits skills to 4 words plus 40 characters, so these are probably 5+ word names cut short. The first tile also shrinks to 13px while the others stay at 16px, so sizes look mixed.", "selector": "[data-testid^=powerup-skill-]", "priority": "MEDIUM"},
+      {"component": "RevealScreen clip3 / AI can't eat chips (result card and powerup strip)", "issue": "Keeping only the first 3 words leaves dangling phrases: 'Judgment calls on', 'Client trust and', 'Reading a client's'. Ask the LLM for skills of 3 words or fewer, or drop trailing prepositions and conjunctions (and/on/of/a) and possessives.", "selector": "[data-testid^=result-human-skill-], [data-testid^=human-skill-]", "priority": "MEDIUM"},
+      {"component": "PowerUp icon size", "issue": "The spec asks for 96px icons on desktop and 72px on phones. Measured: 96px at 1440x900 and 72px at 390x844, but 80px at 1280x720 and 60px at 360x740 (shrunk because of the short height). Fine if intended; otherwise it differs from the spec.", "selector": "[data-testid^=powerup-icon-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Result card", "issues": ["The runner-up pill name is truncated: 'Microsoft Copilo…'. The spec only asks for logo + days, but the cut brand name looks off. Consider a smaller font or a short name.", "Unemployed mode: at 1440x900 the right column is short, which leaves a large empty area under the headline (card is only 40% of the height). Acceptable."]},
+      {"screen": "Share sheet (unemployed)", "issues": ["The sheet title says 'Share my game over' even though the unemployed button says 'Share my card'. The copy doesn't match."]},
+      {"screen": "Power-ups 390x844", "issues": ["The robot caption bubble reaches the right edge of the screen (about 383px of 390)."]}
+    ]
+  },
+  "passed": [
+    "Result card: card height / viewport = 0.477 (1440x900), 0.485 (1280x720), 0.549 and 0.577 (390x844, Accountant and Barista), 0.566 (360x740). The card has no inner overflow (scrollHeight equals clientHeight) and the page does not scroll.",
+    "The ring, threat tag (with icon), threat meter with score 78%, also-coming row with runner-up-0 and runner-up-1 (logo + days) and the AI can't eat chips are all visible. The ring stroke uses the threat colour (#FF9A5A for score 78).",
+    "Stat chips (months, % automatable, weeks) show on desktop and are hidden on phones. Share, Power-ups, Watch again, Scan my resume and the disclaimer are fully visible at all 4 sizes.",
+    "Unemployed mode: ∞ in a full mint ring (#7CE0B5, dashoffset 0) with 'undefeated'. No threat tag, meter, also-coming row or stat chips. Buttons visible at all 4 sizes. Power-ups show '+1 level' and the meter shows Lv.",
+    "Power-ups at all 4 sizes: the panel does not overflow and the page does not scroll. Tiles are 134px tall on desktop. Every tile shows the icon, the name (no overflow or ellipsis), '+N days', the stat bar and 3 star icons. powerups-next-button and the Emergent pill are fully visible: build-with-ai-banner at 560px and wider, build-with-ai-banner-mobile on phones. The pill href is https://app.emergent.sh/?utm_source=viral_build&utm_medium=organic_viral_build with target=_blank.",
+    "Tapping a tile adds the check badge and the EQUIPPED stamp (rotated about -12deg) and adds days-meter-seg-N. The total counts from 584 to 694. Equip all gives 3 segments and 1,144 days. The robot caption showed 'This week: Propose a 30-minute discovery call…' (Graphic Designer) and 'This week: Watch your grinder's manual…' (Barista).",
+    "On phones only one tile is fully visible at a time; scrolling to tile 1 shows [F,T,F].",
+    "Native share at 390x844 with stubbed canShare/share: the button shows 'MAKING CARD…' (disabled) for about 9s, then 'SHARE' (under 400px). Tapping it called navigator.share with game-over-1144-days.png (image/png, 1.47MB) and text containing the share link. The sheet did not open.",
+    "Desktop without stubs: the sheet opens with LinkedIn, WhatsApp, Download and Challenge buttons. At 390x844 without stubs the sheet also opens.",
+    "Voice: no /api/voice/batch requests during load or intro; 33 static /voice/<hash>.mp3 requests. In run 1, __dbaiVoiceLog had 'Morning. I'm the new hire.' with played=true about 4s after the lamp tap. In the later runs it was still played=false (still playing) when checked.",
+    "Regression at 390x844: lamp -> Barista -> SKIP -> result -> Power-ups -> tap tile -> Equip all -> Share works. No uncaught page errors."
+  ],
+  "not_verified": [
+    "Ring number count-up and ring sweep animation: headless runs at 1-4 fps, so the first sample already showed the final value. The code (useCount, 1100ms ease-out) looks correct.",
+    "The stat bar pulsing once on equip and the 70% stamp opacity were not measured.",
+    "Adaptive 3D quality tiers, deferred three.js and 44px tap targets were not checked one by one."
+  ],
+  "console_notes": [
+    "React warning: 'Updating background backgroundPosition… don't mix shorthand and non-shorthand'. Source: ShareCards.jsx:89 uses background together with backgroundPosition. Use backgroundImage instead.",
+    "html-to-image 'Error inlining remote css file SecurityError cssRules' for Google Fonts. Harmless, but it logs console.error on every card render."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Threat tag: stop the mid-word cut. Use word-based clipping for tasks_eaten in server.py:317, or have the frontend threat() drop a trailing word ending in '…'.",
+    "Fix the dangling 3-word human-skill chips (clip3) and the 4-word power-up name fragments (tileName): drop trailing small words and possessives, or ask the LLM for shorter phrases.",
+    "Move or shrink the EQUIPPED stamp so it no longer covers the stars, the stat bar and the 'days' label on desktop tiles.",
+    "ShareCards.jsx:89: replace the 'background' shorthand with backgroundImage to remove the React style warning.",
+    "Optional: make the share sheet title match the unemployed copy ('Share my card')."
+  ],
+  "critical_code_review_comments": [
+    "compute_days depends only on automation_score, and the LLM likes round scores, so different jobs often get the same day count. Graphic Designer and Barista both got 584 (score 70). Consider adding a small job-specific jitter.",
+    "PowerUpsScreen calls canShareFiles() (which creates a File) twice on every render. Compute it once with useMemo.",
+    "RevealScreen TopBar reads window.innerWidth during render, so it doesn't update on resize."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend only)", "frontend": "~90% (every requested check that could be measured passed; open issues are content and design)"},
+  "seed_data_creation": "None. 4 quick scans used (Accountant, Graphic Designer, unemployed, Barista).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Each browser_automation call opens a new browser, so run the full flow (lamp via dispatch_event('pointerdown') on lights-off-intro -> wait until reply-area loses 'invisible' -> fill quick-play-job-input -> dialogue-skip-button) and resize within the same call. The native share stub can be injected with page.evaluate just before opening the share step, because canShareFiles() is evaluated at render. About 16 of the 30 daily scans are used."
+}

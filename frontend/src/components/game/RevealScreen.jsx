@@ -4,6 +4,7 @@ import { Caption, QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { tc } from "../../lib/api";
 import { logoSrc } from "./TokenCoin";
+import { tidyWords } from "./PowerUpCards";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
 import { music } from "../../lib/music";
@@ -212,7 +213,7 @@ const UnempHead = ({ result }) => (
   </>
 );
 
-const clip3 = (x = "") => x.split(/\s+/).slice(0, 3).join(" ");
+const clip3 = (x) => tidyWords(x, 3);
 
 export default function RevealScreen({ result, setScene, onContinue, onShare, onFullScan }) {
   const script = useMemo(() => buildScript(result), [result]);
