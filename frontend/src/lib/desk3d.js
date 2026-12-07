@@ -884,6 +884,13 @@ export function mountDesk(canvas) {
     raf = requestAnimationFrame(tick);
   };
   fontsReady().then(() => { drawPlate(); drawScores(); drawBadge(); drawNeon(); props.redraw(); });
+  // Compile every shader up front, including one critter of each kind, so the first reveal doesn't stutter.
+  try {
+    const kinds = ["clapper", "snip", "bubble", "brush", "brackets", "headset", "chart"];
+    for (let i = 0; i < kinds.length; i += 3) { buildTokens(kinds.slice(i, i + 3).map((kind) => ({ name: kind, kind }))); renderer.compile(scene, camera); }
+    dropTokens(); tokens = [];
+    renderer.compile(scene, camera);
+  } catch { /* compile is only a warm-up */ }
   tick();
 
 

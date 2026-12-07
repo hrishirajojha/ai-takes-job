@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import Response, HTMLResponse, FileResponse
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field, BeforeValidator, ConfigDict
 from bson import ObjectId
@@ -26,6 +27,11 @@ from pypdf import PdfReader
 from PIL import Image, ImageDraw, ImageFont
 from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
 from tools_data import AI_TOOLS, candidate_tools
+try:
+    import litellm
+    litellm.suppress_debug_info = True
+except Exception:
+    pass
 
 ROOT_DIR = Path(__file__).parent
 LOGO_DIR = ROOT_DIR / "static" / "logos"
@@ -409,7 +415,7 @@ def clean_title(s: str) -> str:
 LLM_MODEL = "claude-haiku-5-5"
 
 
-async def llm_once(system: str, msg: str, timeout: float = 0, max_tokens: int = 1600) -> str:
+async def llm_once(system: str, msg: str, timeout: float = 0, max_tokens: int = 1600, on_text=None) -> str:
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()),
                    system_message=system).with_model("anthropic", LLM_MODEL).with_params(max_tokens=max_tokens, extra_body={"thinking": {"type": "disabled"}})
 
@@ -418,6 +424,8 @@ async def llm_once(system: str, msg: str, timeout: float = 0, max_tokens: int = 
         async for ev in chat.stream_message(UserMessage(text=msg)):
             if isinstance(ev, TextDelta):
                 out.append(ev.content)
+                if on_text:
+                    on_text(out)
             elif isinstance(ev, StreamDone):
                 break
         return "".join(out)
@@ -432,14 +440,35 @@ async def llm_once(system: str, msg: str, timeout: float = 0, max_tokens: int = 
         raise StepError("LLM_ERROR")
 
 
-async def ask_boss(text: str, quick: bool = False, candidates=None) -> dict:
+BOSS0 = re.compile(r'"boss_lines"\s*:\s*\[\s*"((?:[^"\\]|\\.)*)"')
+
+
+def boss_watcher(on_boss):
+    # Fires once with the first roast line as soon as it has streamed in, so its voice is made while the rest of the JSON arrives.
+    state = {"done": False, "n": 0}
+
+    def watch(out):
+        state["n"] += 1
+        if state["done"] or not on_boss or state["n"] % 4:
+            return
+        m = BOSS0.search("".join(out))
+        if m:
+            state["done"] = True
+            try:
+                on_boss(full_line(json.loads(f'"{m.group(1)}"')))
+            except Exception:
+                pass
+    return watch
+
+
+async def ask_boss(text: str, quick: bool = False, candidates=None, on_boss=None) -> dict:
     system = QUICK_PROMPT if quick else SYSTEM_PROMPT
     label = "JOB TITLE TYPED" if quick else "RESUME TEXT"
     cands = "\n".join(f"- {c['name']}: {', '.join(c['tasks'])}" for c in candidates or []) or "(none)"
     msg = f"{label}:\n\"\"\"\n{text}\n\"\"\"\n\nCANDIDATE AI TOOLS:\n{cands}\n\nRespond with JSON only."
     mt = 1100 if quick else 1800
     try:
-        raw_text = await llm_once(system, msg, max_tokens=mt)
+        raw_text = await llm_once(system, msg, max_tokens=mt, on_text=boss_watcher(on_boss))
     except StepError as e:
         logger.warning("%s on first try, retrying", e.code)
         raw_text = await llm_once(system, msg, max_tokens=mt)
@@ -509,7 +538,10 @@ async def analyze(file: Optional[UploadFile] = File(None), text: Optional[str] =
         candidates = []
     t_llm = time.perf_counter()
     try:
-        raw = await ask_boss(content, quick, candidates)
+        def pre_voice(line):
+            if line and len(line.split()) <= 10 and not re.search(r"\d", line):
+                asyncio.ensure_future(voice_clip("bot", line, client_ip(request)))
+        raw = await ask_boss(content, quick, candidates, on_boss=pre_voice)
     except StepError as e:
         logger.error("analyze failed: %s", e.code)
         raise HTTPException(502, {"code": e.code})
@@ -660,6 +692,34 @@ async def voice_clip(who: str, text: str, ip: str):
     finally:
         _voice_jobs.pop(key, None)
     return key
+
+
+_llm_warm = {"at": 0.0}
+
+
+async def warm_llm():
+    # A request with max_tokens=0 is rejected before any generation (nothing billed) but opens the AI connection.
+    if time.time() - _llm_warm["at"] < 60:
+        return
+    _llm_warm["at"] = time.time()
+    chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()), system_message="warmup").with_model("anthropic", LLM_MODEL).with_params(max_tokens=0)
+    try:
+        async def go():
+            async for _ in chat.stream_message(UserMessage(text="warmup")):
+                break
+        await asyncio.wait_for(go(), 8)
+    except Exception:
+        pass
+
+
+@api.get("/warmup")
+async def warmup():
+    # Wakes the server before the first scan: DB connection, tool index, voice client module and AI connection. No paid AI call.
+    import emergentintegrations.llm.openai  # noqa: F401
+    await db.command("ping")
+    candidate_tools("warmup")
+    asyncio.ensure_future(warm_llm())
+    return {"ok": True, "tools": len(AI_TOOLS)}
 
 
 @api.post("/voice/batch")
@@ -885,6 +945,7 @@ async def share_team(code: str, request: Request):
 
 
 app.include_router(api)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -895,6 +956,7 @@ async def startup():
     await db.scores.create_index("team_code")
     await db.teams.create_index("code", unique=True)
     await db.scores.update_many({"initials": {"$exists": True}}, {"$unset": {"initials": ""}})
+    await warmup()
 
 
 @app.on_event("shutdown")

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RotateCcw, ScanLine, Share2, Zap } from "lucide-react";
+import { AlertTriangle, Bot, CalendarDays, Clock, Heart, RotateCcw, ScanLine, Share2, Zap } from "lucide-react";
 import { Caption, QuickTag, Screen, TopBar } from "./Ui";
 import { desk } from "../../lib/desk3d";
 import { tc } from "../../lib/api";
-import { logoSrc, TOOL_DISCLAIMER } from "./TokenCoin";
+import { logoSrc } from "./TokenCoin";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
 import { music } from "../../lib/music";
@@ -83,14 +83,66 @@ const fitLabel = (btn) => {
   new ResizeObserver(fit).observe(btn);
 };
 
-const threat = (s = "") => s.split(/\s+/).slice(0, 6).join(" ").replace(/[.!?]+$/, "");
+const threat = (s = "") => s.split(/\s+/).slice(0, 5).join(" ").replace(/[.!?,;:]+$/, "");
+const THREAT_COLS = ["#7CE0B5", "#C9E27A", "#FFD27A", "#FF9A5A", "#FF5E62"];
+const threatCol = (score) => THREAT_COLS[Math.min(4, Math.floor(score / 20))];
 
-const UnempHead = ({ result }) => (
-  <>
-    {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[14px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
-    <p className="lp-rhead font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">AI can't take your job.</p>
-    <p className="lp-rtext text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">You don't have one. Technically, you're undefeated.</p>
-  </>
+const useCount = (to, ms = 1100) => {
+  const [n, setN] = useState(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? to : 0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(to); return undefined; }
+    const t0 = performance.now(); let raf;
+    const step = (now) => { const k = Math.min(1, (now - t0) / ms); setN(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
+  return n;
+};
+
+// Countdown ring: fuller = fewer days left (scale tops out at 4,000 days).
+const DaysRing = ({ result }) => {
+  const un = !!result.unemployed;
+  const n = useCount(un ? 0 : result.days);
+  const fill = un ? 1 : Math.max(0.08, Math.min(1, 1 - result.days / 4000));
+  const col = un ? "#7CE0B5" : threatCol(result.automation_score || 50);
+  const R = 46, C = 2 * Math.PI * R;
+  return (
+    <div className="res-ring relative shrink-0" data-testid="days-ring">
+      <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r={R} fill="rgba(30,24,44,.6)" stroke="rgba(255,244,234,.1)" strokeWidth="7" />
+        <circle cx="50" cy="50" r={R} fill="none" stroke={col} strokeOpacity=".28" strokeWidth="12" strokeLinecap="round" className="ring-sweep" style={{ strokeDasharray: C, "--off": C * (1 - fill), "--c0": C }} />
+        <circle cx="50" cy="50" r={R} fill="none" stroke={col} strokeWidth="7" strokeLinecap="round" className="ring-sweep" style={{ strokeDasharray: C, "--off": C * (1 - fill), "--c0": C }} />
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span data-testid="days-number" className="res-num font-fred tnum">{un ? "∞" : n.toLocaleString("en-US")}</span>
+        <span className={`font-fred ${un ? "text-[12px] tracking-normal" : "text-[14px]"} sm:text-[18px] text-[var(--accent)] mt-1`}>{un ? "undefeated" : "days"}</span>
+      </span>
+    </div>
+  );
+};
+
+const Chip = ({ icon: Icon, children, testid }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,244,234,.07)] px-2.5 py-1 text-[14px] font-body tnum whitespace-nowrap" data-testid={testid}><Icon size={14} className="text-[var(--accent)]" />{children}</span>
+);
+
+const ThreatMeter = ({ score }) => (
+  <div className="w-full flex items-center gap-2" data-testid="threat-meter" aria-label={`Threat level ${score}%`}>
+    <span className="font-fred text-[12px] tracking-[0.12em] text-[var(--muted)] shrink-0">Threat level</span>
+    <span className="flex-1 flex gap-1">
+      {THREAT_COLS.map((c, k) => {
+        const f = Math.max(0, Math.min(1, (score - k * 20) / 20));
+        return <span key={c} className="relative flex-1 h-2.5 rounded-full bg-[rgba(255,244,234,.1)] overflow-hidden"><span className="seg-grow absolute inset-y-0 left-0 rounded-full" style={{ width: `${f * 100}%`, background: c, animationDelay: `${0.25 + k * 0.12}s` }} /></span>;
+      })}
+    </span>
+    <span className="font-body text-[14px] tnum shrink-0" data-testid="threat-score">{score}%</span>
+  </div>
+);
+
+const ToolPill = ({ t, i }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(30,24,44,.85)] border border-[rgba(255,244,234,.14)] pl-1 pr-2.5 py-1 text-[14px] font-body whitespace-nowrap min-w-0" data-testid={`runner-up-${i}`}>
+    {t.logo_url ? <img src={logoSrc(t)} alt="" crossOrigin="anonymous" className="h-5 w-5 rounded-[5px] bg-white object-contain shrink-0" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <Bot size={16} className="shrink-0 ml-1" />}
+    <span className="truncate max-w-[76px] min-[400px]:max-w-[96px] sm:max-w-[110px]">{t.name}</span><b className="font-normal text-[var(--accent)] tnum">{t.days.toLocaleString("en-US")}d</b>
+  </span>
 );
 
 const ResultCard = ({ result, onContinue, onShare, onReplay, onFullScan, cardRef }) => {
@@ -98,35 +150,69 @@ const ResultCard = ({ result, onContinue, onShare, onReplay, onFullScan, cardRef
   const un = !!result.unemployed;
   const who = t[0]?.name || result.replacement_name;
   const btn = "pill w-full min-w-0 !px-3";
+  const skills = (result.human_skills || []).slice(0, 3);
   return (
-    <section ref={cardRef} data-testid="game-over-block" className="endcard endcard-pop lp-full lp-card lp-rcard pointer-events-auto mx-2 sm:mx-auto mb-[calc(env(safe-area-inset-bottom,0px)+8px)] sm:mb-[calc(env(safe-area-inset-bottom,0px)+24px)] w-auto sm:w-[min(92vw,760px)] max-h-[58dvh] max-[379px]:max-h-[66dvh] sm:max-h-[48dvh] overflow-y-auto px-4 sm:px-7 pt-3 max-[379px]:pt-2 sm:pt-5 [@media(max-height:720px)]:sm:pt-3 pb-2.5 sm:pb-4 [@media(max-height:720px)]:sm:pb-2.5">
-      <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-6 text-center sm:text-left">
-        <div className="sm:w-[40%] shrink-0 flex flex-col items-center leading-none" data-testid="days-block">
-          <span data-testid="days-number" className="lp-rnum font-fred text-[64px] sm:text-[96px] [@media(max-height:720px)]:sm:text-[72px] leading-none">{un ? "∞" : result.days.toLocaleString("en-US")}</span>
-          <span className="font-fred text-[16px] max-[379px]:text-[14px] sm:text-[22px] text-[var(--accent)] sm:mt-1">{un ? "undefeated" : "days"}</span>
+    <section ref={cardRef} data-testid="game-over-block" className="endcard endcard-pop res-card lp-full lp-card lp-rcard pointer-events-auto mx-2 sm:mx-auto mb-[calc(env(safe-area-inset-bottom,0px)+8px)] sm:mb-[calc(env(safe-area-inset-bottom,0px)+20px)] w-auto sm:w-[min(94vw,880px)] overflow-hidden px-4 sm:px-7 pt-3 sm:pt-5 pb-2 sm:pb-3">
+      <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-6">
+        <div className="sm:w-[35%] shrink-0 flex flex-col items-center gap-2" data-testid="days-block">
+          <DaysRing result={result} />
+          {!un && (
+            <div className="res-chips flex flex-wrap justify-center gap-1.5" data-testid="stat-chips">
+              <Chip icon={CalendarDays} testid="stat-months">~{Math.round(result.days / 30).toLocaleString("en-US")} months</Chip>
+              <Chip icon={Bot} testid="stat-automatable">{result.automation_score}% automatable</Chip>
+              <Chip icon={Clock} testid="stat-weeks">{Math.round(result.days / 7).toLocaleString("en-US")} weeks</Chip>
+            </div>
+          )}
         </div>
-        <div className="sm:w-[60%] min-w-0 flex flex-col items-center sm:items-start gap-1 sm:gap-1.5 mt-1 max-[379px]:mt-0 sm:mt-0">
+        <div className="sm:w-[65%] min-w-0 w-full flex flex-col items-center sm:items-start gap-1.5 sm:gap-2 text-center sm:text-left">
           {un ? <UnempHead result={result} /> : <>
-          {result.mode === "quick" && <span className="lp-hide max-[379px]:[&>span]:!text-[14px] max-[379px]:[&>span]:!py-0.5"><QuickTag /></span>}
-          <p className="lp-rhead font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">{t[0]?.logo_url && <img src={logoSrc(t[0])} alt="" crossOrigin="anonymous" data-testid="result-tool-logo" className="inline-block h-5 w-5 sm:h-6 sm:w-6 object-contain rounded-[5px] bg-white mr-2 align-[-2px]" onError={(e) => { e.currentTarget.style.display = "none"; }} />}<span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your&nbsp;job</p>
-          <p className="lp-rtext text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">{tc(result.job_title)}. Biggest threat: {threat(result.tasks_eaten?.[0] || "you")}.</p>
+            {result.mode === "quick" && <span className="lp-hide res-quick"><QuickTag /></span>}
+            <p className="lp-rhead font-fred text-[19px] max-[379px]:text-[17px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">{t[0]?.logo_url && <img src={logoSrc(t[0])} alt="" crossOrigin="anonymous" data-testid="result-tool-logo" className="inline-block h-5 w-5 sm:h-6 sm:w-6 object-contain rounded-[5px] bg-white mr-2 align-[-2px]" onError={(e) => { e.currentTarget.style.display = "none"; }} />}<span data-testid="replacement-name" className="text-[var(--accent)]">{who}</span> takes your&nbsp;job</p>
+            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[14px] sm:text-[15px] font-body max-w-full" style={{ background: "rgba(255,110,80,.18)", color: "#FF9A7A" }} data-testid="threat-tag">
+              <AlertTriangle size={15} className="shrink-0" /><span className="truncate">{threat(result.tasks_eaten?.[0] || t[0]?.task_it_eats || "Your whole job")}</span>
+            </span>
+            <ThreatMeter score={result.automation_score || 0} />
+            {t.length > 1 && (
+              <div className="flex items-center gap-1.5 flex-nowrap sm:flex-wrap justify-center sm:justify-start max-w-full min-w-0" data-testid="also-coming-row">
+                <span className="text-[14px] text-[var(--muted)] font-body res-also-label">Also coming:</span>
+                {t.slice(1, 3).map((x, i) => <ToolPill key={x.name} t={x} i={i} />)}
+              </div>
+            )}
           </>}
+          {skills.length > 0 && (
+            <div className="res-hearts flex items-center gap-1.5 flex-wrap justify-center sm:justify-start" data-testid="ai-cant-eat-row">
+              <span className="text-[14px] text-[var(--muted)] font-body max-[639px]:hidden">AI can't eat:</span>
+              {skills.map((x, i) => <span key={i} className={`inline-flex items-center gap-1 rounded-full bg-[rgba(255,127,176,.14)] text-[#FFC2DA] px-2.5 py-0.5 text-[14px] font-human whitespace-nowrap ${i > 1 ? "max-[639px]:hidden" : ""}`} data-testid={`result-human-skill-${i}`}><Heart size={12} className="fill-[#FF7FB0] text-[#FF7FB0]" />{clip3(x)}</span>)}
+            </div>
+          )}
         </div>
       </div>
-      <div className="mt-2.5 max-[379px]:mt-2 sm:mt-4 [@media(max-height:720px)]:sm:mt-2.5 flex flex-col gap-2 max-[379px]:gap-1.5" data-testid="reveal-details">
-        <div className="flex flex-col min-[380px]:flex-row gap-2">
+      <div className="mt-2.5 sm:mt-3 flex flex-col gap-1" data-testid="reveal-details">
+        <div className="flex flex-row gap-2">
           <button ref={fitLabel} className={`${btn} pill-primary`} onClick={() => { sfx.click(); onShare(); }} data-testid="result-share-button"><Share2 size={17} className="shrink-0" /> Share</button>
           <button ref={fitLabel} className={btn} onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button"><Zap size={17} className="shrink-0" /> Power-ups</button>
         </div>
-        <div className="flex items-center justify-center gap-5 text-[14px] sm:text-[15px] text-[var(--muted)]">
-          <button className="underline underline-offset-4 min-h-[44px] px-1 inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={14} /> Watch again</button>
-          {result.mode === "quick" && <button className="underline underline-offset-4 min-h-[44px] px-1 inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={14} /> Scan my resume</button>}
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-4 text-[14px] text-[var(--muted)]">
+          <span className="flex items-center gap-4">
+            <button className="underline underline-offset-4 min-h-[44px] px-1 inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={14} /> Watch again</button>
+            {result.mode === "quick" && <button className="underline underline-offset-4 min-h-[44px] px-1 inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={14} /> Scan my resume</button>}
+          </span>
+          <span className="whitespace-nowrap leading-[1.4]" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">{un ? "For fun. Not career advice." : <>For fun. Not career advice.<span className="hidden sm:inline"> Not affiliated with the tools.</span></>}</span></span>
         </div>
       </div>
-      <p className="text-[14px] sm:text-[15px] leading-[1.4] text-[var(--muted)] lp-wrap text-center mt-2 sm:mt-3 [@media(max-height:720px)]:sm:mt-2 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">{un ? "For fun. Not career advice." : "For fun. Not career advice. Not affiliated with the tools shown."}</span></p>
     </section>
   );
 };
+
+const UnempHead = ({ result }) => (
+  <>
+    {result.mode === "quick" && <span className="lp-hide res-quick"><QuickTag /></span>}
+    <p className="lp-rhead font-fred text-[20px] max-[379px]:text-[18px] sm:text-[24px] leading-tight text-[var(--fg)] m-0 [text-wrap:balance]" data-testid="tool-headline">AI can't take your job.</p>
+    <p className="lp-rtext text-[16px] leading-snug text-[var(--muted)] m-0" data-testid="result-job-title">You don't have one. Technically, you're undefeated.</p>
+  </>
+);
+
+const clip3 = (x = "") => x.split(/\s+/).slice(0, 3).join(" ");
 
 export default function RevealScreen({ result, setScene, onContinue, onShare, onFullScan }) {
   const script = useMemo(() => buildScript(result), [result]);

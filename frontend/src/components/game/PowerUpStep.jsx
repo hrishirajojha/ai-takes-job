@@ -3,7 +3,7 @@ import { ArrowRight, Heart, Info, ScanLine, Share2 } from "lucide-react";
 import { EMERGENT_LOGO, EMERGENT_URL } from "../../lib/api";
 import { Caption, Hearts, frame } from "./Ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
-import { PowerUpCards, clipWords, shortName } from "./PowerUpCards";
+import { DaysMeter, PowerUpCards, clipWords, shortName } from "./PowerUpCards";
 import { desk } from "../../lib/desk3d";
 import { sfx } from "../../lib/sound";
 import { dialogue, useLine } from "../../lib/dialogue";
@@ -80,7 +80,8 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
   const line = useLine();
   const tool = result.tools?.[0]?.name || result.replacement_name;
   const un = !!result.unemployed;
-  const reacts = useMemo(() => powerUps.map((p, i) => [i % 2 ? ["you", any(EQUIP_YOU)] : ["bot", fill(any(EQUIP_BOT), p), { gag: "sip" }]]), [powerUps]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Equipping speaks that skill's "this week" step; falls back to a short quip if missing.
+  const reacts = useMemo(() => powerUps.map((p, i) => [p.first_step ? ["bot", `This week: ${p.first_step.replace(/\.?$/, ".")}`, { gag: "sip" }] : i % 2 ? ["you", any(EQUIP_YOU)] : ["bot", fill(any(EQUIP_BOT), p), { gag: "sip" }]]), [powerUps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pop = (txt, id) => {
     const pos = desk.screenPos("you") || { x: window.innerWidth / 2, y: window.innerHeight * 0.35 };
@@ -166,6 +167,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
         </div>
         </TooltipProvider>
         <PowerUpCards powerUps={powerUps} picked={picked} onTap={tap} un={un} />
+        <DaysMeter base={result.days} powerUps={powerUps} picked={picked} total={total} un={un} />
         <BuildBanner un={un} testid="build-with-ai-banner-mobile" className="flex min-[560px]:hidden w-full" />
       </section>
       {pops.map((p) => (

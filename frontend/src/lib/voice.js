@@ -2,6 +2,9 @@ import axios from "axios";
 import { audioReady, fastStore, getCtx, releaseVoiceEl, setDuck, sinceUnlock, soundStore, takeVoiceEl, unlockStore } from "./sound";
 import { desk } from "./desk3d";
 import { music } from "./music";
+import { plain, ttsText } from "./tts";
+
+export { numWords, plain, ttsText } from "./tts";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const BASE_RATE = 1.12;
@@ -16,27 +19,6 @@ export const VOICE_FX = {
   tool: (l) => ({ rate: CRITTER_RATES[hashName(l.name) % 3], robot: false }),
 };
 const clips = new Map();
-export const plain = (t = "") => t.replace(/\*/g, "");
-const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
-const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-const under1000 = (n) => {
-  const h = Math.floor(n / 100), r = n % 100;
-  const rest = r < 20 ? (r || h ? (r ? ONES[r] : "") : "zero") : `${TENS[Math.floor(r / 10)]}${r % 10 ? `-${ONES[r % 10]}` : ""}`;
-  return [h ? `${ONES[h]} hundred` : "", rest].filter(Boolean).join(" ");
-};
-export const numWords = (n) => {
-  if (n >= 1e6) return String(n);
-  const th = Math.floor(n / 1000), r = n % 1000;
-  return [th ? `${under1000(th)} thousand` : "", r || !th ? under1000(r) : ""].filter(Boolean).join(" ");
-};
-// Text actually sent to TTS: numbers as words (caption keeps digits), ∞ as "forever", no emoji/symbols, plain quotes, "&" as "and".
-export const ttsText = (t = "") => plain(t).normalize("NFC")
-  .replace(/∞/g, " forever ")
-  .replace(/\d{1,3}(?:,\d{3})+|\d+/g, (m) => numWords(Number(m.replace(/,/g, ""))))
-  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
-  .replace(/\s*&\s*/g, " and ").replace(/(\p{L})\/(\p{L})/gu, "$1 $2")
-  .replace(/[^\p{L}\p{N}\s.,!?;:'"()\-—…%$€£#+]/gu, " ")
-  .replace(/\s+/g, " ").trim();
 const key = (l) => `${l.who}|${ttsText(l.text)}`;
 let token = 0;
 const active = new Set();
@@ -71,24 +53,39 @@ soundStore.subscribe(() => {
 
 // Resolves once these lines' clips are fetched and decoded (or failed), capped at ms.
 export const clipsReady = (lines, ms) => Promise.race([Promise.all(lines.map((l) => clips.get(key(l)) || null)), wait(ms)]);
+// Fixed lines are pre-baked as static files (public/voice, see scripts/bake-voices.mjs); everything else is generated live.
+const PUB = process.env.PUBLIC_URL || "";
+const manifestP = Promise.race([fetch(`${PUB}/voice/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})), new Promise((r) => setTimeout(() => r({}), 8000))]);
+const fetchStatic = (f) => fetch(`${PUB}/voice/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? decodeOk(b).then((ok) => (ok ? b : null)) : null)).catch(() => null);
+const viaApi = (defs) => {
+  for (let s = 0; s < defs.length; s += 16) {
+    const part = defs.slice(s, s + 16);
+    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ l }) => ({ who: l.who, text: ttsText(l.text) })) }).then((r) => r.data).catch(() => ({}));
+    part.forEach(({ l, res }, i) => res(req.then(({ clips: c = [], meta = [] }) => {
+      if (!c[i]) return null;
+      if (!matches(meta[i], l.who, ttsText(l.text))) { note({ speaker: l.who, caption: plain(l.text), issue: "clip text mismatch, discarded" }); return null; }
+      return fetchClip(c[i]);
+    }).catch(() => null)));
+  }
+};
 export const prepareVoices = (lines) => {
   if (!soundStore.get()) { pending = [...pending, ...lines].slice(-60); return; }
   const need = lines.filter((l) => l?.text && ttsText(l.text) && !clips.has(key(l)));
   const uniq = [...new Map(need.map((l) => [key(l), l])).values()];
-  for (let s = 0; s < uniq.length; s += 16) {
-    const part = uniq.slice(s, s + 16);
-    const req = axios.post(`${API}/voice/batch`, { lines: part.map(({ who, text }) => ({ who, text: ttsText(text) })) }).then((r) => r.data).catch(() => ({}));
-    part.forEach((l, i) => {
-      const k = key(l);
-      const p = req.then(({ clips: c = [], meta = [] }) => {
-        if (!c[i]) return null;
-        if (!matches(meta[i], l.who, ttsText(l.text))) { note({ speaker: l.who, caption: plain(l.text), issue: "clip text mismatch, discarded" }); return null; }
-        return fetchClip(c[i]);
-      }).catch(() => null);
-      clips.set(k, p);
-      p.then((b) => { if (!b && clips.get(k) === p) clips.delete(k); });
-    });
-  }
+  if (!uniq.length) return;
+  const defs = uniq.map((l) => {
+    const k = key(l);
+    let res;
+    const p = new Promise((r) => { res = r; });
+    clips.set(k, p);
+    p.then((b) => { if (!b && clips.get(k) === p) clips.delete(k); });
+    return { l, k, res };
+  });
+  manifestP.then((m) => {
+    const live = [];
+    defs.forEach((d) => { const e = m[d.k]; if (e && e.who === d.l.who) d.res(fetchStatic(e.f)); else live.push(d); });
+    viaApi(live);
+  });
 };
 
 const idle = () => { if (!active.size) { setDuck(1); desk.setMouth(0); music.duck(false); } };
