@@ -155,7 +155,7 @@ export default function TitleScreen({ scores, team, onStart, onOverload, initial
           {phone ? (
             <p className="text-[15px] text-[var(--fg)] text-center drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] flex items-center gap-1.5">
               or
-              <button data-testid="resume-coin-slot-dropzone" onClick={() => fileRef.current?.click()} className="pill !min-h-[48px] !px-4 !text-[13px]">Upload resume PDF</button>
+              <button data-testid="resume-coin-slot-dropzone" onClick={() => fileRef.current?.click()} className="pill !min-h-[48px] !px-4 !text-[14px]">Upload resume PDF</button>
             </p>
           ) : (
             <p className="text-[15px] text-[var(--fg)] text-center drop-shadow-[0_2px_6px_rgba(0,0,0,.8)]">

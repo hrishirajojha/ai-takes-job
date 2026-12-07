@@ -119,8 +119,8 @@ const ResultCard = ({ result, onContinue, onShare, onReplay, onFullScan, cardRef
           <button ref={fitLabel} className={btn} onClick={() => { sfx.click(); onContinue(); }} data-testid="press-start-continue-button"><Zap size={17} className="shrink-0" /> Power-ups</button>
         </div>
         <div className="flex items-center justify-center gap-5 text-[14px] sm:text-[15px] text-[var(--muted)]">
-          <button className="underline underline-offset-4 min-h-[36px] inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={14} /> Watch again</button>
-          {result.mode === "quick" && <button className="underline underline-offset-4 min-h-[36px] inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={14} /> Scan my resume</button>}
+          <button className="underline underline-offset-4 min-h-[44px] px-1 inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={onReplay} data-testid="watch-again-button"><RotateCcw size={14} /> Watch again</button>
+          {result.mode === "quick" && <button className="underline underline-offset-4 min-h-[44px] px-1 inline-flex items-center gap-1.5 hover:text-[var(--fg)]" onClick={() => { sfx.click(); onFullScan(); }} data-testid="scan-my-resume-button"><ScanLine size={14} /> Scan my resume</button>}
         </div>
       </div>
       <p className="text-[14px] sm:text-[15px] leading-[1.4] text-[var(--muted)] lp-wrap text-center mt-2 sm:mt-3 [@media(max-height:720px)]:sm:mt-2 mb-0 sm:whitespace-nowrap" data-testid="entertainment-disclaimer"><span data-testid="tools-disclaimer">{un ? "For fun. Not career advice." : "For fun. Not career advice. Not affiliated with the tools shown."}</span></p>

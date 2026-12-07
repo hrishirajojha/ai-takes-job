@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Toaster } from "./components/ui/sonner";
 import TitleScreen from "./components/game/TitleScreen";
 import ScanningScreen from "./components/game/ScanningScreen";
@@ -16,7 +16,9 @@ import { EXPLORER_LINE, FIXED_LINES, PROP_COUNT_LINE, PROP_JOKES, isExplorer } f
 // Intro voices are requested before the 3D scene starts loading.
 prepareVoices(FIXED_LINES.slice(0, 1));
 prepareVoices(FIXED_LINES.slice(1));
-import PowerUpsScreen from "./components/game/PowerUpsScreen";
+// Loaded on demand (share-card renderer is heavy); prefetched once the page is idle.
+const loadPowerUps = () => import("./components/game/PowerUpsScreen");
+const PowerUpsScreen = lazy(loadPowerUps);
 import { NotResumeScreen, OverloadScreen } from "./components/game/MessageScreens";
 import { TeamDialog } from "./components/game/TeamDialog";
 import { DeskScene } from "./components/game/DeskScene";
@@ -41,6 +43,7 @@ export default function App() {
   const [shareFirst, setShareFirst] = useState(false);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  useEffect(() => { const t = setTimeout(() => { loadPowerUps().catch(() => null); }, 6000); return () => clearTimeout(t); }, []);
   const propSeen = useRef({});
   const propTaps = useRef(0);
   const onProp = useCallback((k) => {
@@ -130,7 +133,7 @@ export default function App() {
       {phase === "title" && clocked && <TitleScreen key={titleMode} scores={scores} team={team} onStart={(p) => start(p)} onOverload={overload} initialMode={titleMode} />}
       {phase === "scanning" && <ScanningScreen ready={!!result} onFinish={finishScan} quick={!!pending?.jobTitle} say={pending?.say} retry={isRetry} />}
       {phase === "reveal" && result && <RevealScreen result={result} setScene={setScene} onContinue={() => { setShareFirst(false); setPhase("powerups"); }} onShare={() => { setShareFirst(true); setPhase("powerups"); }} onFullScan={fullScan} />}
-      {phase === "powerups" && result && <PowerUpsScreen initialStep={shareFirst ? "B" : "A"} result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} />}
+      {phase === "powerups" && result && <Suspense fallback={null}><PowerUpsScreen initialStep={shareFirst ? "B" : "A"} result={result} team={team} globalScores={scores} onTeam={() => setTeamOpen(true)} onRestart={restart} onFullScan={fullScan} /></Suspense>}
       {phase === "notresume" && <NotResumeScreen reason={result?.reason} onRetry={restart} />}
       {phase === "notjob" && <NotResumeScreen notJob onRetry={restart} />}
       {phase === "error" && <NotResumeScreen message={errMsg} onRetry={() => start(pending, true)} onBack={restart} />}

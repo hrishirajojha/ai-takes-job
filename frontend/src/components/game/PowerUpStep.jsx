@@ -145,7 +145,7 @@ export const PowerUpStep = ({ result, powerUps, picked, setPicked, total, onNext
         <div className="shrink-0 grid grid-cols-[auto_1fr] min-[560px]:grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[48px] -mb-1">
           <div className="flex items-center gap-2">
           <Hearts filled={picked.length} size={22} testid="powerup-hearts" />
-          {!maxed && <button className="pill !min-h-[36px] !px-2.5 min-[560px]:!px-3 !text-[12px] min-[560px]:!text-[13px] !tracking-normal min-[560px]:!tracking-wide shrink-0" onClick={equipAll} data-testid="equip-all-button">Equip all</button>}
+          {!maxed && <button className="pill !min-h-[44px] !px-2.5 min-[560px]:!px-3 !text-[13px] min-[560px]:!text-[14px] !tracking-normal min-[560px]:!tracking-wide shrink-0" onClick={equipAll} data-testid="equip-all-button">Equip all</button>}
           {result.mode === "quick" && (
             <Tip label="Quick play: based on your job title only">
               <button className={`w-8 h-8 rounded-full items-center justify-center text-[var(--muted)] hover:text-[var(--fg)] ${maxed ? "flex" : "hidden min-[560px]:flex"}`} aria-label="Quick play: based on your job title only" data-testid="quick-info-button"><Info size={17} /></button>

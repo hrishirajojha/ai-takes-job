@@ -60,6 +60,7 @@ export default function PowerUpsScreen({ initialStep = "A", result, team, global
   const [scoresOpen, setScoresOpen] = useState(false);
   const [picked, setPicked] = useState([]);
   const [still, setStill] = useState(null);
+  const [cardFile, setCardFile] = useState(null);
   const powerUps = useMemo(() => result.power_ups
     .map((p, i) => ({ ...p, days_bonus: p.days_bonus || [120, 180, 240][i] }))
     .sort((a, b) => a.days_bonus - b.days_bonus), [result.power_ups]);
@@ -90,12 +91,15 @@ export default function PowerUpsScreen({ initialStep = "A", result, team, global
     await document.fonts.ready;
     const story = isPhone();
     const url = await toPng(story ? storyRef.current : portraitRef.current, { ...opts, width: 1080, height: story ? 1920 : 1350 });
-    cached.current = { total: total + level * 1e6, url, story };
+    const file = new File([await toBlob(url)], `game-over-${un ? "undefeated" : `${total}-days`}.png`, { type: "image/png" });
+    cached.current = { total: total + level * 1e6, url, story, file };
+    setCardFile(file);
     return url;
   };
   useEffect(() => {
     if (step !== "B" || !still) return undefined;
-    const t = setTimeout(() => { mainCard().catch(() => null); }, 700);
+    setCardFile(null);
+    const t = setTimeout(() => { mainCard().catch(() => null); }, 300);
     return () => clearTimeout(t);
   }, [step, still, total, level]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -118,10 +122,9 @@ export default function PowerUpsScreen({ initialStep = "A", result, team, global
   const nativeShare = async () => {
     sfx.click();
     try {
-      setBusy(true);
-      const url = await mainCard();
-      const file = new File([await toBlob(url)], `game-over-${un ? "undefeated" : `${total}-days`}.png`, { type: "image/png" });
-      setBusy(false);
+      // Share straight from the tap with the pre-made file: iPhones refuse share() after a long wait.
+      let file = cached.current?.total === total + level * 1e6 ? cached.current.file : null;
+      if (!file) { setBusy(true); await mainCard(); file = cached.current.file; setBusy(false); }
       await navigator.share({ files: [file], title: "Days Before AI Takes Your Job", text: msg });
       return true;
     } catch (e) {
@@ -149,7 +152,7 @@ export default function PowerUpsScreen({ initialStep = "A", result, team, global
       {step === "A" ? (
         <PowerUpStep result={result} powerUps={powerUps} picked={picked} setPicked={setPicked} total={total} onNext={() => setStep("B")} onFullScan={onFullScan} />
       ) : (
-        <ShareStep result={result} level={level} hearts={picked.length} critter={critter} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
+        <ShareStep result={result} level={level} hearts={picked.length} critter={critter} levelled={levelled} still={still} host={host} link={link} msg={msg} busy={busy || (canShareFiles() && !cardFile)} onDownload={downloadCards} canNative={canShareFiles()} onNativeShare={nativeShare} onTeam={onTeam} onBack={() => setStep("A")} onRestart={onRestart} />
       )}
       <HiScores open={scoresOpen} onOpenChange={setScoresOpen} rows={rows} title={team ? `Office hi-scores · ${team.name}` : "Longest survivors"} />
       <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>

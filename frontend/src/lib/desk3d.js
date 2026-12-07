@@ -64,7 +64,12 @@ export function mountDesk(canvas) {
     return noop;
   }
   const L = (c) => new THREE.Color(c).convertSRGBToLinear();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Phones render at a lower pixel ratio; weak phones start in lite mode (see tier below).
+  const coarse = window.matchMedia("(pointer: coarse)").matches || Math.min(window.screen.width, window.screen.height) < 560;
+  const weak = coarse && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3);
+  let dprCap = weak ? 1.25 : coarse ? 1.5 : 2;
+  const dpr = () => Math.min(window.devicePixelRatio || 1, dprCap);
+  renderer.setPixelRatio(dpr());
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.3;
   renderer.shadowMap.enabled = true;
@@ -239,7 +244,7 @@ export function mountDesk(canvas) {
   const zs = [0, 1, 2].map((i) => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); z.userData.o = i / 3; scene.add(z); return z; });
   const lampLight = new THREE.SpotLight(L("#FFC995"), 2.2, 6, 0.9, 0.7, 1.5);
   lampLight.position.set(-0.95, 1.85, -0.5); lampLight.target.position.set(-0.1, 1.0, 0.35);
-  lampLight.castShadow = true; lampLight.shadow.mapSize.set(1024, 1024); lampLight.shadow.bias = -0.0008;
+  lampLight.castShadow = true; lampLight.shadow.mapSize.set(coarse ? 512 : 1024, coarse ? 512 : 1024); lampLight.shadow.bias = -0.0008;
   scene.add(lampLight); scene.add(lampLight.target);
 
   // nameplate (landing)
@@ -501,7 +506,7 @@ export function mountDesk(canvas) {
   // ---------- lights ----------
   const hemi = new THREE.HemisphereLight(L("#9C86D6"), L("#3A2230"), 1.1); scene.add(hemi);
   const key = new THREE.DirectionalLight(L("#FFD2A8"), 1.25); key.position.set(2.2, 4, 4); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -3; key.shadow.camera.right = 3; key.shadow.camera.top = 3.5; key.shadow.camera.bottom = -1.5; key.shadow.bias = -0.0006; scene.add(key);
+  key.shadow.mapSize.set(coarse ? 512 : 1024, coarse ? 512 : 1024); key.shadow.camera.left = -3; key.shadow.camera.right = 3; key.shadow.camera.top = 3.5; key.shadow.camera.bottom = -1.5; key.shadow.bias = -0.0006; scene.add(key);
   const rim = new THREE.DirectionalLight(L("#FF6FAE"), 1.3); rim.position.set(-2.5, 3, -3.5); scene.add(rim);
   const sunBack = new THREE.PointLight(L("#FF9A6A"), 1.6, 8); sunBack.position.set(0.4, 1.8, -2.6); scene.add(sunBack);
 
@@ -530,7 +535,7 @@ export function mountDesk(canvas) {
   const botOff = new THREE.Vector3(), botTgt = new THREE.Vector3();
   let botRy = 0;
   const camPos = new THREE.Vector3(...SHOTS.wide.pos), camLook = new THREE.Vector3(...SHOTS.wide.look);
-  let camFov = SHOTS.wide.fov, t = 0, blinkAt = 2, raf = 0, last = performance.now(), frames = 0, slowFrames = 0;
+  let camFov = SHOTS.wide.fov, t = 0, blinkAt = 2, raf = 0, last = performance.now(), frames = 0, slowFrames = 0, tier = 0;
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   const chest = new THREE.Vector3(-0.5, 1.3, 0.0);
 
@@ -540,6 +545,7 @@ export function mountDesk(canvas) {
     if (composer) composer.setSize(w, h);
   };
   window.addEventListener("resize", resize); resize();
+  if (weak) { tier = 1; lite(); }
 
   const placeCamera = () => {
     const portrait = camera.aspect < 1;
@@ -608,7 +614,19 @@ export function mountDesk(canvas) {
   const tick = () => {
     const red = reduced();
     const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; frames++;
-    if (composer && frames > 20 && frames < 120) { if (dt > 0.045) slowFrames++; if (slowFrames > 40) lite(); }
+    // Adaptive quality: every 90 frames, if the average is under ~25fps, step down one tier.
+    if (frames > 20 && !document.hidden) {
+      slowFrames += dt;
+      if (frames % 90 === 0) {
+        if (slowFrames / 90 > 0.04 && tier < 3) {
+          tier++;
+          if (tier === 1) lite();
+          else if (tier === 2) { dprCap = 1; renderer.setPixelRatio(1); resize(); }
+          else { bokeh.forEach((b) => { b.visible = false; }); props.setLow(true); }
+        }
+        slowFrames = 0;
+      }
+    }
     const s = SHOTS[st.shot] || SHOTS.wide;
     const k = red ? 1 : 1 - Math.pow(0.025, dt);
     camPos.lerp(tmp.set(...s.pos), k); camLook.lerp(tmp2.set(...s.look), k); camFov += (s.fov - camFov) * k;
@@ -970,7 +988,7 @@ export function mountDesk(canvas) {
       scene.children.forEach((o, j) => { o.visible = vis[j]; });
       scene.background = saved.bg; scene.fog = saved.fog; renderer.outputEncoding = saved.enc;
       k.grp.position.copy(saved.pos); k.grp.scale.setScalar(saved.sc); k.grp.rotation.copy(saved.rot); k.grp.visible = saved.vis; hid.forEach((o) => { o.visible = true; });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); resize();
+      renderer.setPixelRatio(dpr()); resize();
       return url;
     },
     screenPos: (who) => toScreen(who === "bot" ? bot.position.clone() : new THREE.Vector3(-0.5, 1.95, -0.36)),
@@ -985,7 +1003,7 @@ export function mountDesk(canvas) {
       if (composer) composer.render(0.016); else renderer.render(scene, camera);
       const url = canvas.toDataURL("image/jpeg", 0.9);
       Object.assign(st, saved);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(dpr());
       resize();
       return url;
     },

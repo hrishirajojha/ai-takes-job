@@ -118,6 +118,7 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
 
   const redraw = () => { drawStuff(); drawPoster(); };
   redraw();
+  let low = false, portraitOn = false;
   const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
   const targets = { poster, clock, cooler, stand, plant: plantPot, lights };
   // Soft warm glow on the hovered prop, so players find what's tappable.
@@ -133,7 +134,8 @@ export function buildProps({ THREE, scene, mat, glowMat, mesh, canvasTex, facet 
     redraw,
     // Which tappable prop (poster, clock, cooler) the ray hits, if any.
     hit: (ray) => Object.keys(targets).find((k) => shown(targets[k]) && ray.intersectObject(targets[k], true).length) || null,
-    setPortrait: (p) => { clutter.visible = !p; },
+    setPortrait: (p) => { portraitOn = p; clutter.visible = !p && !low; },
+    setLow: (v) => { low = v; clutter.visible = !portraitOn && !low; },
     setHover: (k) => { if (k === hovered) return; if (hovered) setGlow(hovered, 0); hovered = k; },
     update: (t, dt, mode, red) => {
       const fast = mode === "scan";

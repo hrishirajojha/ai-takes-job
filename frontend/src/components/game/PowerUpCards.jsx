@@ -30,7 +30,7 @@ const tileName = (s) => {
   return parts.join(" ");
 };
 
-// Shrinks the tile name (down to 10px, tighter tracking) until it fits in 2 lines with no word cut.
+// Shrinks the tile name (min 11px; 3 lines on phones, 2 on wider screens) until it fits with no word cut.
 const FitName = ({ text, testid }) => {
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -39,20 +39,21 @@ const FitName = ({ text, testid }) => {
     const fit = () => {
       el.style.fontSize = ""; el.style.letterSpacing = ""; el.style.textTransform = "";
       const lh = () => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2;
-      const over = () => el.scrollHeight > lh() * 2 + 1 || el.scrollWidth > el.clientWidth + 1;
+      const lines = window.innerWidth < 560 ? 3 : 2;
+      const over = () => el.scrollHeight > lh() * lines + 1 || el.scrollWidth > el.clientWidth + 1;
       let fs = parseFloat(getComputedStyle(el).fontSize);
       if (over()) el.style.letterSpacing = "0em";
-      while (over() && fs > 11) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+      while (over() && fs > 12) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
       // Mixed case is narrower than caps, so it's the last step before the smallest size.
       if (over()) el.style.textTransform = "none";
-      while (over() && fs > 10) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
+      while (over() && fs > 11) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
     };
     fit();
     document.fonts?.ready.then(fit);
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, [text]);
-  return <span ref={ref} className="font-fred text-[13px] min-[560px]:text-[16px] leading-tight w-full [overflow-wrap:normal] [hyphens:manual]" data-testid={testid}>{text}</span>;
+  return <span ref={ref} className="font-fred text-[14px] min-[560px]:text-[16px] leading-tight w-full [overflow-wrap:normal] [hyphens:manual]" data-testid={testid}>{text}</span>;
 };
 
 // 3D-looking item chip matching the scene's chip / book / wrench items.

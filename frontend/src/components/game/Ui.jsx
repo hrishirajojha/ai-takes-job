@@ -46,7 +46,7 @@ export const SpeedButton = () => {
 
 export const TopBar = ({ extra, testid = "top-bar" }) => (
   <header data-testid={testid} className={`pointer-events-auto flex items-center justify-between ${extra ? "gap-2 px-3 min-[400px]:px-4" : "gap-3 px-4"} md:px-8 pt-4 md:pt-5`}>
-    <span className="font-fred font-semibold text-[13px] min-[560px]:text-[15px] md:text-[17px] flex items-center gap-2 min-w-0 overflow-hidden" data-testid="wordmark">
+    <span className="font-fred font-semibold text-[14px] min-[560px]:text-[15px] md:text-[17px] flex items-center gap-2 min-w-0 overflow-hidden" data-testid="wordmark">
       <span className={`w-2.5 h-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)] shrink-0 ${extra ? "hidden min-[440px]:block" : ""}`} />
       <span className={`wordmark flex-col min-[560px]:flex-row min-[560px]:gap-[0.4em] leading-[1.1] min-w-0 ${extra ? "hidden min-[440px]:flex lp-hide" : "flex"}`}>
         <span className="whitespace-nowrap">Days Before AI</span>
